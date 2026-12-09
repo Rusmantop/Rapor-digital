@@ -59,16 +59,12 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    /* Full Page Layer menutupi elemen bawaan Blogger / CMS */
     #raporFullPageRoot {
-      position: fixed;
-      inset: 0;
+      position: relative;
       min-height: 100vh;
       width: 100%;
-      z-index: 9990;
+      z-index: 10;
       background: var(--bg);
-      overflow-y: auto;
-      overflow-x: hidden;
     }
 
     .card {
@@ -154,12 +150,31 @@
       transition: padding-left 0.25s ease;
     }
     body.sidebar-collapsed #nav {
-      transform: translateX(-100%);
+      transform: translateX(-100%) !important;
     }
     @media (min-width: 1024px) {
+      #nav {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 17rem !important;
+        transform: translateX(0);
+      }
+      #mainShell {
+        padding-left: 17rem !important;
+      }
+      body.sidebar-collapsed #nav {
+        transform: translateX(-100%) !important;
+      }
       body.sidebar-collapsed #mainShell {
         padding-left: 0 !important;
       }
+    }
+    @keyframes slideDrawerIn {
+      from { transform: translateX(-100%); opacity: 0.6; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    #mobileDrawerPanel {
+      animation: slideDrawerIn 0.22s ease-out;
     }
 
     @keyframes bellRing {
@@ -308,12 +323,7 @@
         margin: 0 !important;
         padding: 0 !important;
       }
-      #raporFullPageRoot {
-        position: static !important;
-        overflow: visible !important;
-        background: #ffffff !important;
-      }
-      #app, #login, #boot, #popupToastContainer, #registerModal, #studentModal, #addSatpendikModal, .no-print {
+      #app, #login, #boot, #popupToastContainer, #registerModal, #adminRegisterModal, #studentModal, #addSatpendikModal, .no-print {
         display: none !important;
       }
       #printPortal {
@@ -367,7 +377,7 @@
       </svg>
     </div>
     <p class="font-bold text-lg tracking-tight">Rapor Digital SD</p>
-    <p class="text-xs text-slate-400 mt-1">Menghubungkan penyimpanan Cloud Firebase...</p>
+    <p class="text-xs text-slate-400 mt-1">Menyiapkan sistem aplikasi...</p>
   </div>
 
   <!-- HALAMAN LOGIN -->
@@ -383,7 +393,7 @@
               </svg>
             </div>
             <div>
-              <span id="loginEnvBadge" class="inline-block text-[10px] font-bold uppercase tracking-widest bg-white/20 px-2 py-0.5 rounded-full">Firebase Cloud • Kurikulum Merdeka</span>
+              <span id="loginEnvBadge" class="inline-block text-[10px] font-bold uppercase tracking-widest bg-white/20 px-2 py-0.5 rounded-full">Sistem Rapor • Kurikulum Merdeka</span>
               <h1 class="text-xl font-extrabold tracking-tight mt-0.5">Rapor Digital SD</h1>
             </div>
           </div>
@@ -394,7 +404,7 @@
           </button>
         </div>
         <p id="loginRoleSubtitle" class="text-xs text-white/90 mt-3 leading-relaxed">
-          Portal Guru Kelas & Wali Kelas — Tersinkronisasi langsung dengan Firebase Cloud Firestore.
+          Portal Guru Kelas & Wali Kelas — Tersinkronisasi langsung dengan sistem sekolah.
         </p>
       </div>
 
@@ -437,18 +447,41 @@
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Kata Sandi</label>
-            <input type="password" id="loginPass" class="input-field" placeholder="Masukkan kata sandi" required autocomplete="current-password" />
+            <div class="relative">
+              <input type="password" id="loginPass" class="input-field pr-10" placeholder="Masukkan kata sandi" required autocomplete="current-password" />
+              <button type="button" id="btnToggleLoginPass" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-teal-600 transition" title="Tampilkan / Sembunyikan Kata Sandi" aria-label="Tampilkan Kata Sandi">
+                <svg id="iconEyeLogin" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+              </button>
+            </div>
           </div>
-          <div id="loginError" class="hidden text-xs font-medium text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-xl p-3"></div>
+
+          <div id="loginError" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+
           <button type="submit" id="btnLoginSubmit" class="w-full py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-lg transition-all">
             Masuk sebagai Guru
           </button>
         </form>
 
-        <div id="loginFooterActions" class="pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-col gap-2 text-xs">
-          <button type="button" id="btnOpenRegister" class="w-full py-2.5 rounded-xl font-semibold border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition text-center">
-            + Daftar Akun Guru Baru (Gratis)
-          </button>
+        <div id="loginFooterActions" class="pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-col gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-extrabold text-emerald-800 dark:text-emerald-300">Belum Punya Akun Guru?</p>
+              <p class="text-[11px] text-emerald-700/80 dark:text-emerald-400">Daftar mandiri & tunggu verifikasi Admin sekolah.</p>
+            </div>
+            <button type="button" id="btnOpenRegister" class="px-3 py-2 rounded-xl font-extrabold bg-emerald-600 text-white hover:bg-emerald-500 shadow-sm shrink-0 transition">
+              + Daftar Guru
+            </button>
+          </div>
+          <div id="guruPendingStatusBox" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-xs">⏳ Status Akun Guru: Menunggu Verifikasi</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold">Belum Aktif</span>
+            </div>
+            <p id="guruPendingStatusText" class="text-[11px] leading-snug"></p>
+          </div>
         </div>
       </div>
     </div>
@@ -495,9 +528,17 @@
         </div>
         <div>
           <label class="block text-xs font-semibold mb-1">Kata Sandi (Min. 6 karakter)</label>
-          <input type="password" id="regPass" class="input-field" placeholder="Minimal 6 karakter" minlength="6" required />
+          <div class="relative">
+            <input type="password" id="regPass" class="input-field pr-10" placeholder="Minimal 6 karakter" minlength="6" required />
+            <button type="button" id="btnToggleRegPass" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-teal-600 transition" title="Tampilkan / Sembunyikan Kata Sandi" aria-label="Tampilkan Kata Sandi">
+              <svg id="iconEyeReg" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+          </div>
         </div>
-        <button type="submit" class="btn btn-primary w-full py-2.5">Kirim Pendaftaran ke Firebase (Verifikasi Admin)</button>
+        <button type="submit" class="btn btn-primary w-full py-2.5">Kirim Pendaftaran (Verifikasi Admin)</button>
       </form>
     </div>
   </div>
@@ -508,7 +549,7 @@
       <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
         <div>
           <h2 class="text-lg font-extrabold">🏫 Tambah Satuan Pendidikan (Satpendik)</h2>
-          <p class="text-xs text-slate-500">Sekolah baru otomatis ditambahkan ke seluruh daftar pilihan sekolah & disinkronkan ke Firebase.</p>
+          <p class="text-xs text-slate-500">Sekolah baru otomatis ditambahkan ke seluruh daftar pilihan sekolah.</p>
         </div>
         <button type="button" id="btnCloseAddSatpendik" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
       </div>
@@ -565,16 +606,16 @@
 
   <!-- APLIKASI UTAMA -->
   <div id="app" class="hidden min-h-screen flex flex-col lg:flex-row">
-    <aside id="nav" class="hidden lg:flex lg:w-68 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md z-30 no-print">
-      <div class="p-5 border-b border-slate-200 dark:border-slate-800">
+    <aside id="nav" class="flex flex-col fixed inset-y-0 left-0 w-[17rem] -translate-x-full lg:translate-x-0 border-r border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md z-30 shadow-sm no-print">
+      <div id="sidebarHeaderBox" class="p-5 border-b border-slate-200 dark:border-slate-800 transition-colors">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-extrabold shadow shrink-0">
-              SD
+            <div id="sidebarRoleAvatar" class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-extrabold shadow shrink-0">
+              👩‍🏫
             </div>
             <div class="min-w-0">
               <p class="font-extrabold text-sm truncate" id="sidebarSchoolName">SD NEGERI KECIPIR 01</p>
-              <p class="text-[11px] text-slate-500 truncate" id="sidebarUserBadge">Wali Kelas</p>
+              <span id="sidebarUserBadge" class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 truncate max-w-full">👩‍🏫 Wali Kelas</span>
             </div>
           </div>
           <button type="button" id="btnCloseDesktopSidebar" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Sembunyikan Menu Samping">
@@ -648,7 +689,7 @@
     </aside>
 
     <!-- KONTEN UTAMA -->
-    <div id="mainShell" class="flex-1 lg:pl-68 flex flex-col min-h-screen pb-20 lg:pb-6">
+    <div id="mainShell" class="flex-1 lg:pl-[17rem] flex flex-col min-h-screen pb-20">
       <header id="topbar" class="sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
         <div class="flex items-center gap-2.5">
           <button type="button" id="btnMobileDrawer" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" title="Buka Menu">
@@ -691,8 +732,8 @@
           <button type="button" id="btnThemeToggle" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" title="Mode Gelap/Terang">
             🌓
           </button>
-          <span id="cloudSyncBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800" title="Status Sinkronisasi Cloud">
-            ☁️ Firebase Siap
+          <span id="cloudSyncBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800" title="Status Sinkronisasi Sistem">
+            ✓ Sistem Siap
           </span>
         </div>
       </header>
@@ -814,7 +855,7 @@
           </div>
           <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-700">
             <button type="button" id="btnCancelStudentModal" class="btn btn-outline">Batal</button>
-            <button type="submit" class="btn btn-primary">💾 Simpan Data Murid ke Firebase</button>
+            <button type="submit" class="btn btn-primary">💾 Simpan Data Murid</button>
           </div>
         </form>
       </div>
@@ -822,11 +863,11 @@
 
     <!-- DRAWER MENU MOBILE -->
     <div id="mobileDrawer" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm lg:hidden no-print">
-      <div class="w-72 h-full bg-white dark:bg-slate-900 p-4 flex flex-col justify-between overflow-y-auto">
+      <div id="mobileDrawerPanel" class="w-72 h-full bg-white dark:bg-slate-900 p-4 flex flex-col justify-between overflow-y-auto shadow-2xl">
         <div>
           <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
             <span class="font-extrabold text-sm">Menu Rapor Digital SD</span>
-            <button type="button" id="btnCloseMobileDrawer" class="p-1.5 rounded-lg">✕</button>
+            <button type="button" id="btnCloseMobileDrawer" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
           </div>
           <div id="mobileDrawerLinks" class="space-y-1 text-sm"></div>
         </div>
@@ -834,21 +875,21 @@
       </div>
     </div>
 
-    <!-- NAVIGASI BAWAH PONSEL -->
-    <nav id="bottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 py-1.5 text-[10px] font-bold no-print">
-      <a href="#beranda" data-page="beranda" class="nav-link flex flex-col items-center justify-center py-1">
+    <!-- NAVIGASI BAWAH (TAMPIL DI HP MAUPUN LAPTOP) -->
+    <nav id="bottomNav" class="fixed bottom-0 inset-x-0 lg:left-[17rem] z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 py-1.5 text-[10px] sm:text-xs font-bold shadow-[0_-4px_16px_rgba(15,23,42,0.06)] transition-all duration-200 no-print">
+      <a href="#beranda" data-page="beranda" class="nav-link flex flex-col items-center justify-center py-1 rounded-xl mx-1">
         <span class="menu-spin-icon text-base">🏠</span><span>Beranda</span>
       </a>
-      <a href="#siswa" data-page="siswa" class="nav-link flex flex-col items-center justify-center py-1">
+      <a href="#siswa" data-page="siswa" class="nav-link flex flex-col items-center justify-center py-1 rounded-xl mx-1">
         <span class="menu-spin-icon text-base">👨‍🎓</span><span>Siswa</span>
       </a>
-      <a href="#nilai" data-page="nilai" class="nav-link flex flex-col items-center justify-center py-1">
+      <a href="#nilai" data-page="nilai" class="nav-link flex flex-col items-center justify-center py-1 rounded-xl mx-1">
         <span class="menu-spin-icon text-base">📝</span><span>Nilai</span>
       </a>
-      <a href="#rapor" data-page="rapor" class="nav-link flex flex-col items-center justify-center py-1">
+      <a href="#rapor" data-page="rapor" class="nav-link flex flex-col items-center justify-center py-1 rounded-xl mx-1">
         <span class="menu-spin-icon text-base">🖨️</span><span>Rapor</span>
       </a>
-      <a href="#rekap" data-page="rekap" class="nav-link flex flex-col items-center justify-center py-1">
+      <a href="#rekap" data-page="rekap" class="nav-link flex flex-col items-center justify-center py-1 rounded-xl mx-1">
         <span class="menu-spin-icon text-base">📊</span><span>Rekap</span>
       </a>
     </nav>
@@ -856,12 +897,10 @@
 
 </div>
 
-  <!-- INTEGRASI FIREBASE AUTH (ADMIN) + CLOUD FIRESTORE (HYBRID & DUAL-MODE) -->
+  <!-- INTEGRASI DATABASE & AUTENTIKASI DUAL-MODE -->
   <script type="module">
-    // KONFIGURASI APLIKASI
-    const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
+    const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke server tanpa data dummy
 
-    // PASTE FIREBASE CONFIG ANDA DI SINI
     const firebaseConfig = {
       apiKey: "AIzaSyAOZDqpd5UMED44QFHKo2WrGc6Vp1rJ72M",
   authDomain: "rapor-digital-1c1df.firebaseapp.com",
@@ -894,7 +933,7 @@
     window.IS_PREVIEW = IS_PREVIEW;
     window.firebaseAppConfig = { ...firebaseConfig };
 
-    // Service Worker Dinamis (PWA 1 File)
+    // PWA Service Worker Dinamis via Blob
     if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
       try {
         const swCode = `
@@ -933,7 +972,7 @@
       async connectWithConfig(customCfg) {
         if (this.isPreview) {
           this.enabled = false;
-          this.setBadge('👁️ Mode Preview (In-Memory)', false);
+          this.setBadge('👁️ Mode Preview', false);
           return false;
         }
         if (customCfg && customCfg.apiKey) {
@@ -942,7 +981,7 @@
         }
         if (!this.config || !this.config.apiKey || this.config.apiKey === 'API_KEY_ANDA') {
           this.enabled = false;
-          this.setBadge('⚠️ Isi firebaseConfig', false);
+          this.setBadge('⚠️ Konfigurasi Belum Diisi', false);
           return false;
         }
         try {
@@ -951,11 +990,11 @@
           this.auth = getAuth(app);
           this.db = getFirestore(app);
           this.enabled = true;
-          this.setBadge('☁️ Firebase Produksi Siap', true);
+          this.setBadge('✓ Sistem Aktif', true);
           return true;
         } catch (err) {
           this.enabled = false;
-          this.setBadge('❌ Gagal Koneksi Firebase', false);
+          this.setBadge('❌ Gagal Koneksi Server', false);
           return false;
         }
       },
@@ -968,7 +1007,7 @@
       async loginWithFirebaseAccount({ role, schoolId, email, pass }) {
         if (this.isPreview) return null;
         if (!this.enabled || !this.auth || !this.db) {
-          throw new Error('Koneksi Firebase belum aktif. Pastikan IS_PREVIEW = false dan firebaseConfig sudah diisi.');
+          throw new Error('Koneksi server belum aktif. Pastikan IS_PREVIEW = false dan konfigurasi server sudah diisi.');
         }
 
         if (role === 'admin') {
@@ -1050,7 +1089,7 @@
       async registerGuruInFirebase({ schoolId, name, nip, kelas, email, pass }) {
         if (this.isPreview) return null;
         if (!this.enabled || !this.auth || !this.db) {
-          throw new Error('Koneksi Firebase belum aktif.');
+          throw new Error('Koneksi server belum aktif.');
         }
         if (!this.auth.currentUser) {
           try {
@@ -1087,16 +1126,16 @@
       async saveSchoolInfo(schoolId, infoObj) {
         if (this.isPreview || !this.enabled || !this.db) return;
         try {
-          this.setBadge('☁️ Menyimpan...', true);
+          this.setBadge('⏳ Menyimpan...', true);
           await setDoc(this.docRef('rapor_schools', schoolId), { schoolId, info: { ...infoObj }, updatedAt: Date.now() }, { merge: true });
-          this.setBadge('☁️ Tersimpan Cloud', true);
-        } catch (err) { this.setBadge('⚠️ Gagal Simpan Cloud', false); }
+          this.setBadge('✓ Tersimpan', true);
+        } catch (err) { this.setBadge('⚠️ Gagal Simpan', false); }
       },
       async saveStaff(staffObj) {
         if (this.isPreview || !this.enabled || !this.db || !staffObj?.id) return;
         try {
           await setDoc(this.docRef('rapor_staff', staffObj.id), { ...staffObj, updatedAt: Date.now() }, { merge: true });
-          this.setBadge('☁️ Tersimpan Cloud', true);
+          this.setBadge('✓ Tersimpan', true);
         } catch (err) {}
       },
       async removeStaff(staffId) {
@@ -1106,9 +1145,9 @@
       async saveStudent(schoolId, studentObj) {
         if (this.isPreview || !this.enabled || !this.db || !studentObj?.id) return;
         try {
-          this.setBadge('☁️ Menyimpan...', true);
+          this.setBadge('⏳ Menyimpan...', true);
           await setDoc(this.docRef('rapor_siswa', `${schoolId}__${studentObj.id}`), { schoolId, ...studentObj, updatedAt: Date.now() }, { merge: true });
-          this.setBadge('☁️ Tersimpan Cloud', true);
+          this.setBadge('✓ Tersimpan', true);
         } catch (err) {}
       },
       async removeStudent(schoolId, studentId) {
@@ -1121,17 +1160,17 @@
       async saveRaporScore(schoolId, studentId, scoreObj) {
         if (this.isPreview || !this.enabled || !this.db || !studentId) return;
         try {
-          this.setBadge('☁️ Menyimpan...', true);
+          this.setBadge('⏳ Menyimpan...', true);
           await setDoc(this.docRef('rapor_nilai', `${schoolId}__${studentId}`), { schoolId, studentId, scores: { ...scoreObj }, updatedAt: Date.now() }, { merge: true });
-          this.setBadge('☁️ Tersimpan Cloud', true);
+          this.setBadge('✓ Tersimpan', true);
         } catch (err) {}
       },
       async saveTpBank(schoolId, tpKey, items) {
         if (this.isPreview || !this.enabled || !this.db || !tpKey) return;
         try {
-          this.setBadge('☁️ Menyimpan...', true);
+          this.setBadge('⏳ Menyimpan...', true);
           await setDoc(this.docRef('rapor_tp', `${schoolId}__${tpKey}`), { schoolId, tpKey, items: [...items], updatedAt: Date.now() }, { merge: true });
-          this.setBadge('☁️ Tersimpan Cloud', true);
+          this.setBadge('✓ Tersimpan', true);
         } catch (err) {}
       },
       async removeTpBank(schoolId, tpKey) {
@@ -1141,9 +1180,9 @@
       async saveSerahTerima(schoolId, mode, periodeKey, statusMap) {
         if (this.isPreview || !this.enabled || !this.db) return;
         try {
-          this.setBadge('☁️ Menyimpan...', true);
+          this.setBadge('⏳ Menyimpan...', true);
           await setDoc(this.docRef(`rapor_${mode}`, `${schoolId}__${periodeKey}`), { schoolId, periodeKey, status: { ...statusMap }, updatedAt: Date.now() }, { merge: true });
-          this.setBadge('☁️ Tersimpan Cloud', true);
+          this.setBadge('✓ Tersimpan', true);
         } catch (err) {}
       },
       async saveActivityLog(notifObj) {
@@ -1176,6 +1215,9 @@
               }
             }
           });
+          if (window.state.user?.role === 'guru' && typeof window.applyLoggedInWaliKelasToAllSatpendik === 'function') {
+            window.applyLoggedInWaliKelasToAllSatpendik(window.state.user);
+          }
           if (typeof window.syncAllSchoolSelectors === 'function') window.syncAllSchoolSelectors();
           if (typeof window.syncHeaderAndSidebar === 'function') window.syncHeaderAndSidebar();
           if (window.state.currentPage === 'satpendik' && typeof window.navigateTo === 'function') {
@@ -1381,7 +1423,7 @@
     const ACADEMIC_YEARS = Array.from({ length: 28 }, (_, i) => `${2024 + i} / ${2025 + i}`);
 
     // =========================================================================
-    // 2. BANK TUJUAN PEMBELAJARAN (TP) KURIKULUM MERDEKA
+    // 2. BANK TUJUAN PEMBELAJARAN (TP) & 7 KEBIASAAN ANAK INDONESIA HEBAT
     // =========================================================================
     const DEFAULT_TP_TEMPLATES = {
       pai: [
@@ -1480,11 +1522,86 @@
         'mempraktikkan keterampilan dasar muatan lokal secara teliti dan mandiri'
       ],
       kokurikuler: [
-        'kreativitas yaitu kemampuan menganalisis interaksi antar komponen ekosistem di lingkungan sekitar',
-        'bernalar kritis dan bergotong royong dalam proyek penguatan profil pelajar Pancasila',
-        'kemandirian dan kepedulian lingkungan melalui kegiatan pembiasaan positif di sekolah'
+        'sangat baik dalam membiasakan 7 Kebiasaan Anak Indonesia Hebat meliputi bangun pagi, beribadah, berolahraga, makan sehat dan bergizi, gemar belajar, bermasyarakat, serta tidur cepat',
+        'sangat baik dalam membiasakan Bangun Pagi dengan disiplin dan penuh semangat sebelum berangkat ke sekolah',
+        'sangat baik dalam membiasakan Beribadah secara tertib dan tekun sesuai ajaran agama serta budi pekerti luhur',
+        'sangat baik dalam membiasakan Berolahraga secara rutin untuk menjaga kebugaran, kesehatan jasmani, dan sportivitas',
+        'sangat baik dalam membiasakan Makan Sehat dan Bergizi seimbang untuk mendukung pertumbuhan dan konsentrasi belajar',
+        'sangat baik dalam membiasakan Gemar Belajar dengan rasa ingin tahu yang tinggi, mandiri, dan tekun membaca',
+        'sangat baik dalam membiasakan Bermasyarakat dengan sikap peduli, gotong royong, dan santun terhadap sesama',
+        'sangat baik dalam membiasakan Tidur Cepat dan teratur sehingga bugar serta siap mengikuti pembelajaran keesokan hari'
       ]
     };
+
+    const TUJUH_KEBIASAAN_OPTIONS = [
+      {
+        id: 'keb1',
+        num: '1',
+        short: 'Bangun Pagi',
+        label: '1. Bangun Pagi',
+        phrase: 'bangun pagi secara disiplin dan tepat waktu'
+      },
+      {
+        id: 'keb2',
+        num: '2',
+        short: 'Beribadah',
+        label: '2. Beribadah',
+        phrase: 'beribadah secara tekun dan berakhlak mulia'
+      },
+      {
+        id: 'keb3',
+        num: '3',
+        short: 'Berolahraga',
+        label: '3. Berolahraga',
+        phrase: 'berolahraga secara rutin untuk menjaga kebugaran jasmani'
+      },
+      {
+        id: 'keb4',
+        num: '4',
+        short: 'Makan Sehat & Bergizi',
+        label: '4. Makan Sehat dan Bergizi',
+        phrase: 'makan sehat dan bergizi seimbang'
+      },
+      {
+        id: 'keb5',
+        num: '5',
+        short: 'Gemar Belajar',
+        label: '5. Gemar Belajar',
+        phrase: 'gemar belajar dengan rasa ingin tahu yang tinggi dan tekun membaca'
+      },
+      {
+        id: 'keb6',
+        num: '6',
+        short: 'Bermasyarakat',
+        label: '6. Bermasyarakat',
+        phrase: 'bermasyarakat melalui sikap peduli, santun, dan gotong royong'
+      },
+      {
+        id: 'keb7',
+        num: '7',
+        short: 'Tidur Cepat',
+        label: '7. Tidur Cepat',
+        phrase: 'tidur cepat dan teratur sehingga bangun dengan tubuh bugar'
+      }
+    ];
+
+    function buildKokurikulerFromSelectedIds(selectedIds) {
+      const chosen = TUJUH_KEBIASAAN_OPTIONS.filter(opt => selectedIds.includes(opt.id));
+      if (chosen.length === 0) return '';
+      if (chosen.length === TUJUH_KEBIASAAN_OPTIONS.length) {
+        return 'sangat baik dalam membiasakan 7 Kebiasaan Anak Indonesia Hebat (bangun pagi, beribadah, berolahraga, makan sehat dan bergizi, gemar belajar, bermasyarakat, serta tidur cepat) dalam kehidupan sehari-hari.';
+      }
+      const phrases = chosen.map(c => c.phrase);
+      let joined = '';
+      if (phrases.length === 1) {
+        joined = phrases[0];
+      } else if (phrases.length === 2) {
+        joined = `${phrases[0]} serta ${phrases[1]}`;
+      } else {
+        joined = `${phrases.slice(0, -1).join(', ')}, serta ${phrases[phrases.length - 1]}`;
+      }
+      return `sangat baik dalam membiasakan Gerakan 7 Kebiasaan Anak Indonesia Hebat khususnya ${joined} dalam kehidupan sehari-hari.`;
+    }
 
     // =========================================================================
     // 3. DATA DUMMY TERKONTROL (HANYA DIMUAT SAAT IS_PREVIEW === true)
@@ -1549,6 +1666,7 @@
 
     function createDefaultScoreTemplate(idx = 0) {
       const base = 84 + (idx % 4);
+      const allKebIds = TUJUH_KEBIASAAN_OPTIONS.map(o => o.id);
       return {
         pai: base,
         ppkn: base + 1,
@@ -1564,7 +1682,8 @@
         kka: base + 1,
         bjawa: base + 1,
         mulok2: '',
-        kokurikuler: 'cukup baik dalam kreativitas yaitu kemampuan menganalisis interaksi antar komponen ekosistem di lingkungan sekitar',
+        kebiasaan_ids: allKebIds,
+        kokurikuler: buildKokurikulerFromSelectedIds(allKebIds),
         ekskul1_nama: 'Kepramukaan',
         ekskul1_predikat: 'Baik',
         ekskul1_ket: 'Baik, sikap dan jiwa Kepramukaan berkembang sesuai harapan, mahir membaca sandi morse',
@@ -1685,8 +1804,24 @@
     // 4. HELPER UTILITIES & DESKRIPSI OTOMATIS
     // =========================================================================
     function getSchool() {
-      return state.schools[state.activeSchoolId] || Object.values(state.schools)[0];
+      const school = state.schools[state.activeSchoolId] || Object.values(state.schools)[0];
+      if (school && school.info && state.user && state.user.role === 'guru' && state.user.name) {
+        school.info.waliKelas = state.user.name;
+        if (state.user.nip) school.info.nipWali = state.user.nip;
+      }
+      return school;
     }
+
+    function applyLoggedInWaliKelasToAllSatpendik(userObj) {
+      if (!userObj || userObj.role !== 'guru' || !userObj.name) return;
+      Object.values(state.schools).forEach(sObj => {
+        if (sObj && sObj.info) {
+          sObj.info.waliKelas = userObj.name;
+          if (userObj.nip) sObj.info.nipWali = userObj.nip;
+        }
+      });
+    }
+    window.applyLoggedInWaliKelasToAllSatpendik = applyLoggedInWaliKelasToAllSatpendik;
 
     function syncAllSchoolSelectors(selectedId = null) {
       const entries = Object.entries(state.schools);
@@ -1983,7 +2118,7 @@
       } else {
         banner?.classList.add('hidden');
         if (demoCreds) demoCreds.innerHTML = '';
-        if (envBadge) envBadge.textContent = 'Firebase Cloud • Kurikulum Merdeka';
+        if (envBadge) envBadge.textContent = 'Sistem Rapor • Kurikulum Merdeka';
       }
     }
 
@@ -2006,13 +2141,14 @@
         header.className = 'p-6 text-white bg-gradient-to-r from-indigo-700 via-violet-700 to-purple-700 transition-all duration-500';
         tabAdmin.className = 'py-2.5 px-3 rounded-lg text-xs font-extrabold transition-all bg-indigo-600 text-white shadow';
         tabGuru.className = 'py-2.5 px-3 rounded-lg text-xs font-extrabold transition-all text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700';
-        lblUser.textContent = 'Email Admin Firebase';
-        inputUser.placeholder = 'Masukkan email Admin Firebase';
+        lblUser.textContent = 'Email Administrator';
+        inputUser.placeholder = 'Masukkan email Administrator';
         btnSubmit.textContent = 'Masuk sebagai Admin';
         btnSubmit.className = 'w-full py-3 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 shadow-lg transition-all';
-        subtitle.textContent = 'Portal Administrator Sekolah — Kelola multi-sekolah, verifikasi guru, dan supervisi rapor via Firebase.';
+        subtitle.textContent = 'Portal Administrator Sekolah — Kelola multi-sekolah, verifikasi guru, dan supervisi rapor.';
         footerActions?.classList.add('hidden');
         btnRegGuru?.classList.add('hidden');
+        document.getElementById('guruPendingStatusBox')?.classList.add('hidden');
       } else {
         section.classList.remove('login-aurora-admin');
         section.classList.add('login-aurora-guru');
@@ -2033,14 +2169,38 @@
       const school = getSchool();
       const sNameEl = document.getElementById('sidebarSchoolName');
       const uBadgeEl = document.getElementById('sidebarUserBadge');
+      const roleAvatarEl = document.getElementById('sidebarRoleAvatar');
+      const sidebarHeaderBox = document.getElementById('sidebarHeaderBox');
       const topSubEl = document.getElementById('topbarSubtitle');
       const adminSwitcher = document.getElementById('adminSchoolSwitcherWrap');
       const navVerif = document.getElementById('navVerifikasiAdmin');
+      const navSatpendik = document.getElementById('navSatpendikMenu');
 
       if (sNameEl) sNameEl.textContent = school.info.namaSekolah;
       if (uBadgeEl && state.user) {
-        const roleLabel = state.user.role === 'admin' ? 'Admin' : 'Wali Kelas';
-        uBadgeEl.textContent = `${roleLabel} • ${school.info.waliKelas}`;
+        const isAdmin = state.user.role === 'admin';
+        const displayName = !isAdmin ? (state.user.name || school.info.waliKelas) : (state.user.name || 'Administrator');
+        if (isAdmin) {
+          uBadgeEl.textContent = `🛡️ ADMIN • ${displayName}`;
+          uBadgeEl.className = 'inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 truncate max-w-full';
+          if (roleAvatarEl) {
+            roleAvatarEl.textContent = '🛡️';
+            roleAvatarEl.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-700 text-white flex items-center justify-center text-lg shadow shrink-0';
+          }
+          if (sidebarHeaderBox) {
+            sidebarHeaderBox.className = 'p-5 border-b border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/20 transition-colors';
+          }
+        } else {
+          uBadgeEl.textContent = `👩‍🏫 GURU TERVERIFIKASI • ${displayName}`;
+          uBadgeEl.className = 'inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 truncate max-w-full';
+          if (roleAvatarEl) {
+            roleAvatarEl.textContent = '👩‍🏫';
+            roleAvatarEl.className = 'w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center text-lg shadow shrink-0';
+          }
+          if (sidebarHeaderBox) {
+            sidebarHeaderBox.className = 'p-5 border-b border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 transition-colors';
+          }
+        }
       }
       if (topSubEl) {
         topSubEl.textContent = `${school.info.namaSekolah} • Kelas ${state.activeKelas} • Semester ${state.activeSemester}`;
@@ -2051,6 +2211,13 @@
           document.getElementById('adminSchoolSwitcher').value = state.activeSchoolId;
         } else {
           adminSwitcher.classList.add('hidden');
+        }
+      }
+      if (navSatpendik) {
+        if (state.user && state.user.role === 'admin') {
+          navSatpendik.classList.remove('hidden');
+        } else {
+          navSatpendik.classList.add('hidden');
         }
       }
       if (navVerif) {
@@ -2083,6 +2250,9 @@
         return;
       }
 
+      document.getElementById('guruPendingStatusBox')?.classList.add('hidden');
+      document.getElementById('loginError')?.classList.add('hidden');
+
       state.user = userObj;
       state.activeSchoolId = userObj.schoolId;
       state.activeKelas = userObj.kelas && ROMAN_CLASSES.includes(userObj.kelas) ? userObj.kelas : 'V A';
@@ -2090,8 +2260,7 @@
 
       const school = getSchool();
       if (userObj.role === 'guru') {
-        school.info.waliKelas = userObj.name || school.info.waliKelas;
-        school.info.nipWali = userObj.nip || school.info.nipWali;
+        applyLoggedInWaliKelasToAllSatpendik(userObj);
       }
 
       if (window.IS_PREVIEW === true && (!school.students || school.students.length === 0)) {
@@ -2107,6 +2276,11 @@
       if (mobileDrawerLinks && sidebarLinks) {
         mobileDrawerLinks.innerHTML = sidebarLinks.innerHTML;
       }
+      document.body.classList.remove('sidebar-collapsed');
+      const lblSidebar = document.getElementById('lblDesktopSidebarToggle');
+      if (lblSidebar) lblSidebar.textContent = 'Sembunyikan Menu';
+      const bottomNav = document.getElementById('bottomNav');
+      if (bottomNav) bottomNav.classList.add('lg:left-[17rem]');
 
       document.getElementById('login').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
@@ -2139,6 +2313,9 @@
     };
 
     function navigateTo(page) {
+      if (page === 'satpendik' && state.user?.role !== 'admin') {
+        page = 'beranda';
+      }
       state.currentPage = page;
       document.getElementById('pageTitle').textContent = PAGE_TITLES[page] || 'Rapor Digital SD';
 
@@ -2182,15 +2359,27 @@
       const totalAllStudents = school.students.length;
       const pendingGuru = state.staffAccounts.filter(g => !g.approved).length;
       const totalSchools = Object.keys(state.schools).length;
+      const isAdmin = state.user?.role === 'admin';
+      const bannerGradient = isAdmin
+        ? 'from-indigo-800 via-violet-700 to-purple-800'
+        : 'from-emerald-700 via-teal-600 to-sky-700';
+      const roleHeaderBadge = isAdmin
+        ? '🛡️ AKUN ADMINISTRATOR SEKOLAH • KONTROL PENUH MULTI-SATPENDIK'
+        : '👩‍🏫 AKUN GURU / WALI KELAS TERVERIFIKASI • AKSES KELAS AKTIF';
 
       container.innerHTML = `
         <div class="space-y-6">
-          <div class="card p-6 bg-gradient-to-r from-teal-700 via-teal-600 to-sky-700 text-white border-none">
+          <div class="card p-6 bg-gradient-to-r ${bannerGradient} text-white border-none">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div>
-                <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
-                  Kurikulum Merdeka • Tahun Ajaran ${school.info.tahunAjaran}
-                </span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+                    ${roleHeaderBadge}
+                  </span>
+                  <span class="inline-block text-[10px] font-bold uppercase tracking-wider bg-black/20 px-2.5 py-0.5 rounded-full">
+                    TA ${school.info.tahunAjaran}
+                  </span>
+                </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold mt-2">${school.info.namaSekolah}</h1>
                 <p class="text-xs sm:text-sm text-white/90 mt-1">
                   Kepala Sekolah: <strong>${school.info.kepalaSekolah}</strong> • Wali Kelas ${state.activeKelas}: <strong>${school.info.waliKelas}</strong>
@@ -2208,9 +2397,7 @@
                 </button>
               </div>
             </div>
-          </div>
-
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4">
             <div class="card p-4">
               <p class="text-xs font-semibold text-slate-500">Murid Kelas ${state.activeKelas}</p>
               <p class="text-2xl font-extrabold text-teal-600 mt-1">${classStudents.length}</p>
@@ -2221,26 +2408,30 @@
               <p class="text-2xl font-extrabold text-sky-600 mt-1">Fase ${getPhaseFromRomanClass(state.activeKelas)}</p>
               <p class="text-[11px] text-slate-400 mt-1">Semester ${state.activeSemester} Aktif</p>
             </div>
+            ${isAdmin ? `
+              <div class="card p-4">
+                <p class="text-xs font-semibold text-slate-500">Satpendik Terdaftar</p>
+                <p class="text-2xl font-extrabold text-emerald-600 mt-1">${totalSchools} SD</p>
+                <p class="text-[11px] text-slate-400 mt-1">Multi-Sekolah Otomatis</p>
+              </div>
+            ` : ''}
             <div class="card p-4">
-              <p class="text-xs font-semibold text-slate-500">Satpendik Terdaftar</p>
-              <p class="text-2xl font-extrabold text-emerald-600 mt-1">${totalSchools} SD</p>
-              <p class="text-[11px] text-slate-400 mt-1">Multi-Sekolah Otomatis</p>
-            </div>
-            <div class="card p-4">
-              <p class="text-xs font-semibold text-slate-500">Status Akun</p>
-              <p class="text-2xl font-extrabold text-indigo-600 mt-1">${state.user?.role === 'admin' ? 'Admin' : 'Guru'}</p>
-              <p class="text-[11px] text-slate-400 mt-1">${state.user?.role === 'admin' ? `${pendingGuru} menunggu verifikasi` : 'Terverifikasi Admin'}</p>
+              <p class="text-xs font-semibold text-slate-500">Status & Jenis Akun</p>
+              <p class="text-xl font-extrabold ${isAdmin ? 'text-indigo-600' : 'text-emerald-600'} mt-1">${isAdmin ? '🛡️ Admin Utama' : '👩‍🏫 Guru Terverifikasi'}</p>
+              <p class="text-[11px] text-slate-400 mt-1">${isAdmin ? `${pendingGuru} guru menunggu verifikasi` : `NIP: ${state.user?.nip || '-'}`}</p>
             </div>
           </div>
 
           <div class="card p-5">
             <h3 class="font-extrabold text-base mb-3">Akses Cepat Menu Rapor Digital</h3>
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs">
-              <button type="button" onclick="navigateTo('satpendik')" class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-500 text-left transition">
-                <div class="text-xl mb-1.5">🏛️</div>
-                <div class="font-extrabold">Tambah Satpendik</div>
-                <div class="text-slate-500 mt-0.5">Daftarkan SD baru otomatis</div>
-              </button>
+            <div class="grid grid-cols-2 sm:grid-cols-3 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3 text-xs">
+              ${isAdmin ? `
+                <button type="button" onclick="navigateTo('satpendik')" class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-500 text-left transition">
+                  <div class="text-xl mb-1.5">🏛️</div>
+                  <div class="font-extrabold">Tambah Satpendik</div>
+                  <div class="text-slate-500 mt-0.5">Daftarkan SD baru otomatis</div>
+                </button>
+              ` : ''}
               <button type="button" onclick="navigateTo('siswa')" class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-500 text-left transition">
                 <div class="text-xl mb-1.5">👨‍🎓</div>
                 <div class="font-extrabold">Data Murid & Excel</div>
@@ -2274,12 +2465,12 @@
         icon: '🏛️',
         summary: 'Jika sekolah Anda belum tercantum di pilihan sekolah, tambahkan satuan pendidikan terlebih dahulu.',
         points: [
-          'Buka menu "Tambah Satpendik" di sidebar akun Anda, lalu klik tombol "+ Tambah Satpendik Baru".',
+          'Pada halaman Login atau akun Admin, klik tombol "+ Tambah Satpendik".',
           'Isi Nama SD (misal: SD NEGERI LOSARI LOR 01), NPSN, Alamat Lengkap, Desa/Kecamatan, serta Nama & NIP Kepala Sekolah.',
-          'Klik "Simpan & Aktifkan Satpendik". Sekolah baru otomatis tersimpan di Firebase dan langsung muncul di semua dropdown pilihan sekolah.'
+          'Klik "Simpan & Aktifkan Satpendik". Sekolah baru otomatis tersimpan dan langsung muncul di semua dropdown pilihan sekolah.'
         ],
-        actionLabel: 'Buka Menu Tambah Satpendik',
-        actionFn: () => navigateTo('satpendik')
+        actionLabel: 'Buka Data Sekolah & Guru',
+        actionFn: () => navigateTo(state.user?.role === 'admin' ? 'satpendik' : 'sekolah')
       },
       {
         step: 2,
@@ -2289,12 +2480,12 @@
         icon: '🛡️',
         summary: 'Guru mendaftar akun secara mandiri, kemudian Admin menyetujui akun pada tabel Verifikasi Guru.',
         points: [
-          'Di halaman Login tab "Masuk Guru", klik "+ Daftar Akun Guru Baru (Gratis)".',
+          'Di halaman Login tab "Masuk Guru", klik "+ Daftar Guru".',
           'Pilih sekolah, masukkan Nama Lengkap & Gelar, NIP, Wali Kelas (I s.d. VI B), Email, dan Kata Sandi.',
-          'Admin masuk melalui tab "Masuk Admin", buka menu "Verifikasi Guru", lalu klik tombol "✓ Setujui" pada akun guru yang baru mendaftar.'
+          'Admin masuk melalui tab "Masuk Admin", buka menu "Verifikasi Guru", lalu klik tombol "✓ Setujui Akun" pada akun guru yang baru mendaftar.'
         ],
-        actionLabel: 'Buka Halaman Verifikasi Guru',
-        actionFn: () => navigateTo('verifikasi')
+        actionLabel: 'Buka Halaman Beranda',
+        actionFn: () => navigateTo(state.user?.role === 'admin' ? 'verifikasi' : 'beranda')
       },
       {
         step: 3,
@@ -2305,7 +2496,7 @@
         summary: 'Lengkapi data sekolah dan tanggal cetak rapor agar otomatis tercetak di cover dan lembar pengesahan.',
         points: [
           'Buka menu "Data Sekolah & Guru" di bilah samping.',
-          'Pastikan Nama Sekolah, NPSN, Kepala Sekolah, Wali Kelas, Tahun Ajaran, serta Tempat & Tanggal Cetak Rapor sudah benar.',
+          'Pastikan Nama Sekolah, NPSN, Kepala Sekolah, Wali Kelas (otomatis terisi dari nama akun login), Tahun Ajaran, serta Tempat & Tanggal Cetak Rapor sudah benar.',
           'Klik "Simpan Pengaturan Sekolah".'
         ],
         actionLabel: 'Buka Data Sekolah & Guru',
@@ -2320,40 +2511,38 @@
         summary: 'Tambahkan murid satu per satu atau impor massal menggunakan Template Excel Siswa.',
         points: [
           'Buka menu "Data Siswa" dan pastikan kelas aktif di pojok kanan atas sudah sesuai.',
-          'Klik "Template Excel Siswa" untuk mengunduh format Excel, lalu isi biodata siswa (termasuk data orang tua & TK asal khusus Kelas I).',
-          'Klik "Impor Excel Siswa" dan pilih file Excel Anda—seluruh murid otomatis masuk ke kelas.'
+          'Klik "Template Excel Siswa" untuk mengunduh format tabel biodata murid (termasuk identitas orang tua & pendidikan sebelumnya untuk Kelas I).',
+          'Isi data di Excel lalu unggah kembali lewat tombol "Impor Excel Siswa".'
         ],
         actionLabel: 'Buka Menu Data Siswa',
         actionFn: () => navigateTo('siswa')
       },
       {
         step: 5,
-        duration: '05:45 – 07:30',
-        title: 'Langkah 5: Tujuan Pembelajaran (TP) & Input Nilai Akhir',
-        badge: 'Penilaian Kurmer',
+        duration: '05:45 – 07:00',
+        title: 'Langkah 5: Kelola Tujuan Pembelajaran (TP) & Input Nilai Akhir',
+        badge: 'Penilaian & Deskripsi',
         icon: '📝',
-        summary: 'Deskripsi capaian kompetensi otomatis diawali "Ananda [Nama Siswa]..." sesuai nilai akhir.',
+        summary: 'Nilai akhir otomatis membentuk kalimat deskripsi rapor diawali "Ananda [Nama]..." serta capaian kokurikuler 7 Kebiasaan Anak Indonesia Hebat.',
         points: [
-          'Di menu "Tujuan Pembelajaran", sesuaikan kalimat TP untuk setiap mata pelajaran.',
-          'Di menu "Input Nilai & Sikap", isi nilai akhir pada tabel leger atau unggah via "Impor Excel Nilai".',
-          'Lengkapi Kokurikuler, Ekstrakurikuler, Ketidakhadiran, Catatan Wali Kelas, dan Keputusan Kenaikan Kelas (Semester 2).'
+          'Sesuaikan deskripsi kompetensi per mata pelajaran di menu "Tujuan Pembelajaran".',
+          'Masuk ke menu "Input Nilai & Sikap", isi nilai akhir tiap mapel atau gunakan "Impor Excel Nilai", serta centang pilihan 7 Kebiasaan Anak Indonesia Hebat.'
         ],
-        actionLabel: 'Buka Menu Input Nilai',
+        actionLabel: 'Buka Input Nilai & Sikap',
         actionFn: () => navigateTo('nilai')
       },
       {
         step: 6,
-        duration: '07:30 – 09:30',
-        title: 'Langkah 6: Cetak Rapor A4, Rekap Landscape, Serah Terima & Buku Induk',
-        badge: 'Cetak & Administrasi',
+        duration: '07:00 – 08:30',
+        title: 'Langkah 6: Pratinjau & Cetak Rapor A4 Portrait / Rekap Landscape',
+        badge: 'Cetak Rapor A4',
         icon: '🖨️',
-        summary: 'Cetak 1 murid maupun seluruh kelas dalam format kertas A4 standar Kemendikdasmen.',
+        summary: 'Cetak rapor individual maupun seluruh kelas sekaligus dalam ukuran A4 presisi.',
         points: [
-          'Buka menu "Rapor & Cetak" untuk memeriksa Cover Tut Wuri Handayani, Keterangan Diri Kelas I, dan 3 Halaman Laporan Hasil Belajar.',
-          'Klik "Cetak Murid Ini" atau "Cetak Keseluruhan Siswa" untuk langsung mencetak ke printer atau simpan PDF.',
-          'Gunakan menu "Rekap & Peringkat" (Landscape 1 Halaman), "Penerimaan/Pengembalian Rapor", dan "Buku Induk" untuk kelengkapan administrasi.'
+          'Buka menu "Rapor & Cetak" untuk melihat tampilan Cover Tut Wuri Handayani, Keterangan Diri (khusus Kelas I), dan 3 halaman Laporan Hasil Belajar.',
+          'Klik "Cetak Murid Ini" atau "Cetak Keseluruhan Siswa" dengan ukuran kertas A4.'
         ],
-        actionLabel: 'Buka Pratinjau Cetak Rapor',
+        actionLabel: 'Buka Rapor & Cetak A4',
         actionFn: () => navigateTo('rapor')
       }
     ];
@@ -2494,6 +2683,7 @@
                   <p class="text-xs text-slate-500">${info.alamat || '-'}</p>
                   <div class="pt-2 border-t border-slate-200 dark:border-slate-700 text-xs flex flex-wrap justify-between gap-2">
                     <span>Kepsek: <strong>${info.kepalaSekolah || '-'}</strong></span>
+                    <span>Wali Kelas: <strong>${info.waliKelas || '-'}</strong></span>
                     <span>Murid: <strong>${(sObj.students || []).length}</strong></span>
                   </div>
                 </div>
@@ -2513,7 +2703,7 @@
         <div class="card p-6 max-w-4xl mx-auto space-y-5">
           <div class="border-b border-slate-200 dark:border-slate-700 pb-3">
             <h3 class="font-extrabold text-lg">Identitas Sekolah, Kepala Sekolah & Wali Kelas</h3>
-            <p class="text-xs text-slate-500">Perubahan data di sini otomatis diperbarui pada Cover Rapor, Identitas Kelas I, Laporan Hasil Belajar, Rekapitulasi, dan Buku Induk.</p>
+            <p class="text-xs text-slate-500">Nama Wali Kelas otomatis diselaraskan dari nama akun Guru yang login di semua Satpendik.</p>
           </div>
           <form id="schoolForm" class="space-y-4 text-xs">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -2600,6 +2790,11 @@
         info.nipKepala = document.getElementById('infNipKepsek').value.trim();
         info.waliKelas = document.getElementById('infWali').value.trim();
         info.nipWali = document.getElementById('infNipWali').value.trim();
+        if (state.user && state.user.role === 'guru') {
+          state.user.name = info.waliKelas;
+          state.user.nip = info.nipWali;
+          applyLoggedInWaliKelasToAllSatpendik(state.user);
+        }
         info.tahunAjaran = document.getElementById('infTahunAjaran').value;
         info.tanggalRapor = document.getElementById('infTanggalRapor').value.trim();
         if (window.cloudBridge && !window.IS_PREVIEW) window.cloudBridge.saveSchoolInfo(state.activeSchoolId, info);
@@ -2918,7 +3113,7 @@
       const currentTps = getTPs(subjectKey, state.activeKelas, state.activeSemester);
       const subjectOptions = [
         ...ALL_SUBJECTS,
-        { key: 'kokurikuler', short: 'Kokurikuler', name: 'Projek Kokurikuler' }
+        { key: 'kokurikuler', short: 'Kokurikuler', name: 'Projek Kokurikuler (7 Kebiasaan Anak Indonesia Hebat)' }
       ];
 
       container.innerHTML = `
@@ -2980,7 +3175,7 @@
     }
 
     // =========================================================================
-    // 12. HALAMAN INPUT NILAI AKHIR & SIKAP
+    // 12. HALAMAN INPUT NILAI AKHIR & SIKAP (MULTI-PILIH 7 KEBIASAAN)
     // =========================================================================
     function downloadGradesExcelTemplate() {
       const students = getClassStudents();
@@ -3130,6 +3325,32 @@
       }
     }
 
+    function toggleStudentKebiasaan(studentId, kebId, isChecked) {
+      const sc = getStudentScoreObj(studentId);
+      if (!Array.isArray(sc.kebiasaan_ids)) {
+        sc.kebiasaan_ids = TUJUH_KEBIASAAN_OPTIONS.map(o => o.id);
+      }
+      if (isChecked) {
+        if (!sc.kebiasaan_ids.includes(kebId)) sc.kebiasaan_ids.push(kebId);
+      } else {
+        sc.kebiasaan_ids = sc.kebiasaan_ids.filter(id => id !== kebId);
+      }
+      const generated = buildKokurikulerFromSelectedIds(sc.kebiasaan_ids);
+      updateGradeCell(studentId, 'kokurikuler', generated);
+      const ta = document.getElementById(`taKokurikuler_${studentId}`);
+      if (ta) ta.value = generated;
+      const countBadge = document.getElementById(`kebCountBadge_${studentId}`);
+      if (countBadge) countBadge.textContent = `${sc.kebiasaan_ids.length} / 7 Dipilih`;
+    }
+
+    function setAllStudentKebiasaan(studentId, selectAll) {
+      const sc = getStudentScoreObj(studentId);
+      sc.kebiasaan_ids = selectAll ? TUJUH_KEBIASAAN_OPTIONS.map(o => o.id) : [];
+      const generated = buildKokurikulerFromSelectedIds(sc.kebiasaan_ids);
+      updateGradeCell(studentId, 'kokurikuler', generated);
+      renderNilai(document.getElementById('main'));
+    }
+
     function renderNilai(container) {
       const students = getClassStudents();
       if (!state.selectedStudentId || !students.some(s => s.id === state.selectedStudentId)) {
@@ -3137,6 +3358,9 @@
       }
       const activeStudent = students.find(s => s.id === state.selectedStudentId);
       const activeScore = activeStudent ? getStudentScoreObj(activeStudent.id) : null;
+      if (activeScore && !Array.isArray(activeScore.kebiasaan_ids)) {
+        activeScore.kebiasaan_ids = TUJUH_KEBIASAAN_OPTIONS.map(o => o.id);
+      }
 
       container.innerHTML = `
         <div class="space-y-5">
@@ -3221,13 +3445,34 @@
               </div>
 
               <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div>
-                  <label class="font-bold block mb-1">Capaian Kokurikuler (Otomatis diawali "Ananda ${activeStudent.nama}...")</label>
-                  <textarea rows="3" onchange="updateGradeCell('${activeStudent.id}', 'kokurikuler', this.value)" class="input-field">${activeScore.kokurikuler || ''}</textarea>
+                <div class="space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="font-bold">Capaian Kokurikuler — 7 Kebiasaan Anak Indonesia Hebat</label>
+                    <div class="flex items-center gap-1.5">
+                      <span id="kebCountBadge_${activeStudent.id}" class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300 text-[10px] font-extrabold">
+                        ${(activeScore.kebiasaan_ids || []).length} / 7 Dipilih
+                      </span>
+                      <button type="button" onclick="setAllStudentKebiasaan('${activeStudent.id}', true)" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-500">Pilih Semua</button>
+                      <button type="button" onclick="setAllStudentKebiasaan('${activeStudent.id}', false)" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px] font-bold hover:opacity-80">Reset</button>
+                    </div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    ${TUJUH_KEBIASAAN_OPTIONS.map(opt => {
+                      const checked = (activeScore.kebiasaan_ids || []).includes(opt.id);
+                      return `
+                        <label class="flex items-center gap-2 p-1.5 rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700 cursor-pointer hover:border-teal-500 transition">
+                          <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleStudentKebiasaan('${activeStudent.id}', '${opt.id}', this.checked)" class="w-3.5 h-3.5 accent-teal-600 rounded cursor-pointer shrink-0" />
+                          <span class="text-[11px] font-semibold leading-tight">${opt.label}</span>
+                        </label>
+                      `;
+                    }).join('')}
+                  </div>
+                  <textarea id="taKokurikuler_${activeStudent.id}" rows="3" onchange="updateGradeCell('${activeStudent.id}', 'kokurikuler', this.value)" class="input-field" placeholder="Deskripsi otomatis muncul saat mencentang kebiasaan di atas, atau ketik manual...">${activeScore.kokurikuler || ''}</textarea>
+                  <p class="text-[10px] text-slate-400">Otomatis tercetak diawali: <em>"Ananda ${activeStudent.nama} ..."</em></p>
                 </div>
                 <div>
                   <label class="font-bold block mb-1">Catatan Wali Kelas</label>
-                  <textarea rows="3" onchange="updateGradeCell('${activeStudent.id}', 'catatan', this.value)" class="input-field">${activeScore.catatan || ''}</textarea>
+                  <textarea rows="8" onchange="updateGradeCell('${activeStudent.id}', 'catatan', this.value)" class="input-field">${activeScore.catatan || ''}</textarea>
                 </div>
               </div>
 
@@ -3351,11 +3596,11 @@
             </table>
           </div>
 
-          <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:8mm;padding:0 8mm;">
-            <div style="width:30mm;height:40mm;border:1px solid #000000;display:flex;align-items:center;justify-content:center;font-size:8.5pt;text-align:center;">
+          <div style="display:flex;justify-content:flex-end;align-items:flex-end;gap:14px;margin-top:8mm;padding-right:10mm;">
+            <div style="width:28mm;height:38mm;border:1px solid #000000;display:flex;align-items:center;justify-content:center;font-size:8.5pt;text-align:center;flex-shrink:0;">
               Pas Foto<br/>3 x 4
             </div>
-            <div style="width:76mm;font-size:9.5pt;line-height:1.4;">
+            <div style="width:68mm;font-size:9.5pt;line-height:1.4;">
               <div>${schoolInfo.tanggalRapor}</div>
               <div>Kepala Sekolah,</div>
               <div style="height:18mm;"></div>
@@ -4111,12 +4356,12 @@
             </div>
             ${student ? `
               <button type="button" onclick="printBukuIndukStudent('${student.id}')" class="btn btn-primary text-xs">
-                🖨️ Cetak Buku Induk
+                🖨️ Cetak Buku Induk Siswa
               </button>
             ` : ''}
           </div>
           <div class="rapor-sheet-wrapper">
-            ${student ? buildBukuIndukHTML(student) : `<div class="card p-8 text-center text-slate-400">Belum ada data murid pada Kelas ${state.activeKelas}.</div>`}
+            ${student ? buildBukuIndukHTML(student) : `<div class="card p-8 text-center text-slate-400">Belum ada murid pada Kelas ${state.activeKelas}.</div>`}
           </div>
         </div>
       `;
@@ -4128,56 +4373,63 @@
     }
 
     // =========================================================================
-    // 18. HALAMAN VERIFIKASI AKUN GURU (KHUSUS ADMIN)
+    // 18. HALAMAN VERIFIKASI AKUN GURU (ADMIN — TERPISAH BELUM & SUDAH VERIFIKASI)
     // =========================================================================
-    function approveGuruAccount(guruId, approveState) {
-      const target = state.staffAccounts.find(g => g.id === guruId);
+    function approveGuruAccount(id, status) {
+      const target = state.staffAccounts.find(g => g.id === id);
       if (!target) return;
-      target.approved = approveState;
+      target.approved = status;
       if (window.cloudBridge && !window.IS_PREVIEW) window.cloudBridge.saveStaff(target);
       syncHeaderAndSidebar();
       renderVerifikasi(document.getElementById('main'));
       showToastPopup({
-        title: approveState ? 'Akun Guru Diverifikasi' : 'Akun Dinonaktifkan',
-        message: `${target.name} (${target.email}) ${approveState ? 'kini dapat masuk dan mengakses aplikasi.' : 'ditangguhkan aksesnya.'}`,
+        title: status ? 'Akun Guru Disetujui' : 'Akun Guru Dinonaktifkan',
+        message: `${target.name} (${target.email}) telah ${status ? 'disetujui dan aktif' : 'dinonaktifkan'}.`,
         time: 'Baru saja'
       });
     }
 
-    function deleteGuruAccount(guruId) {
-      state.staffAccounts = state.staffAccounts.filter(g => g.id !== guruId);
-      if (window.cloudBridge && !window.IS_PREVIEW) window.cloudBridge.removeStaff(guruId);
+    function deleteGuruAccount(id) {
+      state.staffAccounts = state.staffAccounts.filter(g => g.id !== id);
+      if (window.cloudBridge && !window.IS_PREVIEW) window.cloudBridge.removeStaff(id);
       syncHeaderAndSidebar();
       renderVerifikasi(document.getElementById('main'));
+      showToastPopup({ title: 'Akun Guru Dihapus', message: 'Pendaftaran akun guru telah dihapus.', time: 'Baru saja' });
     }
 
     function renderVerifikasi(container) {
-      if (!state.user || state.user.role !== 'admin') {
-        container.innerHTML = `<div class="card p-8 text-center text-slate-500">Halaman ini hanya dapat diakses oleh Administrator Sekolah.</div>`;
-        return;
-      }
-      const list = [...state.staffAccounts].sort((a, b) => (Number(a.approved) - Number(b.approved)) || ((b.createdAt || 0) - (a.createdAt || 0)));
+      const list = state.staffAccounts;
+      const pendingList = list.filter(g => !g.approved);
+      const approvedList = list.filter(g => g.approved);
 
       container.innerHTML = `
-        <div class="space-y-4">
-          <div class="card p-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-5">
+          <div class="card p-5 bg-gradient-to-r from-indigo-700 to-purple-700 text-white border-none flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 class="font-extrabold text-base">Verifikasi Semua Pendaftaran Akun Guru Baru</h3>
-              <p class="text-xs text-slate-500 mt-1">Seluruh akun guru yang mendaftar ditampilkan seragam di sini. Setujui akun agar guru dapat masuk dan mengakses menu rapor.</p>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">🛡️ PANEL KHUSUS ADMINISTRATOR</span>
+              <h3 class="font-extrabold text-lg mt-1">Manajemen & Verifikasi Akun Guru</h3>
+              <p class="text-xs text-white/85 mt-0.5">Bedakan status akun Guru yang belum diverifikasi (menunggu persetujuan) dan yang sudah aktif mengajar.</p>
             </div>
-            <span class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 text-xs font-extrabold">
-              Menunggu Verifikasi: ${list.filter(g => !g.approved).length} • Total Akun: ${list.length}
-            </span>
+            <div class="flex gap-2 text-xs font-extrabold">
+              <span class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950">⏳ Belum Diverifikasi: ${pendingList.length}</span>
+              <span class="px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950">✓ Sudah Terverifikasi: ${approvedList.length}</span>
+            </div>
           </div>
-          <div class="card overflow-hidden">
+
+          <div class="card overflow-hidden border-2 border-amber-300 dark:border-amber-700">
+            <div class="p-4 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800 flex items-center justify-between">
+              <div>
+                <h4 class="font-extrabold text-sm text-amber-900 dark:text-amber-200">⏳ Akun Guru Belum Diverifikasi (${pendingList.length})</h4>
+                <p class="text-[11px] text-amber-800/80 dark:text-amber-300/80">Guru pada daftar ini sudah mendaftar namun belum bisa masuk ke aplikasi sebelum disetujui Admin.</p>
+              </div>
+            </div>
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left border-collapse">
                 <thead>
-                  <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 font-extrabold uppercase text-[11px]">
+                  <tr class="bg-amber-100/70 dark:bg-slate-800 border-b border-amber-200 dark:border-slate-700 font-extrabold uppercase text-[11px]">
                     <th class="p-3 text-center w-10">No</th>
                     <th class="p-3">Nama Guru</th>
-                    <th class="p-3">Satpendik (Sekolah)</th>
-                    <th class="p-3">NIP</th>
+                    <th class="p-3">Satpendik</th>
                     <th class="p-3">Wali Kelas</th>
                     <th class="p-3">Email Login</th>
                     <th class="p-3 text-center">Status</th>
@@ -4185,28 +4437,66 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
-                  ${list.length === 0 ? `
-                    <tr><td colspan="8" class="p-8 text-center text-slate-400">Belum ada pendaftaran akun guru baru.</td></tr>
-                  ` : list.map((g, idx) => {
+                  ${pendingList.length === 0 ? `
+                    <tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada akun guru yang menunggu verifikasi.</td></tr>
+                  ` : pendingList.map((g, idx) => {
                     const schoolName = state.schools[g.schoolId]?.info?.namaSekolah || g.schoolId || '-';
                     return `
-                      <tr class="${!g.approved ? 'bg-amber-50/40 dark:bg-amber-950/15' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}">
+                      <tr class="bg-amber-50/30 dark:bg-amber-950/10">
                         <td class="p-3 text-center font-bold">${idx + 1}</td>
-                        <td class="p-3 font-extrabold">${g.name || '-'}</td>
+                        <td class="p-3 font-extrabold">${g.name || '-'}<div class="text-[10px] font-mono text-slate-500">NIP: ${g.nip || '-'}</div></td>
                         <td class="p-3 font-semibold text-teal-700 dark:text-teal-300">${schoolName}</td>
-                        <td class="p-3 font-mono">${g.nip || '-'}</td>
                         <td class="p-3 font-bold">Kelas ${g.kelas || 'V A'}</td>
                         <td class="p-3">${g.email || '-'}</td>
-                        <td class="p-3 text-center">
-                          ${g.approved
-                            ? `<span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">✓ Terverifikasi</span>`
-                            : `<span class="inline-block px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold">⏳ Menunggu Verifikasi</span>`}
-                        </td>
+                        <td class="p-3 text-center"><span class="inline-block px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold">⏳ Belum Diverifikasi</span></td>
                         <td class="p-3 text-center">
                           <div class="inline-flex gap-1.5">
-                            ${!g.approved
-                              ? `<button type="button" onclick="approveGuruAccount('${g.id}', true)" class="btn btn-primary py-1 px-3 text-[11px]">✓ Setujui</button>`
-                              : `<button type="button" onclick="approveGuruAccount('${g.id}', false)" class="btn btn-outline py-1 px-2.5 text-[11px]">Nonaktifkan</button>`}
+                            <button type="button" onclick="approveGuruAccount('${g.id}', true)" class="btn btn-primary py-1 px-3 text-[11px]">✓ Setujui Akun</button>
+                            <button type="button" onclick="deleteGuruAccount('${g.id}')" class="btn btn-danger py-1 px-2.5 text-[11px]">✕ Tolak</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden border border-emerald-200 dark:border-emerald-800">
+            <div class="p-4 bg-emerald-50/70 dark:bg-emerald-950/30 border-b border-emerald-200 dark:border-emerald-800">
+              <h4 class="font-extrabold text-sm text-emerald-900 dark:text-emerald-200">✓ Akun Guru Sudah Terverifikasi & Aktif (${approvedList.length})</h4>
+              <p class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">Akun guru di bawah ini sudah aktif dan memiliki akses penuh mengelola rapor kelasnya.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 font-extrabold uppercase text-[11px]">
+                    <th class="p-3 text-center w-10">No</th>
+                    <th class="p-3">Nama Guru</th>
+                    <th class="p-3">Satpendik</th>
+                    <th class="p-3">Wali Kelas</th>
+                    <th class="p-3">Email Login</th>
+                    <th class="p-3 text-center">Status</th>
+                    <th class="p-3 text-center">Aksi Admin</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                  ${approvedList.length === 0 ? `
+                    <tr><td colspan="7" class="p-6 text-center text-slate-400">Belum ada akun guru yang terverifikasi.</td></tr>
+                  ` : approvedList.map((g, idx) => {
+                    const schoolName = state.schools[g.schoolId]?.info?.namaSekolah || g.schoolId || '-';
+                    return `
+                      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="p-3 text-center font-bold">${idx + 1}</td>
+                        <td class="p-3 font-extrabold">${g.name || '-'}<div class="text-[10px] font-mono text-slate-500">NIP: ${g.nip || '-'}</div></td>
+                        <td class="p-3 font-semibold text-teal-700 dark:text-teal-300">${schoolName}</td>
+                        <td class="p-3 font-bold">Kelas ${g.kelas || 'V A'}</td>
+                        <td class="p-3">${g.email || '-'}</td>
+                        <td class="p-3 text-center"><span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">👩‍🏫 Terverifikasi</span></td>
+                        <td class="p-3 text-center">
+                          <div class="inline-flex gap-1.5">
+                            <button type="button" onclick="approveGuruAccount('${g.id}', false)" class="btn btn-outline py-1 px-2.5 text-[11px]">Nonaktifkan</button>
                             <button type="button" onclick="deleteGuruAccount('${g.id}')" class="btn btn-danger py-1 px-2.5 text-[11px]">✕ Hapus</button>
                           </div>
                         </td>
@@ -4283,194 +4573,204 @@
       document.getElementById('tabRoleGuru')?.addEventListener('click', () => setLoginRoleUI('guru'));
       document.getElementById('tabRoleAdmin')?.addEventListener('click', () => setLoginRoleUI('admin'));
 
+      const setupPasswordEyeToggle = (btnId, inputId, iconId) => {
+        const btn = document.getElementById(btnId);
+        const inp = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        if (!btn || !inp || !icon) return;
+        btn.addEventListener('click', () => {
+          const isHidden = inp.type === 'password';
+          inp.type = isHidden ? 'text' : 'password';
+          icon.innerHTML = isHidden
+            ? '<path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />'
+            : '<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />';
+        });
+      };
+      setupPasswordEyeToggle('btnToggleLoginPass', 'loginPass', 'iconEyeLogin');
+      setupPasswordEyeToggle('btnToggleRegPass', 'regPass', 'iconEyeReg');
+
       document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const schoolId = document.getElementById('loginSchoolSelect').value;
-        const userRaw = document.getElementById('loginUser').value.trim().toLowerCase();
-        const passRaw = document.getElementById('loginPass').value.trim();
+        const emailInput = document.getElementById('loginUser').value.trim();
+        const pass = document.getElementById('loginPass').value;
         const errBox = document.getElementById('loginError');
         const btnSubmit = document.getElementById('btnLoginSubmit');
         errBox.classList.add('hidden');
-        errBox.className = 'hidden text-xs font-medium text-red-600 bg-red-50 dark:bg-red-950/50 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-xl p-3';
 
-        const prevBtnText = btnSubmit.textContent;
+        const originalBtnText = btnSubmit.textContent;
         btnSubmit.disabled = true;
-        btnSubmit.textContent = window.IS_PREVIEW ? 'Memverifikasi Preview...' : 'Memverifikasi di Firebase...';
+        btnSubmit.textContent = 'Memproses Autentikasi...';
 
         try {
           if (window.IS_PREVIEW === true) {
             if (state.loginRole === 'admin') {
-              if (userRaw === 'admin@sekolah.sch.id' && passRaw === 'admin123') {
+              if (emailInput.toLowerCase() === 'admin@sekolah.sch.id' && pass === 'admin123') {
                 enterApplication({
+                  uid: 'preview-admin-1',
                   role: 'admin',
                   schoolId,
                   kelas: 'V A',
                   name: 'Administrator Sekolah',
                   nip: '19850701 201101 1 006',
-                  email: userRaw,
+                  email: emailInput,
                   approved: true
                 });
-                return;
+              } else {
+                errBox.textContent = 'Mode Preview: Gunakan akun demo Admin (admin@sekolah.sch.id / admin123).';
+                errBox.classList.remove('hidden');
               }
-              errBox.textContent = 'Akun Admin Preview tidak cocok. Klik tombol "Isi Demo Admin" di atas.';
-              errBox.classList.remove('hidden');
             } else {
-              const foundGuru = state.staffAccounts.find(g =>
+              const found = state.staffAccounts.find(g =>
                 g.schoolId === schoolId &&
-                g.email.toLowerCase() === userRaw &&
-                g.pass === passRaw
+                g.email.toLowerCase() === emailInput.toLowerCase() &&
+                g.pass === pass
               );
-              if (foundGuru) {
-                if (!foundGuru.approved) {
-                  errBox.className = 'text-xs font-semibold text-amber-900 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-200 border border-amber-300 dark:border-amber-700 rounded-xl p-3';
-                  errBox.textContent = 'Akun Anda masih MENUNGGU VERIFIKASI ADMIN. Menu aplikasi tidak akan muncul sebelum Admin menyetujui akun Anda.';
-                  errBox.classList.remove('hidden');
-                  return;
-                }
+              if (!found) {
+                errBox.textContent = 'Email atau kata sandi Guru tidak ditemukan pada Satpendik ini.';
+                errBox.classList.remove('hidden');
+              } else if (!found.approved) {
+                errBox.textContent = 'Akun Guru Anda masih menunggu verifikasi dari Administrator Sekolah.';
+                errBox.classList.remove('hidden');
+              } else {
                 enterApplication({
-                  id: foundGuru.id,
+                  id: found.id,
                   role: 'guru',
-                  schoolId,
-                  kelas: foundGuru.kelas || 'V A',
-                  name: foundGuru.name,
-                  nip: foundGuru.nip || '-',
-                  email: foundGuru.email,
+                  schoolId: found.schoolId,
+                  kelas: found.kelas || 'V A',
+                  name: found.name,
+                  nip: found.nip,
+                  email: found.email,
                   approved: true
                 });
-                return;
               }
-              errBox.textContent = 'Akun Guru tidak ditemukan pada sekolah terpilih. Klik "Isi Demo Guru" atau daftar akun baru.';
-              errBox.classList.remove('hidden');
             }
             return;
           }
 
-          const fbUser = await window.cloudBridge.loginWithFirebaseAccount({
+          if (!window.cloudBridge || !window.cloudBridge.enabled) {
+            errBox.textContent = 'Koneksi server belum aktif. Periksa pengaturan konfigurasi server Anda.';
+            errBox.classList.remove('hidden');
+            return;
+          }
+
+          const profile = await window.cloudBridge.loginWithFirebaseAccount({
             role: state.loginRole,
             schoolId,
-            email: userRaw,
-            pass: passRaw
+            email: emailInput,
+            pass
           });
 
-          if (!fbUser) {
-            errBox.textContent = state.loginRole === 'admin'
-              ? 'Autentikasi Admin gagal. Periksa email dan kata sandi Firebase Auth Anda.'
-              : 'Akun Guru tidak ditemukan di database Firestore atau kata sandi salah.';
+          if (!profile) {
+            errBox.textContent = 'Email atau kata sandi tidak cocok pada Satpendik yang dipilih.';
             errBox.classList.remove('hidden');
             return;
           }
 
-          if (fbUser.role === 'guru' && !fbUser.approved) {
-            errBox.className = 'text-xs font-semibold text-amber-900 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-200 border border-amber-300 dark:border-amber-700 rounded-xl p-3';
-            errBox.textContent = 'Akun Anda masih MENUNGGU VERIFIKASI ADMIN. Menu aplikasi tidak akan muncul sebelum Admin menyetujui akun Anda.';
+          if (profile.role === 'guru' && profile.approved !== true) {
+            const pendingBox = document.getElementById('guruPendingStatusBox');
+            const pendingTxt = document.getElementById('guruPendingStatusText');
+            if (pendingBox && pendingTxt) {
+              pendingTxt.textContent = `Akun atas nama ${profile.name} (${profile.email}) sudah terdaftar, namun masih menunggu persetujuan Admin sekolah.`;
+              pendingBox.classList.remove('hidden');
+            }
+            errBox.textContent = 'Akun Guru Anda sudah terdaftar namun masih menunggu verifikasi dari Admin.';
             errBox.classList.remove('hidden');
             return;
           }
 
-          enterApplication(fbUser);
+          enterApplication(profile);
         } catch (err) {
-          errBox.textContent = 'Gagal masuk Firebase: ' + (err.message || 'Periksa email dan kata sandi Anda.');
+          let msg = 'Gagal masuk. Periksa kembali Email dan Kata Sandi Anda.';
+          if (err && (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found')) {
+            msg = 'Email atau kata sandi tidak sesuai dengan akun terdaftar.';
+          } else if (err && err.code === 'auth/too-many-requests') {
+            msg = 'Terlalu banyak percobaan login. Silakan tunggu beberapa saat.';
+          } else if (err && err.message) {
+            msg = err.message;
+          }
+          errBox.textContent = msg;
           errBox.classList.remove('hidden');
         } finally {
           btnSubmit.disabled = false;
-          btnSubmit.textContent = prevBtnText;
+          btnSubmit.textContent = originalBtnText;
         }
       });
 
       document.getElementById('btnOpenRegister')?.addEventListener('click', () => {
         populateAllRomanClassSelects();
-        document.getElementById('regSchool').value = document.getElementById('loginSchoolSelect').value;
-        document.getElementById('regKelas').value = 'V A';
-        document.getElementById('registerModal').classList.remove('hidden');
+        document.getElementById('registerModal')?.classList.remove('hidden');
       });
       document.getElementById('btnCloseRegister')?.addEventListener('click', () => {
-        document.getElementById('registerModal').classList.add('hidden');
+        document.getElementById('registerModal')?.classList.add('hidden');
       });
+
       document.getElementById('registerForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const schoolId = document.getElementById('regSchool').value;
         const name = document.getElementById('regName').value.trim();
-        const nip = document.getElementById('regNip').value.trim();
-        const kelas = document.getElementById('regKelas').value || 'V A';
+        const nip = document.getElementById('regNip').value.trim() || '-';
+        const kelas = document.getElementById('regKelas').value;
         const email = document.getElementById('regEmail').value.trim().toLowerCase();
-        const pass = document.getElementById('regPass').value.trim();
-        const errBox = document.getElementById('loginError');
+        const pass = document.getElementById('regPass').value;
 
         try {
-          let newGuru = {
-            id: 'guru-' + Date.now(),
-            role: 'guru',
-            schoolId,
-            name,
-            nip,
-            kelas,
-            email,
-            pass,
-            approved: false,
-            createdAt: Date.now()
-          };
-
-          if (!window.IS_PREVIEW && window.cloudBridge) {
-            const fbGuru = await window.cloudBridge.registerGuruInFirebase({ schoolId, name, nip, kelas, email, pass });
-            if (fbGuru) newGuru = fbGuru;
+          if (window.IS_PREVIEW === true) {
+            const exists = state.staffAccounts.some(g => g.email.toLowerCase() === email && g.schoolId === schoolId);
+            if (exists) {
+              showToastPopup({ title: 'Email Sudah Terdaftar', message: 'Gunakan email lain untuk mendaftar.', time: 'Baru saja' });
+              return;
+            }
+            const guruProfile = {
+              id: 'preview-guru-' + Date.now(),
+              role: 'guru',
+              schoolId,
+              name,
+              nip,
+              kelas,
+              email,
+              pass,
+              approved: false,
+              createdAt: Date.now()
+            };
+            state.staffAccounts.push(guruProfile);
+          } else {
+            if (!window.cloudBridge || !window.cloudBridge.enabled) {
+              showToastPopup({ title: 'Server Belum Aktif', message: 'Pastikan konfigurasi server sudah diisi.', time: 'Baru saja' });
+              return;
+            }
+            const guruProfile = await window.cloudBridge.registerGuruInFirebase({ schoolId, name, nip, kelas, email, pass });
+            if (guruProfile) state.staffAccounts.push(guruProfile);
           }
 
-          if (!state.staffAccounts.some(x => x.id === newGuru.id)) {
-            state.staffAccounts.push(newGuru);
+          document.getElementById('registerModal')?.classList.add('hidden');
+          document.getElementById('registerForm')?.reset();
+          const pendingBox = document.getElementById('guruPendingStatusBox');
+          const pendingTxt = document.getElementById('guruPendingStatusText');
+          if (pendingBox && pendingTxt) {
+            pendingTxt.textContent = `Pendaftaran atas nama ${name} (${email}) telah tersimpan dengan status MENUNGGU VERIFIKASI ADMIN.`;
+            pendingBox.classList.remove('hidden');
           }
-          if (typeof syncHeaderAndSidebar === 'function') syncHeaderAndSidebar();
-          document.getElementById('registerModal').classList.add('hidden');
-          document.getElementById('app').classList.add('hidden');
-          document.getElementById('login').classList.remove('hidden');
-
-          pushLoginNotification({
-            title: 'Pendaftaran Akun Guru Baru (Menunggu Verifikasi)',
-            message: `Akun ${name} (${email}) mendaftar untuk Kelas ${kelas}. Silakan verifikasi di menu Verifikasi Guru.`
+          showToastPopup({
+            title: 'Pendaftaran Guru Berhasil',
+            message: `Akun ${name} telah dikirim. Silakan minta Admin menyetujui pada menu Verifikasi Guru.`,
+            time: 'Baru saja'
           });
-
-          if (errBox) {
-            errBox.className = 'text-xs font-semibold text-amber-900 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-200 border border-amber-300 dark:border-amber-700 rounded-xl p-3';
-            errBox.textContent = `Pendaftaran berhasil! Akun ${name} (${email}) saat ini MENUNGGU VERIFIKASI ADMIN. Menu aplikasi belum ditampilkan sampai Admin menyetujui akun Anda.`;
-            errBox.classList.remove('hidden');
-          }
         } catch (err) {
-          document.getElementById('registerModal').classList.add('hidden');
-          if (errBox) {
-            errBox.textContent = 'Gagal mengirim pendaftaran ke Firestore: ' + (err.message || err);
-            errBox.classList.remove('hidden');
-          }
+          showToastPopup({
+            title: 'Gagal Mendaftar Akun',
+            message: err?.message || 'Terjadi kesalahan saat menyimpan pendaftaran.',
+            time: 'Baru saja'
+          });
         }
       });
 
-      const mobileDrawerLinks = document.getElementById('mobileDrawerLinks');
-      const sidebarLinks = document.getElementById('sidebarMenuList');
-      if (mobileDrawerLinks && sidebarLinks) {
-        mobileDrawerLinks.innerHTML = sidebarLinks.innerHTML;
-      }
-
-      document.body.addEventListener('click', (e) => {
-        const navAnchor = e.target.closest('a.nav-link[data-page]');
-        if (navAnchor) {
-          e.preventDefault();
-          document.getElementById('mobileDrawer')?.classList.add('hidden');
-          navigateTo(navAnchor.dataset.page);
-        }
+      document.getElementById('adminSchoolSwitcher')?.addEventListener('change', (e) => {
+        state.activeSchoolId = e.target.value;
+        state.selectedStudentId = null;
+        syncHeaderAndSidebar();
+        navigateTo(state.currentPage);
       });
-
-      document.getElementById('btnMobileDrawer')?.addEventListener('click', () => {
-        document.getElementById('mobileDrawer').classList.remove('hidden');
-      });
-      document.getElementById('btnCloseMobileDrawer')?.addEventListener('click', () => {
-        document.getElementById('mobileDrawer').classList.add('hidden');
-      });
-
-      const toggleDesktopSidebar = () => {
-        const collapsed = document.body.classList.toggle('sidebar-collapsed');
-        const lbl = document.getElementById('lblDesktopSidebarToggle');
-        if (lbl) lbl.textContent = collapsed ? 'Munculkan Menu' : 'Sembunyikan Menu';
-      };
-      document.getElementById('btnDesktopSidebarToggle')?.addEventListener('click', toggleDesktopSidebar);
-      document.getElementById('btnCloseDesktopSidebar')?.addEventListener('click', toggleDesktopSidebar);
 
       document.getElementById('activeKelasSelect')?.addEventListener('change', (e) => {
         state.activeKelas = e.target.value;
@@ -4478,29 +4778,20 @@
         syncHeaderAndSidebar();
         navigateTo(state.currentPage);
       });
+
       document.getElementById('activeSemesterSelect')?.addEventListener('change', (e) => {
         state.activeSemester = e.target.value;
         syncHeaderAndSidebar();
         navigateTo(state.currentPage);
       });
 
-      document.getElementById('adminSchoolSwitcher')?.addEventListener('change', (e) => {
-        state.activeSchoolId = e.target.value;
-        state.selectedStudentId = null;
-        syncAllSchoolSelectors(state.activeSchoolId);
-        syncHeaderAndSidebar();
-        navigateTo(state.currentPage);
-      });
-
       document.getElementById('btnNotifBell')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        document.getElementById('notifPanel').classList.toggle('hidden');
+        document.getElementById('notifPanel')?.classList.toggle('hidden');
       });
-      document.getElementById('btnMarkAllRead')?.addEventListener('click', (e) => {
-        e.stopPropagation();
+      document.getElementById('btnMarkAllRead')?.addEventListener('click', () => {
         state.notifications.forEach(n => { n.read = true; });
         renderNotificationBadge();
-        document.getElementById('notifPanel').classList.add('hidden');
       });
       document.addEventListener('click', (e) => {
         const panel = document.getElementById('notifPanel');
@@ -4509,18 +4800,57 @@
         }
       });
 
+      document.addEventListener('click', (e) => {
+        const link = e.target.closest('a.nav-link[data-page]');
+        if (link) {
+          e.preventDefault();
+          navigateTo(link.dataset.page);
+          document.getElementById('mobileDrawer')?.classList.add('hidden');
+        }
+      });
+
+      const toggleDesktopSidebar = () => {
+        const collapsed = document.body.classList.toggle('sidebar-collapsed');
+        const lbl = document.getElementById('lblDesktopSidebarToggle');
+        if (lbl) lbl.textContent = collapsed ? 'Munculkan Menu' : 'Sembunyikan Menu';
+        const bottomNav = document.getElementById('bottomNav');
+        if (bottomNav) {
+          bottomNav.classList.toggle('lg:left-[17rem]', !collapsed);
+        }
+      };
+      document.getElementById('btnDesktopSidebarToggle')?.addEventListener('click', toggleDesktopSidebar);
+      document.getElementById('btnCloseDesktopSidebar')?.addEventListener('click', toggleDesktopSidebar);
+
+      document.getElementById('btnMobileDrawer')?.addEventListener('click', () => {
+        const mobileDrawerLinks = document.getElementById('mobileDrawerLinks');
+        const sidebarLinks = document.getElementById('sidebarMenuList');
+        if (mobileDrawerLinks && sidebarLinks) {
+          mobileDrawerLinks.innerHTML = sidebarLinks.innerHTML;
+        }
+        document.getElementById('mobileDrawer')?.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseMobileDrawer')?.addEventListener('click', () => {
+        document.getElementById('mobileDrawer')?.classList.add('hidden');
+      });
+      document.getElementById('mobileDrawer')?.addEventListener('click', (e) => {
+        if (e.target.id === 'mobileDrawer') {
+          document.getElementById('mobileDrawer')?.classList.add('hidden');
+        }
+      });
+
       document.getElementById('btnCloseStudentModal')?.addEventListener('click', () => {
-        document.getElementById('studentModal').classList.add('hidden');
+        document.getElementById('studentModal')?.classList.add('hidden');
       });
       document.getElementById('btnCancelStudentModal')?.addEventListener('click', () => {
-        document.getElementById('studentModal').classList.add('hidden');
+        document.getElementById('studentModal')?.classList.add('hidden');
       });
+
       document.getElementById('studentForm')?.addEventListener('submit', (e) => {
         e.preventDefault();
         const school = getSchool();
-        const idVal = document.getElementById('stId').value;
+        const existingId = document.getElementById('stId').value;
         const payload = {
-          id: idVal || ('st-' + Date.now()),
+          id: existingId || ('st-' + Date.now()),
           nama: document.getElementById('stNama').value.trim().toUpperCase(),
           kelas: document.getElementById('stKelas').value,
           nis: document.getElementById('stNis').value.trim(),
@@ -4545,34 +4875,31 @@
           waliAlamat: document.getElementById('stWaliAlamat').value.trim()
         };
 
-        if (idVal) {
-          const existing = school.students.find(s => s.id === idVal);
-          if (existing) Object.assign(existing, payload);
+        if (existingId) {
+          const idx = school.students.findIndex(s => s.id === existingId);
+          if (idx !== -1) school.students[idx] = payload;
         } else {
           school.students.push(payload);
           school.rapor[payload.id] = createDefaultScoreTemplate(school.students.length);
         }
         if (window.cloudBridge && !window.IS_PREVIEW) {
           window.cloudBridge.saveStudent(state.activeSchoolId, payload);
-          window.cloudBridge.saveRaporScore(state.activeSchoolId, payload.id, school.rapor[payload.id]);
+          if (!existingId) window.cloudBridge.saveRaporScore(state.activeSchoolId, payload.id, school.rapor[payload.id]);
         }
 
-        document.getElementById('studentModal').classList.add('hidden');
-        state.activeKelas = payload.kelas;
-        syncHeaderAndSidebar();
+        document.getElementById('studentModal')?.classList.add('hidden');
         navigateTo('siswa');
-        showToastPopup({ title: 'Data Murid Disimpan', message: `${payload.nama} (Kelas ${payload.kelas}) telah diperbarui.`, time: 'Baru saja' });
+        showToastPopup({ title: 'Data Murid Disimpan', message: `${payload.nama} berhasil disimpan.`, time: 'Baru saja' });
       });
 
-      const doLogout = async () => {
+      const handleLogout = async () => {
         if (window.cloudBridge && !window.IS_PREVIEW) await window.cloudBridge.logoutFirebase();
         state.user = null;
-        document.getElementById('app').classList.add('hidden');
-        document.getElementById('mobileDrawer')?.classList.add('hidden');
-        document.getElementById('login').classList.remove('hidden');
+        document.getElementById('app')?.classList.add('hidden');
+        document.getElementById('login')?.classList.remove('hidden');
       };
-      document.getElementById('btnLogout')?.addEventListener('click', doLogout);
-      document.getElementById('btnMobileLogout')?.addEventListener('click', doLogout);
+      document.getElementById('btnLogout')?.addEventListener('click', handleLogout);
+      document.getElementById('btnMobileLogout')?.addEventListener('click', handleLogout);
     });
   </script>
 </body>

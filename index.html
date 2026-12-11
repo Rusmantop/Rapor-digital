@@ -9,7 +9,7 @@
   <title>Rapor Digital SD — Kurikulum Merdeka</title>
 
   <!-- PWA MANIFEST SEBAGAI DATA URI (1 FILE TUNGGAL) -->
-  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Rapor%20Digital%20SD%20-%20Kurikulum%20Merdeka%22%2C%22short_name%22%3A%22Rapor%20SD%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f1f5f9%22%2C%22theme_color%22%3A%22%230f766e%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Butf8%2C%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20192%20192'%3E%3Crect%20width%3D'192'%20height%3D'192'%20rx%3D'40'%20fill%3D'%25230f766e'%2F%3E%3Ctext%20x%3D'50%25'%20y%3D'56%25'%20dominant-baseline%3D'middle'%20text-anchor%3D'middle'%20font-family%3D'Arial'%20font-weight%3D'bold'%20font-size%3D'72'%20fill%3D'white'%3ESD%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Rapor%20Digital%20SD%20-%20Kurikulum%20Merdeka%22%2C%22short_name%22%3A%22Rapor%20SD%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f1f5f9%22%2C%22theme_color%22%3A%22%230f766e%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Butf8%2C%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20192%20192'%3E%3Crect%20width%3D'192'%20height%3D'192'%3E%3Crect%20width%3D'192'%20height%3D'192'%3E%3Crect%20width%3D'192'%20height%3D'192'%20rx%3D'40'%20fill%3D'%25230f766e'%2F%3E%3Ctext%20x%3D'50%25'%20y%3D'56%25'%20dominant-baseline%3D'middle'%20text-anchor%3D'middle'%20font-family%3D'Arial'%20font-weight%3D'bold'%20font-size%3D'72'%20fill%3D'white'%3ESD%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -659,6 +659,9 @@
         <a href="#rekap" data-page="rekap" class="nav-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
           <span class="menu-spin-icon">📊</span><span>Rekap & Peringkat</span>
         </a>
+        <a href="#piagam" data-page="piagam" class="nav-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
+          <span class="menu-spin-icon">🏆</span><span>Piagam Peringkat 1–3</span>
+        </a>
         <a href="#penerimaan" data-page="penerimaan" class="nav-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition">
           <span class="menu-spin-icon">📥</span><span>Penerimaan Rapor</span>
         </a>
@@ -1246,6 +1249,31 @@
           snap.forEach(d => {
             const st = d.data();
             if (!st?.schoolId || !st?.id) return;
+            if (!window.state.schools[st.schoolId]) {
+              window.state.schools[st.schoolId] = {
+                info: {
+                  namaSekolah: st.schoolId.toUpperCase().replace(/-/g, ' '),
+                  npsn: '-',
+                  alamat: '-',
+                  desa: '',
+                  kecamatan: '',
+                  kabupaten: '',
+                  provinsi: 'Jawa Tengah',
+                  kepalaSekolah: 'Kepala Sekolah, M.Pd',
+                  nipKepala: '-',
+                  waliKelas: 'Wali Kelas, S.Pd',
+                  nipWali: '-',
+                  tahunAjaran: '2025 / 2026',
+                  tanggalRapor: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+                  logoSekolah: ''
+                },
+                students: [],
+                rapor: {},
+                tpBank: {},
+                penerimaan: {},
+                pengembalian: {}
+              };
+            }
             if (!bySchool[st.schoolId]) bySchool[st.schoolId] = [];
             bySchool[st.schoolId].push(st);
           });
@@ -1254,7 +1282,8 @@
               window.state.schools[sId].students = list;
             }
           });
-          if (window.state.user && ['beranda', 'siswa', 'nilai', 'rapor', 'rekap', 'penerimaan', 'pengembalian', 'bukuinduk'].includes(window.state.currentPage)) {
+          if (typeof window.syncAllSchoolSelectors === 'function') window.syncAllSchoolSelectors();
+          if (window.state.user && ['beranda', 'satpendik', 'siswa', 'nilai', 'rapor', 'rekap', 'piagam', 'penerimaan', 'pengembalian', 'bukuinduk'].includes(window.state.currentPage)) {
             window.navigateTo(window.state.currentPage);
           }
         }, () => {}));
@@ -1263,14 +1292,38 @@
           if (!window.state) return;
           snap.forEach(d => {
             const item = d.data();
-            if (item?.schoolId && item?.studentId && item?.scores && window.state.schools[item.schoolId]) {
-              window.state.schools[item.schoolId].rapor[item.studentId] = {
-                ...(window.state.schools[item.schoolId].rapor[item.studentId] || {}),
-                ...item.scores
+            if (!item?.schoolId || !item?.studentId || !item?.scores) return;
+            if (!window.state.schools[item.schoolId]) {
+              window.state.schools[item.schoolId] = {
+                info: {
+                  namaSekolah: item.schoolId.toUpperCase().replace(/-/g, ' '),
+                  npsn: '-',
+                  alamat: '-',
+                  desa: '',
+                  kecamatan: '',
+                  kabupaten: '',
+                  provinsi: 'Jawa Tengah',
+                  kepalaSekolah: 'Kepala Sekolah, M.Pd',
+                  nipKepala: '-',
+                  waliKelas: 'Wali Kelas, S.Pd',
+                  nipWali: '-',
+                  tahunAjaran: '2025 / 2026',
+                  tanggalRapor: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+                  logoSekolah: ''
+                },
+                students: [],
+                rapor: {},
+                tpBank: {},
+                penerimaan: {},
+                pengembalian: {}
               };
             }
+            window.state.schools[item.schoolId].rapor[item.studentId] = {
+              ...(window.state.schools[item.schoolId].rapor[item.studentId] || {}),
+              ...item.scores
+            };
           });
-          if (window.state.user && ['nilai', 'rapor', 'rekap', 'bukuinduk'].includes(window.state.currentPage)) {
+          if (window.state.user && ['beranda', 'satpendik', 'nilai', 'rapor', 'rekap', 'piagam', 'bukuinduk'].includes(window.state.currentPage)) {
             window.navigateTo(window.state.currentPage);
           }
         }, () => {}));
@@ -1311,8 +1364,26 @@
 
   <script>
     // =========================================================================
-    // 1. KONSTANTA & DAFTAR KELAS ROMAWI (I, I A, I B s.d. VI, VI A, VI B)
+    // 1. KONSTANTA KURIKULUM MERDEKA & LOGO TUT WURI HANDAYANI ASLI
     // =========================================================================
+    const TUT_WURI_ASLI_URL = 'https://upload.wikimedia.org/wikipedia/commons/9/9c/Logo_of_Ministry_of_Education_and_Culture_of_Republic_of_Indonesia.svg';
+    const TUT_WURI_SVG_RAW = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
+      <polygon points="110,10 198,62 172,184 110,210 48,184 22,62" fill="#0284c7" stroke="#0369a1" stroke-width="5"/>
+      <polygon points="110,22 186,69 163,175 110,198 57,175 34,69" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>
+      <polygon points="110,28 180,72 158,170 110,191 62,170 40,72" fill="#0ea5e9"/>
+      <path d="M110 40 C120 56, 122 68, 110 78 C98 68, 100 56, 110 40 Z" fill="#facc15"/>
+      <path d="M110 50 C115 59, 115 66, 110 73 C105 66, 105 59, 110 50 Z" fill="#ffffff"/>
+      <path d="M58 92 C76 78, 94 84, 104 98 L104 126 C90 112, 72 108, 58 115 Z" fill="#ffffff"/>
+      <path d="M162 92 C144 78, 126 84, 116 98 L116 126 C130 112, 148 108, 162 115 Z" fill="#ffffff"/>
+      <path d="M68 122 Q110 140 152 122 L152 136 Q110 154 68 136 Z" fill="#ffffff"/>
+      <text x="110" y="168" text-anchor="middle" font-family="Arial,sans-serif" font-size="11.5" font-weight="bold" fill="#ffffff">TUT WURI HANDAYANI</text>
+    </svg>`;
+    const resolvedTutWuriFallbackUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(TUT_WURI_SVG_RAW);
+
+    function renderTutWuriImgTag(sizePx = 54, extraStyle = '') {
+      return `<img src="${TUT_WURI_ASLI_URL}" onerror="this.onerror=null;this.src='${resolvedTutWuriFallbackUri}';" alt="Logo Tut Wuri Handayani" style="width:${sizePx}px;height:${sizePx}px;object-fit:contain;display:inline-block;vertical-align:middle;${extraStyle}" />`;
+    }
+
     const ROMAN_CLASSES = [
       'I', 'I A', 'I B',
       'II', 'II A', 'II B',
@@ -1321,217 +1392,648 @@
       'V', 'V A', 'V B',
       'VI', 'VI A', 'VI B'
     ];
-
-    const TUTWURI_PRIMARY_URL = 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_of_Ministry_of_Education_and_Culture_of_Republic_of_Indonesia.svg/512px-Logo_of_Ministry_of_Education_and_Culture_of_Republic_of_Indonesia.svg.png';
-    const TUTWURI_FALLBACK_URL = 'https://upload.wikimedia.org/wikipedia/commons/9/9c/Logo_of_Ministry_of_Education_and_Culture_of_Republic_of_Indonesia.svg';
-    const TUTWURI_SVG_DATA_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 320">
-        <defs>
-          <radialGradient id="bgTut" cx="42%" cy="35%" r="65%">
-            <stop offset="0%" stop-color="#38d9f5"/>
-            <stop offset="55%" stop-color="#0ea5e9"/>
-            <stop offset="100%" stop-color="#035388"/>
-          </radialGradient>
-          <linearGradient id="flameTut" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#fef08a"/>
-            <stop offset="50%" stop-color="#f97316"/>
-            <stop offset="100%" stop-color="#dc2626"/>
-          </linearGradient>
-        </defs>
-        <polygon points="150,12 282,108 232,268 68,268 18,108" fill="url(#bgTut)" stroke="#0284c7" stroke-width="4"/>
-        <path id="arcTut" d="M 56,126 A 96,96 0 0,1 244,126" fill="none"/>
-        <text font-family="Arial, sans-serif" font-weight="900" font-size="18.5" fill="#0f172a" letter-spacing="1.4">
-          <textPath href="#arcTut" startOffset="50%" text-anchor="middle">TUT WURI HANDAYANI</textPath>
-        </text>
-        <g fill="#ffffff" stroke="#0f172a" stroke-width="3.5" stroke-linejoin="round">
-          <path d="M126,138 L126,82 Q132,74 138,82 L138,72 Q144,64 150,72 Q156,64 162,72 L162,82 Q168,74 174,82 L174,138 Z"/>
-          <path d="M150,104 L164,122 L150,140 L136,122 Z"/>
-          <path d="M128,154 C96,154 78,124 88,92 C66,112 66,154 88,176 C68,174 62,190 76,202 C68,214 82,226 102,222 C116,220 130,212 138,198 Z"/>
-          <path d="M172,154 C204,154 222,124 212,92 C234,112 234,154 212,176 C232,174 238,190 224,202 C232,214 218,226 198,222 C184,220 170,212 162,198 Z"/>
-          <path d="M132,152 Q150,142 168,152 Q174,182 150,204 Q126,182 132,152 Z"/>
-          <path d="M90,236 Q120,224 150,238 Q180,224 210,236 L204,252 Q176,240 150,254 Q124,240 96,252 Z"/>
-        </g>
-        <path d="M150,130 C162,148 166,166 150,180 C134,166 138,148 150,130 Z" fill="url(#flameTut)" stroke="#0f172a" stroke-width="2.5"/>
-        <circle cx="150" cy="194" r="6" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
-      </svg>
-    `);
-    let resolvedTutWuriDataUri = TUTWURI_SVG_DATA_URI;
-
-    (function preloadTutWuriLogoForPrint() {
-      const tryLoad = (url, fallbackUrl) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          try {
-            const canvas = document.createElement('canvas');
-            canvas.width = img.naturalWidth || 512;
-            canvas.height = img.naturalHeight || 512;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0);
-            resolvedTutWuriDataUri = canvas.toDataURL('image/png');
-            document.querySelectorAll('img.tutwuri-cover-logo').forEach(el => {
-              el.src = resolvedTutWuriDataUri;
-            });
-          } catch (e) {}
-        };
-        img.onerror = () => {
-          if (fallbackUrl) tryLoad(fallbackUrl, null);
-        };
-        img.src = url;
-      };
-      tryLoad(TUTWURI_PRIMARY_URL, TUTWURI_FALLBACK_URL);
-    })();
+    const ACADEMIC_YEARS = Array.from({ length: 28 }, (_, i) => `${2024 + i} / ${2025 + i}`);
 
     const SUBJECTS_PAGE1 = [
-      { no: '1', key: 'pai', name: 'Pendidikan Agama dan Budi Pekerti' },
-      { no: '2', key: 'ppkn', name: 'Pendidikan Pancasila' },
-      { no: '3', key: 'bind', name: 'Bahasa Indonesia' },
-      { no: '4', key: 'mtk', name: 'Matematika' },
-      { no: '5', key: 'ipas', name: 'Ilmu Pengetahuan Alam dan Sosial' },
-      { no: '6', key: 'pjok', name: 'Pendidikan Jasmani, Olahraga dan Kesehatan' }
+      { no: '1', key: 'pai', short: 'PAI', name: 'Pendidikan Agama dan Budi Pekerti' },
+      { no: '2', key: 'ppkn', short: 'PPKn', name: 'Pendidikan Pancasila dan Kewarganegaraan' },
+      { no: '3', key: 'bind', short: 'B.Ind', name: 'Bahasa Indonesia' },
+      { no: '4', key: 'mtk', short: 'MTK', name: 'Matematika' },
+      { no: '5', key: 'ipas', short: 'IPAS', name: 'Ilmu Pengetahuan Alam dan Sosial (IPAS)' },
+      { no: '6', key: 'pjok', short: 'PJOK', name: 'Pendidikan Jasmani, Olahraga dan Kesehatan' }
     ];
 
     const SUBJECTS_PAGE2 = [
       { type: 'group', no: '7', name: 'Seni dan Budaya' },
-      { type: 'sub', key: 'seni_musik', name: 'Seni Musik' },
-      { type: 'sub', key: 'seni_rupa', name: 'Seni Rupa' },
-      { type: 'sub', key: 'seni_teater', name: 'Seni Teater' },
-      { type: 'sub', key: 'seni_tari', name: 'Seni Tari' },
-      { type: 'main', no: '8', key: 'bing', name: 'Bahasa Inggris' },
-      { type: 'main', no: '9', key: 'kka', name: 'Koding dan Kecerdasan Artifisial' },
+      { type: 'sub', key: 'seni_musik', short: 'S.Musik', name: '1. Seni Musik' },
+      { type: 'sub', key: 'seni_rupa', short: 'S.Rupa', name: '2. Seni Rupa' },
+      { type: 'sub', key: 'seni_teater', short: 'S.Teater', name: '3. Seni Teater' },
+      { type: 'sub', key: 'seni_tari', short: 'S.Tari', name: '4. Seni Tari' },
+      { type: 'main', no: '8', key: 'bing', short: 'B.Ing', name: 'Bahasa Inggris' },
+      { type: 'main', no: '9', key: 'kka', short: 'KKA', name: 'Koding dan Kecerdasan Artifisial (KKA)' },
       { type: 'group', no: '10', name: 'Muatan Lokal' },
-      { type: 'sub', key: 'bjawa', name: 'Bahasa Jawa' },
-      { type: 'sub', key: 'mulok2', name: '' }
+      { type: 'sub', key: 'bjawa', short: 'B.Jawa', name: 'a. Bahasa Jawa' },
+      { type: 'sub', key: 'mulok2', short: 'Mulok 2', name: '' }
     ];
 
     const ALL_SUBJECTS = [
-      { key: 'pai', short: 'PAI', name: 'Pendidikan Agama dan Budi Pekerti' },
-      { key: 'ppkn', short: 'PPKn', name: 'Pendidikan Pancasila' },
-      { key: 'bind', short: 'B.Ind', name: 'Bahasa Indonesia' },
-      { key: 'mtk', short: 'MTK', name: 'Matematika' },
-      { key: 'ipas', short: 'IPAS', name: 'Ilmu Pengetahuan Alam dan Sosial' },
-      { key: 'pjok', short: 'PJOK', name: 'Pendidikan Jasmani, Olahraga dan Kesehatan' },
-      { key: 'seni_musik', short: 'S.Msk', name: 'Seni Musik' },
-      { key: 'seni_rupa', short: 'S.Rpa', name: 'Seni Rupa' },
-      { key: 'seni_teater', short: 'S.Ttr', name: 'Seni Teater' },
-      { key: 'seni_tari', short: 'S.Tri', name: 'Seni Tari' },
+      ...SUBJECTS_PAGE1,
+      { key: 'seni_musik', short: 'S.Musik', name: 'Seni Musik' },
+      { key: 'seni_rupa', short: 'S.Rupa', name: 'Seni Rupa' },
+      { key: 'seni_teater', short: 'S.Teater', name: 'Seni Teater' },
+      { key: 'seni_tari', short: 'S.Tari', name: 'Seni Tari' },
       { key: 'bing', short: 'B.Ing', name: 'Bahasa Inggris' },
-      { key: 'kka', short: 'KKA', name: 'Koding dan Kecerdasan Artifisial' },
-      { key: 'bjawa', short: 'B.Jwa', name: 'Bahasa Jawa' }
+      { key: 'kka', short: 'KKA', name: 'Koding dan Kecerdasan Artifisial (KKA)' },
+      { key: 'bjawa', short: 'B.Jawa', name: 'Bahasa Jawa' }
     ];
 
-    const ACADEMIC_YEARS = Array.from({ length: 28 }, (_, i) => `${2024 + i} / ${2025 + i}`);
-
     // =========================================================================
-    // 2. BANK TUJUAN PEMBELAJARAN (TP) & 7 KEBIASAAN ANAK INDONESIA HEBAT
+    // 2. BANK TUJUAN PEMBELAJARAN (TP) PER JENJANG KELAS & 7 KEBIASAAN
     // =========================================================================
-    const DEFAULT_TP_TEMPLATES = {
-      pai: [
-        'memahami makna iman kepada rasul dan sifat-sifat rasul dalam kehidupan sehari-hari',
-        'membaca, menulis, dan menghafal surah-surah pendek pilihan dengan tartil',
-        'menunjukkan perilaku jujur, santun, dan saling menghargai sesama teman',
-        'memahami tata cara ibadah wajib dan sunnah sesuai tuntunan syariat',
-        'meneladani kisah keteladanan para nabi dalam bersikap sabar dan amanah'
-      ],
-      ppkn: [
-        'melakukan kerja sama dalam berbagai bentuk keberagaman suku, budaya, dan agama',
-        'menunjukkan, mengidentifikasi, dan mempraktikkan makna sila-sila Pancasila di lingkungan masyarakat',
-        'mematuhi aturan dan norma yang berlaku di lingkungan keluarga serta sekolah',
-        'mengidentifikasi hak dan kewajiban sebagai peserta didik dan warga negara',
-        'menampilkan sikap gotong royong dan musyawarah untuk mufakat'
-      ],
-      bind: [
-        'mencari dan menggunakan informasi dari beragam sumber bacaan secara mandiri',
-        'memahami dan menulis teks prosedur dengan struktur dan kebahasaan yang tepat',
-        'menyampaikan gagasan dan tanggapan secara lisan dengan bahasa yang santun',
-        'mengidentifikasi ide pokok dan informasi pendukung dalam teks narasi maupun informatif',
-        'menulis karangan deskripsi dan pengalaman pribadi dengan ejaan yang benar'
-      ],
-      mtk: [
-        'mengukur luas dan keliling bangun datar menggunakan satuan tidak baku dan satuan baku',
-        'mengestimasi dan membandingkan besaran menggunakan satuan tidak baku dan satuan baku',
-        'melakukan operasi hitung bilangan cacah, pecahan, dan desimal dalam pemecahan masalah',
-        'mengidentifikasi sifat-sifat bangun ruang sederhana dan jaring-jaringnya',
-        'menyajikan dan menafsirkan data dalam bentuk tabel, piktogram, dan diagram batang'
-      ],
-      ipas: [
-        'menganalisis hubungan bentang alam di daerah tempat tinggal dengan keanekaragaman hayati dan profesi masyarakat sekitarnya',
-        'menceritakan dan menjelaskan keragaman budaya, kearifan lokal, dan sejarah di lingkup daerah',
-        'mengidentifikasi wujud zat, perubahan wujud benda, serta sumber energi di sekitar',
-        'menjelaskan interaksi antar komponen ekosistem dan upaya pelestarian lingkungan',
-        'memahami sistem organ tubuh manusia dan cara menjaga kesehatannya'
-      ],
-      pjok: [
-        'menunjukkan kemampuan dalam menjelaskan dan mempraktikkan variasi kombinasi pola gerak langkah kaki dan ayunan lengan aktivitas gerak berirama',
-        'menunjukkan kemampuan dalam menjelaskan dan menerapkan konsep pemeliharaan kebersihan dan kesehatan alat reproduksi serta pencegahan penyakit menular sesuai pola perilaku hidup sehat',
-        'mempraktikkan variasi gerak dasar lokomotor, non-lokomotor, dan manipulatif dalam permainan bola besar',
-        'menunjukkan aktivitas kebugaran jasmani untuk melatih kekuatan, kelenturan, dan daya tahan tubuh',
-        'menerapkan sikap sportivitas, kerja sama tim, dan disiplin selama beraktivitas fisik'
-      ],
-      seni_musik: [
-        'mengenali perbedaan bunyi berdasarkan dinamikanya dan bermacam-macam lagu berdasarkan kategorinya',
-        'mengeksplorasi bunyi berdasarkan tinggi rendah nada dan mengolahnya menjadi satu alat musik yang menunjang komposisi musiknya',
-        'menyanyikan lagu wajib nasional dan lagu daerah dengan intonasi serta tempo yang tepat',
-        'memainkan pola ritmis sederhana menggunakan alat musik ritmis maupun melodis',
-        'mengapresiasi karya seni musik Nusantara dengan penuh rasa bangga'
-      ],
-      seni_rupa: [
-        'memahami masalah sampah dan lingkungan melalui pengamatan karya seni rupa terapan',
-        'membuat karya kriya yang mengandung manfaat langsung (fungsional) dari bahan sekitar',
-        'mengenal dan menerapkan unsur garis, bentuk, warna, dan tekstur dalam menggambar ekspresif',
-        'membuat karya dekoratif dan kolase dengan komposisi warna yang harmonis',
-        'mempresentasikan hasil karya seni rupa buatan sendiri dengan percaya diri'
-      ],
-      seni_teater: [
-        'mengekspresikan mimik wajah, gerak tubuh, dan intonasi suara sesuai karakter tokoh',
-        'memerankan adegan cerita rakyat sederhana secara berkelompok dengan ekspresif',
-        'menyusun dialog pendek bertema kehidupan sehari-hari di lingkungan sekolah',
-        'menunjukkan kerja sama dan konsentrasi saat latihan pementasan drama pendek',
-        'mengapresiasi pertunjukan seni peran dengan sikap santun'
-      ],
-      seni_tari: [
-        'mengidentifikasi gerak dasar tari daerah berdasarkan unsur ruang, waktu, dan tenaga',
-        'memperagakan rangkaian gerak tari kreasi daerah sesuai iringan musik',
-        'menunjukkan kekompakan dan keselarasan gerak dalam penampilan tari berkelompok',
-        'mengenal makna simbolik dan properti pada tarian tradisional Nusantara',
-        'menampilkan ekspresi yang sesuai dengan karakter tarian daerah'
-      ],
-      bing: [
-        'memahami dan menggunakan kosakata dasar bahasa Inggris dalam percakapan sehari-hari',
-        'membaca dan memahami teks deskriptif pendek sederhana dalam bahasa Inggris',
-        'menulis kalimat sederhana tentang kegiatan sehari-hari, hobi, dan keluarga',
-        'merespons instruksi dan pertanyaan sederhana di lingkungan kelas dengan tepat',
-        'melafalkan kosakata dan ungkapan sapaan bahasa Inggris dengan percaya diri'
-      ],
-      kka: [
-        'memahami konsep berpikir komputasional melalui dekomposisi dan pengenalan pola sederhana',
-        'menyusun langkah-langkah algoritma berurutan untuk menyelesaikan tantangan logika',
-        'mengenal pemanfaatan kecerdasan artifisial dalam kehidupan sehari-hari secara bijak',
-        'menerapkan etika digital, keamanan data pribadi, dan literasi teknologi informasi',
-        'membuat proyek logika pemrograman visual sederhana berbasis blok'
-      ],
-      bjawa: [
-        'memahami teks nonsastra tentang tradisi dan budaya lokal Jawa',
-        'menceritakan teks nonsastra beriman dan berakhlak mulia tentang tradisi dengan ragam krama',
-        'membaca dan menulis aksara Jawa legena beserta sandhangan sederhana',
-        'memahami isi geguritan dan tembang dolanan dengan pelafalan yang tepat',
-        'menerapkan unggah-ungguh basa Jawa dalam berkomunikasi dengan orang yang lebih tua'
-      ],
-      mulok2: [
-        'mengenal ragam motif kerajinan dan potensi kearifan lokal daerah',
-        'mempraktikkan keterampilan dasar muatan lokal secara teliti dan mandiri'
-      ],
-      kokurikuler: [
-        'sangat baik dalam membiasakan 7 Kebiasaan Anak Indonesia Hebat meliputi bangun pagi, beribadah, berolahraga, makan sehat dan bergizi, gemar belajar, bermasyarakat, serta tidur cepat',
-        'sangat baik dalam membiasakan Bangun Pagi dengan disiplin dan penuh semangat sebelum berangkat ke sekolah',
-        'sangat baik dalam membiasakan Beribadah secara tertib dan tekun sesuai ajaran agama serta budi pekerti luhur',
-        'sangat baik dalam membiasakan Berolahraga secara rutin untuk menjaga kebugaran, kesehatan jasmani, dan sportivitas',
-        'sangat baik dalam membiasakan Makan Sehat dan Bergizi seimbang untuk mendukung pertumbuhan dan konsentrasi belajar',
-        'sangat baik dalam membiasakan Gemar Belajar dengan rasa ingin tahu yang tinggi, mandiri, dan tekun membaca',
-        'sangat baik dalam membiasakan Bermasyarakat dengan sikap peduli, gotong royong, dan santun terhadap sesama',
-        'sangat baik dalam membiasakan Tidur Cepat dan teratur sehingga bugar serta siap mengikuti pembelajaran keesokan hari'
-      ]
+    const DEFAULT_TP_BY_GRADE = {
+      I: {
+        pai: [
+          'mengenal huruf hijaiyah dan harakat sederhana serta melafalkan surah Al-Fatihah dengan lancar',
+          'mengenal rukun iman dan rukun Islam sebagai dasar keyakinan umat Islam',
+          'membiasakan ucapan basmalah sebelum memulai kegiatan dan hamdalah sesudahnya',
+          'menunjukkan perilaku kasih sayang kepada orang tua, guru, dan teman sebaya',
+          'mempraktikkan tata cara bersuci (wudu) dan gerakan salat dasar secara tertib'
+        ],
+        ppkn: [
+          'mengenal simbol-simbol sila Pancasila pada lambang negara Garuda Pancasila',
+          'mengidentifikasi aturan yang berlaku di rumah dan tata tertib di sekolah',
+          'menunjukkan sikap santun, patuh, dan hormat kepada orang tua serta guru',
+          'mengenal identitas diri, anggota keluarga, dan keberagaman teman di kelas',
+          'membiasakan sikap berbagi dan tolong-menolong dalam kegiatan bermain bersama'
+        ],
+        bind: [
+          'mengenali bentuk dan bunyi huruf abjad serta membaca suku kata sederhana dengan lancar',
+          'menyimak dan memahami isi cerita bergambar pendek yang dibacakan guru',
+          'menulis huruf, kata, dan kalimat sederhana dengan posisi duduk dan cara memegang pensil yang benar',
+          'memperkenalkan diri dan menyampaikan perasaan secara lisan dengan bahasa yang santun',
+          'menggunakan ungkapan permisi, tolong, maaf, dan terima kasih dalam percakapan sehari-hari'
+        ],
+        mtk: [
+          'membilang, membaca, dan menulis lambang bilangan cacah sampai dengan 20 secara urut',
+          'melakukan operasi penjumlahan dan pengurangan bilangan cacah sampai dengan 20',
+          'mengenal bangun datar sederhana (segitiga, segi empat, dan lingkaran) di sekitar kelas',
+          'membandingkan panjang, berat, dan durasi waktu benda menggunakan istilah sehari-hari',
+          'mengelompokkan benda berdasarkan warna, bentuk, dan ukuran dengan teliti'
+        ],
+        ipas: [
+          'mengenal anggota tubuh manusia beserta fungsi pancaindra dan cara merawatnya',
+          'mengidentifikasi benda hidup dan benda tak hidup di lingkungan rumah dan sekolah',
+          'mengenal anggota keluarga inti serta silsilah sederhana dalam keluarga',
+          'menjaga kebersihan diri dan lingkungan kelas melalui kebiasaan hidup sehat',
+          'mengamati perubahan cuaca siang dan malam di lingkungan sekitar'
+        ],
+        pjok: [
+          'mempraktikkan gerak dasar lokomotor seperti berjalan, berlari, dan melompat dengan seimbang',
+          'mempraktikkan gerak dasar non-lokomotor menekuk, mengayun, dan memutar tubuh',
+          'menunjukkan keterampilan manipulatif sederhana seperti melempar dan menangkap bola besar',
+          'mengenal bagian tubuh yang boleh dan tidak boleh disentuh orang lain demi keselamatan diri',
+          'mengikuti permainan sederhana berkelompok dengan gembira dan tertib'
+        ],
+        seni_musik: [
+          'mengenal bunyi alam dan bunyi buatan di lingkungan sekitar sekolah',
+          'menyanyikan lagu anak-anak dan lagu nasional sederhana sesuai irama dan ketukan',
+          'menirukan pola tepuk tangan berirama lambat dan cepat secara kompak',
+          'membedakan tinggi rendah suara dan warna bunyi alat musik ritmis sederhana',
+          'menunjukkan ekspresi ceria saat bernyanyi bersama teman sekelas'
+        ],
+        seni_rupa: [
+          'mengenal unsur garis lurus, lengkung, dan bentuk geometris dalam gambar sederhana',
+          'mewarnai gambar dengan rapi menggunakan krayon atau pensil warna sesuai imajinasi',
+          'membuat karya kolase dan menggunting kertas lipat menjadi bentuk sederhana',
+          'mengenal warna primer (merah, kuning, biru) dan campuran warna dasar',
+          'menceritakan isi gambar hasil karya sendiri di depan teman dengan percaya diri'
+        ],
+        seni_teater: [
+          'menirukan ekspresi wajah senang, sedih, terkejut, dan marah melalui permainan peran',
+          'menirukan gerak dan suara hewan atau tokoh dongeng anak secara ekspresif',
+          'mengucapkan dialog sapaan pendek dengan suara jelas dan berani',
+          'bermain peran bertema kegiatan di rumah dan sekolah bersama teman',
+          'menyimak penampilan teman dengan tertib dan memberikan tepuk tangan'
+        ],
+        seni_tari: [
+          'menirukan gerak dasar anggota tubuh (kepala, tangan, kaki) mengikuti irama lagu anak',
+          'bergerak bebas mengikuti tempo musik lambat dan cepat secara seimbang',
+          'memperagakan gerak tari bertema alam dan hewan di lingkungan sekitar',
+          'menjaga kekompakan barisan dan arah hadap saat menari bersama kelompok',
+          'menampilkan tarian anak sederhana dengan wajah gembira dan percaya diri'
+        ],
+        bing: [
+          'mengenal dan mengucapkan ungkapan sapaan (greetings) serta perpisahan dalam bahasa Inggris',
+          'menyebutkan nama-nama angka 1 sampai 10 dan warna dasar dalam bahasa Inggris',
+          'mengenali kosakata benda-benda di dalam kelas dan anggota keluarga inti',
+          'merespons instruksi sederhana guru seperti stand up, sit down, dan open your book',
+          'menyanyikan lagu anak berbahasa Inggris sederhana dengan pelafalan yang jelas'
+        ],
+        kka: [
+          'mengurutkan langkah kegiatan sehari-hari dari bangun tidur hingga berangkat sekolah secara runtut',
+          'mengelompokkan objek berdasarkan kesamaan bentuk, warna, dan pola berulang',
+          'mengenal perangkat teknologi digital sederhana di sekitar rumah dan sekolah dengan aman',
+          'menyelesaikan permainan teka-teki logika dan labirin arah dasar dengan teliti',
+          'mematuhi aturan waktu penggunaan gawai sesuai bimbingan orang tua dan guru'
+        ],
+        bjawa: [
+          'mengenal kosakata anggota tubuh dan sapaan sederhana dalam bahasa Jawa ngoko dan krama',
+          'menyanyikan tembang dolanan anak (seperti Gundhul Pacul atau Cublak-Cublak Suweng) dengan ceria',
+          'memahami isi cerita dongeng fabel berbahasa Jawa sederhana yang diceritakan guru',
+          'membiasakan unggah-ungguh pamitan dan mengucapkan matur nuwun kepada orang tua serta guru',
+          'menyebutkan nama-nama hewan dan benda di sekitar rumah dalam bahasa Jawa'
+        ],
+        mulok2: [
+          'mengenal permainan tradisional dan lagu daerah khas lingkungan setempat',
+          'mempraktikkan sikap ramah dan cinta budaya daerah sejak usia dini'
+        ]
+      },
+      II: {
+        pai: [
+          'membaca dan menulis huruf hijaiyah bersambung serta menghafal surah An-Nas dan Al-Falaq',
+          'mengenal Asmaul Husna (Al-Hafiz, Al-Wali, Al-Alim, Al-Khabir) dan meneladaninya',
+          'membiasakan perilaku jujur, rendah hati, dan suka menolong sesama',
+          'memahami ketentuan azan, ikamah, dan bacaan salat fardu secara berurutan',
+          'menceritakan kisah keteladanan Nabi Nuh a.s. dalam bersabar dan taat beribadah'
+        ],
+        ppkn: [
+          'menghubungkan simbol sila Pancasila dengan penerapannya di lingkungan rumah dan sekolah',
+          'melaksanakan aturan dan kesepakatan kelas dengan penuh tanggung jawab',
+          'mengidentifikasi keberagaman hobi, ciri fisik, dan suku bangsa teman di sekolah',
+          'menunjukkan sikap rukun, toleran, dan saling menghargai perbedaan pendapat',
+          'bekerja sama menjaga kebersihan dan ketertiban lingkungan sekolah'
+        ],
+        bind: [
+          'membaca lancar teks cerita pendek dengan lafal dan intonasi yang tepat',
+          'mengidentifikasi informasi penting serta tokoh dalam fabel dan cerita rakyat sederhana',
+          'menulis kalimat berita, tanya, dan perintah menggunakan huruf kapital serta tanda baca titik/tanya',
+          'menceritakan kembali isi bacaan menggunakan bahasa sendiri secara runtut',
+          'menulis catatan harian singkat tentang pengalaman kegiatan di rumah dan sekolah'
+        ],
+        mtk: [
+          'membilang, membandingkan, dan mengurutkan bilangan cacah sampai dengan 100',
+          'melakukan penjumlahan dan pengurangan bilangan sampai 100 dengan teknik menyimpan/meminjam',
+          'mengenal konsep perkalian dan pembagian sederhana sebagai penjumlahan/pengurangan berulang',
+          'mengukur panjang benda menggunakan satuan baku sentimeter (cm) dan meter (m)',
+          'membaca waktu pada jam analog (tepat jam dan setengah jam) serta mengenal nilai mata uang rupiah'
+        ],
+        ipas: [
+          'mengidentifikasi bagian-bagian utama tumbuhan dan hewan beserta kegunaannya bagi manusia',
+          'menjelaskan perubahan wujud benda sederhana (mencair dan membeku) dalam kehidupan sehari-hari',
+          'mengenal denah lokasi rumah dan arah mata angin utama di lingkungan sekitar',
+          'menjelaskan peran dan tugas setiap anggota keluarga dalam kehidupan bermasyarakat',
+          'menerapkan perilaku hemat energi listrik dan air di rumah maupun di sekolah'
+        ],
+        pjok: [
+          'mengombinasikan gerak lokomotor jalan, lari, dan lompat dalam permainan tradisional',
+          'mempraktikkan gerak keseimbangan statis dan dinamis pada senam lantai sederhana',
+          'mempraktikkan variasi gerak melempar, menangkap, dan menendang bola kecil/besar',
+          'menjaga kebersihan pakaian, kuku, gigi, dan lingkungan sekitar sekolah',
+          'menunjukkan sikap jujur dan mematuhi peraturan dalam permainan beregu'
+        ],
+        seni_musik: [
+          'membedakan pola irama birama dua, tiga, dan empat melalui tepukan dan alat musik ritmis',
+          'menyanyikan lagu wajib nasional dan lagu daerah anak dengan tinggi rendah nada yang tepat',
+          'memainkan pola ritmis pengiring lagu sederhana menggunakan alat musik perkusi',
+          'mengidentifikasi sumber bunyi alat musik tiup, petik, pukul, dan gesek sederhana',
+          'menampilkan pertunjukan musik kelompok kecil dengan percaya diri'
+        ],
+        seni_rupa: [
+          'menggambar pemandangan lingkungan sekitar dengan memadukan garis, bidang, dan warna',
+          'membuat karya cetak sederhana menggunakan bahan alam (pelepah pisang, daun, atau kentang)',
+          'membuat karya tiga dimensi sederhana dari plastisin atau tanah liat',
+          'mengidentifikasi tekstur halus dan kasar pada permukaan benda di sekitar',
+          'menjaga kerapian dan kebersihan alat gambar setelah berkarya'
+        ],
+        seni_teater: [
+          'memerankan tokoh dalam cerita fabel sederhana dengan gerak tubuh dan suara yang sesuai',
+          'menyusun percakapan pendek berpasangan bertema tolong-menolong di sekolah',
+          'mengolah ekspresi wajah dan bahasa tubuh untuk menggambarkan suasana cerita',
+          'bekerja sama dengan teman kelompok dalam menyiapkan properti panggung sederhana',
+          'menghargai penampilan teman dengan memberikan tanggapan positif'
+        ],
+        seni_tari: [
+          'memperagakan rangkaian gerak tari bertema kegiatan sehari-hari dengan hitungan teratur',
+          'membedakan gerak kuat dan gerak lemah sesuai iringan musik daerah',
+          'melakukan perpindahan pola lantai lurus dan melingkar secara berkelompok',
+          'menjaga keselarasan gerak tangan dan kaki mengikuti ketukan gendang/musik',
+          'menampilkan tarian kreasi anak dengan ekspresi percaya diri'
+        ],
+        bing: [
+          'menggunakan kosakata nama-nama hari, bulan, buah-buahan, dan hewan dalam kalimat sederhana',
+          'bertanya jawab sederhana tentang kepemilikan dan jumlah benda menggunakan How many',
+          'memahami teks deskriptif sangat pendek tentang keluarga dan ruang kelas',
+          'menulis kosakata dasar bahasa Inggris dengan ejaan yang benar',
+          'menunjukkan antusiasme dalam permainan bahasa Inggris berpasangan'
+        ],
+        kka: [
+          'mengenali dan melanjutkan pola gambar, angka, dan urutan gerak berulang secara logis',
+          'memecah tugas sederhana menjadi langkah-langkah kecil (dekomposisi) secara teratur',
+          'mengenal bagian utama komputer (layar, papan ketik, tetikus) dan fungsinya',
+          'menyusun instruksi arah (maju, belok kiri, belok kanan) untuk mencapai tujuan pada papan kotak',
+          'membiasakan perilaku sopan dan aman saat menggunakan perangkat digital bersama guru'
+        ],
+        bjawa: [
+          'membaca dan memahami isi teks cerita rakyat atau fabel pendek berbahasa Jawa',
+          'menggunakan kosakata bahasa Jawa krama sederhana saat berbicara dengan guru dan orang tua',
+          'menyanyikan lan memahami isi tembang dolanan Jawa kanthi pocapan kang bener',
+          'menulis kalimat sederhana berbahasa Jawa menggunakan ejaan latin yang tepat',
+          'menceritakan kegiatan sehari-hari di rumah menggunakan unggah-ungguh basa yang santun'
+        ],
+        mulok2: [
+          'mengenal makanan khas dan kerajinan tangan sederhana daerah setempat',
+          'membuat karya kerajinan sederhana berbahan dasar potensi lokal'
+        ]
+      },
+      III: {
+        pai: [
+          'membaca dan menghafal surah Al-Alaq ayat 1-5 beserta pesan pokok pentingnya menuntut ilmu',
+          'memahami sifat wajib Allah Swt. dan keteladanan Nabi Muhammad saw. pada masa kanak-kanak',
+          'menunjukkan perilaku berbakti kepada orang tua, menghormati guru, dan menyayangi sesama',
+          'memahami ketentuan dan hikmah pelaksanaan puasa wajib serta salat sunnah rawatib',
+          'membiasakan dzikir dan doa setelah salat fardu dengan khusyuk'
+        ],
+        ppkn: [
+          'mengidentifikasi makna sila-sila Pancasila dan penerapannya dalam kehidupan bermasyarakat',
+          'melaksanakan hak dan kewajiban sebagai anggota keluarga dan warga sekolah secara seimbang',
+          'mengenal keberagaman suku, pakaian adat, rumah adat, dan bahasa daerah di Indonesia',
+          'menunjukkan sikap bangga sebagai anak Indonesia dan menjaga persatuan di lingkungan sekitar',
+          'menyelesaikan masalah bersama teman melalui musyawarah secara santun'
+        ],
+        bind: [
+          'mengidentifikasi ide pokok dan informasi rinci dari teks narasi serta teks informatif',
+          'memahami arti kosakata baru dan ungkapan dalam bacaan menggunakan kamus sederhana',
+          'menulis paragraf deskripsi dengan memperhatikan penggunaan huruf kapital, tanda koma, dan tanda titik',
+          'menyampaikan pendapat dan tanggapan dalam diskusi kelompok dengan kalimat efektif',
+          'menyusun laporan hasil pengamatan sederhana secara runtut dan jelas'
+        ],
+        mtk: [
+          'membaca, menulis, dan menentukan nilai tempat bilangan cacah sampai dengan 1.000',
+          'melakukan operasi hitung perkalian dan pembagian bilangan cacah dalam soal cerita',
+          'mengenal konsep pecahan sederhana (1/2, 1/3, 1/4) dan membandingkan nilainya',
+          'mengukur dan menghitung keliling bangun datar (persegi dan persegi panjang) dengan satuan baku',
+          'menyajikan data hasil pengukuran ke dalam bentuk tabel dan piktogram sederhana'
+        ],
+        ipas: [
+          'mengidentifikasi siklus hidup (metamorfosis) pada beberapa jenis hewan di sekitar',
+          'menjelaskan hubungan antara bentuk bagian tubuh tumbuhan/hewan dengan fungsinya',
+          'mengidentifikasi jenis-jenis energi (panas, gerak, cahaya, bunyi) dan sumbernya',
+          'mengenal kenampakan alam daratan dan perairan serta pengaruhnya terhadap kehidupan masyarakat',
+          'mempraktikkan upaya pelestarian makhluk hidup dan kebersihan lingkungan sekitar'
+        ],
+        pjok: [
+          'mempraktikkan variasi kombinasi gerak dasar jalan, lari, lompat, dan lempar secara terkoordinasi',
+          'mempraktikkan gerak dasar passing dan kontrol bola dalam permainan bola kecil/besar sederhana',
+          'melakukan latihan kebugaran jasmani untuk melatih kelenturan dan kekuatan otot tubuh',
+          'memahami konsep istirahat, tidur cukup, dan pemilihan makanan bergizi seimbang',
+          'menunjukkan sikap sportif, kerja sama, dan menghargai lawan dalam permainan'
+        ],
+        seni_musik: [
+          'membaca notasi angka sederhana dan menyanyikan lagu daerah dengan tempo serta dinamika tepat',
+          'memainkan alat musik melodis sederhana (pianika atau rekorder) dengan penjarian dasar',
+          'mengidentifikasi birama dan pola irama lagu-lagu Nusantara secara berkelompok',
+          'mengiringi nyanyian kelompok menggunakan kombinasi alat musik ritmis dan melodis',
+          'mengapresiasi keberagaman musik tradisional Indonesia dengan penuh rasa bangga'
+        ],
+        seni_rupa: [
+          'menerapkan prinsip keseimbangan simetris dan komposisi warna dalam gambar dekoratif',
+          'membuat karya mozaik dan montase dari bahan kertas bekas maupun bahan alam',
+          'mengenal motif ragam hias Nusantara dan menerapkannya pada karya gambar',
+          'membuat kerajinan tangan fungsional sederhana dari barang daur ulang',
+          'mempresentasikan proses pembuatan karya seni rupa di depan kelas dengan percaya diri'
+        ],
+        seni_teater: [
+          'mengolah olah tubuh, olah suara, dan konsentrasi dalam latihan dasar pemeranan',
+          'memerankan dialog cerita rakyat Nusantara dengan artikulasi dan intonasi yang jelas',
+          'menunjukkan kerja sama dan kekompakan antarpemain dalam adegan kelompok',
+          'menggunakan properti sederhana untuk mendukung karakter tokoh yang diperankan',
+          'memberikan apresiasi dan masukan santun terhadap pementasan kelompok lain'
+        ],
+        seni_tari: [
+          'mengidentifikasi unsur ruang, waktu, dan tenaga pada gerak tari tradisional daerah',
+          'memperagakan rangkaian gerak tari kreasi daerah dengan hitungan dan iringan musik',
+          'membentuk variasi pola lantai berpasangan dan berkelompok secara selaras',
+          'menunjukkan ekspresi penjiwaan yang sesuai dengan tema tarian daerah',
+          'bekerja sama dengan tertib selama latihan maupun pementasan tari kelas'
+        ],
+        bing: [
+          'memahami dan menggunakan ungkapan menanyakan kabar, hobi, dan kesukaan (like/dislike)',
+          'mendeskripsikan benda-benda di rumah dan sekolah menggunakan kata sifat sederhana',
+          'membaca teks pendek tentang kegiatan sehari-hari dan menjawab pertanyaan pemahaman',
+          'menulis kalimat sederhana menggunakan kata ganti (he, she, they) dengan tepat',
+          'berkomunikasi lisan secara aktif dalam percakapan berpasangan di kelas'
+        ],
+        kka: [
+          'menerapkan pengenalan pola dan urutan instruksi (algoritma) untuk menyelesaikan masalah logika',
+          'menggunakan perangkat lunak pengolah kata atau gambar dasar untuk membuat karya sederhana',
+          'memahami konsep input, proses, dan output pada perangkat digital sehari-hari',
+          'menunjukkan etika berinternet sehat, sopan santun digital, dan menjaga kata sandi pribadi',
+          'bekerja sama dalam kelompok menyusun langkah penyelesaian tantangan komputasional'
+        ],
+        bjawa: [
+          'memahami isi teks cerita rakyat Jawa dan pesan moral yang terkandung di dalamnya',
+          'mengenal huruf aksara Jawa legena (ha na ca ra ka) dan menyalin kata sederhana',
+          'menggunakan basa krama inggil sederhana saat berkomunikasi dengan orang yang lebih tua',
+          'membaca geguritan anak dengan penghayatan, lafal, dan intonasi yang tepat',
+          'menceritakan pengalaman pribadi menggunakan bahasa Jawa yang runtut dan santun'
+        ],
+        mulok2: [
+          'mengidentifikasi seni budaya dan kearifan lokal unggulan di kabupaten setempat',
+          'mempraktikkan pembuatan karya kerajinan khas daerah secara teliti'
+        ]
+      },
+      IV: {
+        pai: [
+          'membaca, menulis, dan memahami pesan pokok Q.S. Al-Hujurat ayat 13 tentang keragaman',
+          'memahami Asmaul Husna (Al-Malik, Al-Aziz, Al-Quddus, As-Salam, Al-Mu’min) dalam perilaku sehari-hari',
+          'menunjukkan sikap toleransi, saling menghargai antarumat beragama, dan amanah',
+          'memahami tanda-tanda usia balig beserta tanggung jawab ibadah yang menyertainya',
+          'meneladani kisah hijrah Nabi Muhammad saw. ke Madinah dan membangun persaudaraan'
+        ],
+        ppkn: [
+          'menganalisis makna sila-sila Pancasila serta menerapkannya dalam kehidupan berbangsa',
+          'mengidentifikasi aturan tertulis dan tidak tertulis di lingkungan sekolah serta masyarakat',
+          'menghargai keberagaman budaya, suku, dan bahasa daerah dalam bingkai Bhinneka Tunggal Ika',
+          'mengenal struktur pemerintahan desa/kelurahan dan kecamatan di lingkungan tempat tinggal',
+          'menunjukkan semangat gotong royong dan musyawarah untuk mengambil keputusan bersama'
+        ],
+        bind: [
+          'mengidentifikasi kalimat transitif dan intransitif serta ide pokok dalam teks bacaan',
+          'memahami informasi dari teks wawancara, infografis, dan teks petunjuk dengan cermat',
+          'menulis teks narasi dan teks prosedur dengan struktur kalimat efektif serta ejaan PUEBI',
+          'menyampaikan hasil wawancara dan diskusi secara lisan dengan bahasa yang santun dan runtut',
+          'mengembangkan keterampilan membaca intensif untuk menyimpulkan isi bacaan'
+        ],
+        mtk: [
+          'membaca, menulis, dan melakukan operasi hitung campuran bilangan cacah sampai 10.000',
+          'mengenal pecahan senilai, pecahan desimal persepuluhan/perseratusan, dan persen',
+          'mengukur dan menghitung luas serta keliling bangun datar menggunakan satuan baku',
+          'mengidentifikasi ciri-ciri segi banyak beraturan dan tidak beraturan serta sudut',
+          'menyajikan dan menafsirkan data dalam bentuk diagram batang secara akurat'
+        ],
+        ipas: [
+          'menjelaskan bagian tubuh tumbuhan dan proses fotosintesis sebagai sumber kehidupan',
+          'menganalisis perubahan wujud zat dan gaya (otot, gesek, gravitasi, magnet) dalam aktivitas sehari-hari',
+          'mengidentifikasi bentang alam, kekayaan sumber daya alam, dan mata pencaharian daerah',
+          'menceritakan sejarah kerajaan-kerajaan Nusantara dan peninggalan budaya di daerahnya',
+          'menerapkan sikap peduli lingkungan melalui pengelolaan sampah dan pelestarian alam'
+        ],
+        pjok: [
+          'mempraktikkan variasi dan kombinasi gerak dasar lokomotor, non-lokomotor, dan manipulatif dalam permainan',
+          'menunjukkan keterampilan dasar atletik (lari cepat, lompat jauh, dan lempar roket/bola)',
+          'mempraktikkan rangkaian gerak senam lantai dasar dan aktivitas gerak berirama',
+          'memahami cara pencegahan cedera ringan serta pemeliharaan kebersihan diri',
+          'menerapkan sikap sportivitas, disiplin, dan kerja sama tim dalam olahraga'
+        ],
+        seni_musik: [
+          'membaca dan memainkan melodi lagu daerah menggunakan alat musik melodis dengan tepat',
+          'memahami dinamika, tempo, dan ekspresi lagu wajib nasional serta lagu daerah',
+          'menciptakan pola ritmis sederhana untuk mengiringi lagu secara berkelompok',
+          'mengidentifikasi karakteristik bunyi alat musik tradisional dari berbagai provinsi',
+          'menampilkan ansambel musik sederhana dengan harmonis dan percaya diri'
+        ],
+        seni_rupa: [
+          'menerapkan unsur perspektif sederhana, garis, dan gradasi warna dalam menggambar rumah/lingkungan',
+          'membuat karya kriya fungsional dari limbah plastik atau kertas dengan teknik menganyam/melipat',
+          'merancang poster bertema peduli lingkungan dengan komposisi tulisan dan gambar yang menarik',
+          'mengenal karya seni rupa tiga dimensi dan membuat maket sederhana secara berkelompok',
+          'mengevaluasi dan mengapresiasi karya seni rupa teman dengan santun'
+        ],
+        seni_teater: [
+          'memerankan karakter tokoh dalam cerita rakyat daerah dengan penghayatan dan mimik yang tepat',
+          'menyusun naskah dialog drama pendek bertema persahabatan dan kejujuran',
+          'mengatur blocking (tata letak panggung) sederhana agar pementasan terlihat menarik',
+          'menunjukkan kekompakan dan konsentrasi penuh selama bermain peran kelompok',
+          'mengapresiasi pertunjukan teater anak dengan memberikan ulasan sederhana'
+        ],
+        seni_tari: [
+          'memperagakan gerak dasar tari tradisional daerah sesuai iringan musik dan hitungan',
+          'mengembangkan variasi gerak tari bertema flora dan fauna secara berkelompok',
+          'menerapkan pola lantai diagonal, melingkar, dan horizontal dengan kompak',
+          'mengenal fungsi tata rias, busana, dan properti pada tari tradisional daerah',
+          'menampilkan tarian daerah dengan percaya diri dan penuh penghayatan'
+        ],
+        bing: [
+          'menggunakan ungkapan waktu (telling time) dan kegiatan sehari-hari dalam kalimat sederhana',
+          'mendeskripsikan ruangan di rumah dan aktivitas anggota keluarga menggunakan Present Continuous',
+          'memahami teks deskriptif pendek tentang transportasi dan tempat umum di sekitar',
+          'menulis paragraf pendek sederhana tentang rutinitas harian dengan kosakata yang tepat',
+          'berinteraksi aktif dalam tanya jawab berbahasa Inggris di kelas'
+        ],
+        kka: [
+          'menerapkan berpikir komputasional melalui dekomposisi, pengenalan pola, dan abstraksi sederhana',
+          'menyusun program blok visual sederhana dengan perulangan (loop) dan percabangan dasar',
+          'mengenal cara kerja jaringan komunikasi data dan pemanfaatan kecerdasan artifisial di sekitar',
+          'menerapkan keamanan digital, verifikasi kebenaran informasi, dan jejak digital positif',
+          'berkolaborasi menyelesaikan proyek pemecahan masalah logika berbasis komputer'
+        ],
+        bjawa: [
+          'memahami isi cerita rakyat atau legenda daerah Jawa dan nilai budi pekerti di dalamnya',
+          'membaca dan menulis kata serta kalimat sederhana beraksara Jawa menggunakan sandhangan swara',
+          'menerapkan unggah-ungguh basa krama alus dalam dialog sehari-hari dengan santun',
+          'memahami isi tembang macapat Gambuh dan menyanyikannya dengan titilaras yang benar',
+          'menulis karangan deskripsi singkat tentang tradisi budaya Jawa di lingkungan sekitar'
+        ],
+        mulok2: [
+          'mengenal tokoh pahlawan dan sejarah perjuangan masyarakat daerah setempat',
+          'mempraktikkan keterampilan budidaya tanaman atau kerajinan khas lokal'
+        ]
+      },
+      V: {
+        pai: [
+          'membaca, menghafal, dan memahami pesan pokok Q.S. Al-Ma’un tentang kepedulian terhadap anak yatim dan kaum duafa',
+          'memahami makna hari akhir serta hikmah beriman kepada qada dan qadar Allah Swt.',
+          'menunjukkan perilaku saling menghargai, dermawan, dan menjaga ukhuwah dalam kehidupan sehari-hari',
+          'memahami ketentuan zakat fitrah, infak, sedekah, serta ibadah kurban dengan benar',
+          'meneladani kisah perjuangan Khulafaurasyidin dalam menegakkan keadilan dan kejujuran'
+        ],
+        ppkn: [
+          'menganalisis hubungan antar-sila Pancasila sebagai satu kesatuan nilai yang utuh',
+          'mengidentifikasi norma, hak, dan kewajiban warga negara dalam kehidupan bermasyarakat',
+          'menunjukkan sikap toleransi dan melestarikan keberagaman budaya Nusantara di era global',
+          'mengenal wilayah Negara Kesatuan Republik Indonesia (NKRI) dan semangat bela negara',
+          'mempraktikkan pengambilan keputusan melalui musyawarah mufakat di lingkungan sekolah'
+        ],
+        bind: [
+          'menganalisis informasi tersurat dan tersirat dari teks eksplanasi serta teks narasi sejarah',
+          'mengidentifikasi unsur intrinsik cerita, majas sederhana, serta fakta dan opini dalam bacaan',
+          'menulis teks eksplanasi, surat pribadi/resmi, dan ringkasan bacaan dengan bahasa baku',
+          'mempresentasikan hasil diskusi dan pendapat secara kritis, runtut, dan santun',
+          'menyunting penggunaan ejaan, tanda baca, dan kalimat efektif pada tulisan sendiri'
+        ],
+        mtk: [
+          'melakukan operasi hitung bilangan cacah sampai 100.000 serta KPK dan FPB dalam pemecahan masalah',
+          'melakukan operasi penjumlahan, pengurangan, perkalian, dan pembagian pecahan serta desimal',
+          'menghitung luas bangun datar gabungan dan volume bangun ruang kubus serta balok',
+          'mengukur besar sudut menggunakan busur derajat dan mengidentifikasi sifat bangun ruang',
+          'mengumpulkan, mengolah, dan menafsirkan data dalam bentuk diagram batang dan diagram garis'
+        ],
+        ipas: [
+          'menganalisis sistem organ pernapasan, pencernaan, dan peredaran darah manusia serta cara menjaganya',
+          'menjelaskan hubungan antarkomponen ekosistem, jaring-jaring makanan, dan keseimbangan alam',
+          'mengidentifikasi sifat cahaya, bunyi, magnet, dan pemanfaatan energi listrik dalam kehidupan',
+          'menganalisis kondisi geografis Indonesia sebagai negara maritim dan agraris beserta dampaknya',
+          'menceritakan perjuangan bangsa Indonesia melawan penjajahan hingga masa pergerakan nasional'
+        ],
+        pjok: [
+          'mempraktikkan kombinasi gerak dasar dalam permainan bola besar (sepak bola, bola voli, bola basket)',
+          'mempraktikkan variasi gerak dasar permainan bola kecil dan bela diri pencak silat dasar',
+          'menunjukkan keterampilan rangkaian aktivitas gerak berirama dengan keluwesan dan ketepatan tempo',
+          'menerapkan konsep pemeliharaan kesehatan alat reproduksi dan pencegahan bahaya rokok/napza',
+          'menunjukkan jiwa kepemimpinan, sportivitas, dan tanggung jawab dalam aktivitas olahraga'
+        ],
+        seni_musik: [
+          'mengenali perbedaan bunyi berdasarkan dinamika dan mengelompokkan lagu Nusantara berdasarkan kategorinya',
+          'mengeksplorasi tinggi rendah nada dan memainkan melodi lagu daerah menggunakan pianika/rekorder',
+          'memahami tangga nada mayor dan minor serta penerapannya dalam lagu wajib nasional',
+          'merancang aransemen musik ritmis dan melodis sederhana secara berkelompok',
+          'mengapresiasi pertunjukan seni musik tradisional dan modern dengan sikap terbuka'
+        ],
+        seni_rupa: [
+          'menganalisis masalah sampah dan lingkungan melalui perancangan karya seni rupa terapan',
+          'membuat karya kriya fungsional dari bahan daur ulang dengan teknik konstruksi yang rapi',
+          'menerapkan prinsip ritme, proporsi, dan perspektif dalam menggambar ilustrasi cerita',
+          'membuat karya seni batik jumputan atau ragam hias Nusantara pada media kain/kertas',
+          'menyelenggarakan pameran kecil karya seni rupa kelas dengan tertib dan percaya diri'
+        ],
+        seni_teater: [
+          'mengembangkan karakter tokoh dan improvisasi dialog dalam pementasan drama pendek',
+          'menyusun naskah drama bertema kepahlawanan atau pelestarian lingkungan secara berkelompok',
+          'mengelola tata artistik panggung, properti, dan efek bunyi sederhana',
+          'menunjukkan penghayatan emosi, ekspresi wajah, dan vokal yang kuat saat berperan',
+          'mengevaluasi dan mengapresiasi pementasan teater teman secara konstruktif'
+        ],
+        seni_tari: [
+          'mengidentifikasi ciri khas dan makna filosofis tarian tradisional dari berbagai daerah di Indonesia',
+          'memperagakan rangkaian gerak tari kreasi Nusantara dengan kelenturan dan ketepatan irama',
+          'merancang komposisi pola lantai dinamis secara berkelompok dengan harmonis',
+          'memadukan gerak tari dengan properti tradisional (selendang, kipas, atau piring) secara terampil',
+          'menampilkan pergelaran tari kelas dengan ekspresi penuh percaya diri'
+        ],
+        bing: [
+          'memahami dan menggunakan ungkapan menanyakan harga, makanan/minuman, serta keluhan kesehatan',
+          'mendeskripsikan ciri fisik orang dan hewan menggunakan degree of comparison sederhana',
+          'membaca teks informatif pendek tentang budaya dan tempat wisata serta menjawab pertanyaan',
+          'menulis paragraf deskriptif pendek dengan tata bahasa dan kosakata yang akurat',
+          'melakukan percakapan simulasi di tempat umum dalam bahasa Inggris dengan percaya diri'
+        ],
+        kka: [
+          'menerapkan berpikir komputasional untuk memecahkan persoalan melalui algoritma bercabang',
+          'membuat proyek animasi atau gim edukasi sederhana menggunakan pemrograman visual berbasis blok',
+          'memahami konsep dasar kecerdasan artifisial (AI) dalam mengenali gambar dan suara secara bijak',
+          'menerapkan literasi keamanan siber, perlindungan data pribadi, dan etika komunikasi digital',
+          'bekerja sama menguji dan memperbaiki kesalahan (debugging) pada alur logika program'
+        ],
+        bjawa: [
+          'memahami isi teks nonsastra tentang tradisi dan budaya lokal Jawa serta pesan moralnya',
+          'menceritakan kembali teks budaya Jawa menggunakan ragam basa krama yang santun dan runtut',
+          'membaca dan menulis kalimat beraksara Jawa menggunakan pasangan dan sandhangan panyigeg wanda',
+          'memahami isi dan menyanyikan tembang macapat Pangkur dengan titilaras yang tepat',
+          'menulis teks pidato (sesorah) singkat berbahasa Jawa untuk acara lingkungan sekolah'
+        ],
+        mulok2: [
+          'mengidentifikasi potensi ekonomi kreatif dan warisan budaya lokal daerah setempat',
+          'merancang produk karya muatan lokal yang bernilai guna dan estetis'
+        ]
+      },
+      VI: {
+        pai: [
+          'membaca, menghafal, dan mengamalkan kandungan Q.S. Ad-Duha dan Al-Insyirah dalam kehidupan sehari-hari',
+          'memahami makna Asmaul Husna (Al-Gaffar, Al-Afuw, Al-Wahid, As-Samad) serta hikmah beriman kepada kitab Allah',
+          'menunjukkan sikap pemaaf, tanggung jawab, peduli lingkungan, dan siap menghadapi masa pubertas dengan akhlak mulia',
+          'memahami ketentuan halal dan haram dalam syariat Islam serta pelaksanaan ibadah haji',
+          'meneladani jasa dan perjuangan para tokoh penyebar Islam di Nusantara secara damai'
+        ],
+        ppkn: [
+          'mengamalkan nilai-nilai Pancasila sebagai pandangan hidup bangsa dalam kehidupan sehari-hari',
+          'menganalisis hubungan hak, kewajiban, dan tanggung jawab sebagai warga negara yang demokratis',
+          'menunjukkan sikap menjaga persatuan dan kesatuan bangsa di tengah keberagaman masyarakat Indonesia',
+          'mengenal lembaga-lembaga negara serta peran Indonesia dalam kerja sama kawasan ASEAN',
+          'mempraktikkan budaya musyawarah, anti-perundungan, dan kepedulian sosial di sekolah'
+        ],
+        bind: [
+          'menganalisis informasi penting, simpulan, dan nilai keteladanan dari teks biografi serta teks laporan hasil pengamatan',
+          'membedakan teks fiksi dan nonfiksi serta menafsirkan makna peribahasa dan ungkapan',
+          'menulis teks pidato persuasif, formulir resmi, dan karangan argumentasi dengan struktur baku',
+          'menyampaikan pidato dan presentasi ilmiah sederhana dengan intonasi, artikulasi, dan percaya diri tinggi',
+          'mengevaluasi dan menyunting kebahasaan teks secara mandiri dan teliti'
+        ],
+        mtk: [
+          'melakukan operasi hitung bilangan bulat negatif-positif serta pecahan campuran dalam masalah kontekstual',
+          'memahami dan menerapkan konsep rasio, perbandingan senilai, skala, dan kecepatan',
+          'menghitung luas lingkaran serta luas permukaan dan volume bangun ruang gabungan (prisma, tabung, limas, kerucut)',
+          'menentukan koordinat titik pada bidang Kartesius dan menganalisis sifat kesebangunan sederhana',
+          'menentukan rata-rata (mean), median, dan modus dari sekumpulan data secara akurat'
+        ],
+        ipas: [
+          'menganalisis sistem gerak manusia (rangka, sendi, otot) dan cara menjaga kesehatan sistem saraf',
+          'menjelaskan rangkaian listrik seri dan paralel serta upaya penghematan energi terbarukan',
+          'menganalisis sistem tata surya, rotasi dan revolusi bumi beserta dampaknya bagi kehidupan',
+          'menganalisis peristiwa sekitar Proklamasi Kemerdekaan Indonesia dan upaya mempertahankan kemerdekaan',
+          'menjelaskan peran Indonesia dalam hubungan internasional dan pelestarian lingkungan global'
+        ],
+        pjok: [
+          'mempraktikkan variasi dan kombinasi teknik dasar permainan bola besar dan bola kecil secara taktis',
+          'menunjukkan keterampilan nomor atletik lari jarak pendek, lompat jauh, dan tolak peluru dasar',
+          'merangkai gerakan senam lantai dan senam irama secara berkelompok dengan harmonis',
+          'memahami cara menjaga kesehatan reproduksi pada masa pubertas serta pertolongan pertama pada kecelakaan (P3K)',
+          'menunjukkan sportivitas, kedisiplinan, dan jiwa kepemimpinan sebagai teladan adik kelas'
+        ],
+        seni_musik: [
+          'menganalisis unsur musik (melodi, ritme, harmoni, dinamika) pada lagu wajib nasional dan daerah',
+          'memainkan ansambel musik campuran dengan teknik penjarian dan pernapasan yang baik',
+          'mengaransemen ulang lagu anak atau lagu daerah secara sederhana dalam kelompok',
+          'mengidentifikasi perkembangan musik Nusantara serta tokoh-tokoh komponis Indonesia',
+          'menampilkan pergelaran musik perpisahan kelas VI dengan penuh ekspresi dan percaya diri'
+        ],
+        seni_rupa: [
+          'merancang karya seni rupa dua dan tiga dimensi bertema kebangsaan dan masa depan',
+          'membuat karya kriya terapan bernilai estetis tinggi dengan teknik ukir, anyam, atau konstruksi',
+          'menerapkan prinsip desain komunikasi visual dalam pembuatan reklame dan poster layanan masyarakat',
+          'mengapresiasi karya seni rupa murni dan terapan Nusantara secara kritis dan santun',
+          'mengelola pameran akhir tahun karya seni rupa siswa dengan rapi dan bertanggung jawab'
+        ],
+        seni_teater: [
+          'menyutradarai dan memerankan pementasan teater pendek bertema perjuangan atau nilai luhur bangsa',
+          'mengolah vokal, artikulasi, gestur, dan penghayatan karakter secara matang di atas panggung',
+          'menyusun naskah drama utuh dengan alur pembuka, konflik, dan penyelesaian yang runtut',
+          'bekerja sama dalam tim produksi (pemain, tata panggung, tata suara) secara profesional',
+          'mengevaluasi pementasan drama sebagai sarana pendidikan karakter'
+        ],
+        seni_tari: [
+          'menganalisis keunikan gerak, iringan, dan makna simbolik tari tradisi Nusantara',
+          'menciptakan rangkaian gerak tari kreasi baru secara berkelompok berdasarkan tema tertentu',
+          'memperagakan tarian daerah dengan penguasaan wiraga, wirama, dan wirasa yang selaras',
+          'menggunakan properti tari dan pola lantai kompleks secara kompak dan dinamis',
+          'menampilkan pergelaran tari kreasi Nusantara dengan penuh rasa percaya diri'
+        ],
+        bing: [
+          'menggunakan ungkapan menceritakan pengalaman masa lampau (Simple Past Tense) dalam kalimat runtut',
+          'menyampaikan rencana kegiatan masa depan menggunakan going to / will secara lisan dan tulis',
+          'memahami teks narasi dan teks prosedur berbahasa Inggris dengan kosakata yang lebih luas',
+          'menulis cerita pendek atau surat pengalaman pribadi dalam bahasa Inggris dengan struktur tepat',
+          'berkomunikasi aktif dan percaya diri dalam diskusi maupun presentasi sederhana berbahasa Inggris'
+        ],
+        kka: [
+          'merancang solusi algoritmik terstruktur menggunakan percabangan majemuk dan variabel sederhana',
+          'mengembangkan proyek aplikasi interaktif atau simulasi edukasi berbasis pemrograman blok',
+          'menganalisis manfaat dan risiko kecerdasan artifisial (AI) serta cara melatih model klasifikasi sederhana',
+          'menerapkan etika kewargaan digital, pencegahan hoaks, dan keamanan informasi secara bertanggung jawab',
+          'mempresentasikan karya proyek digital kreatif di depan kelas dengan percaya diri'
+        ],
+        bjawa: [
+          'memahami isi teks pidato (sesorah) dan cerita wayang Ramayana/Mahabharata beserta nilai keteladanannya',
+          'membaca dan menulis paragraf beraksara Jawa menggunakan aksara murda, rekan, dan angka Jawa',
+          'menerapkan unggah-ungguh basa krama inggil dalam situasi resmi dan pergaulan sehari-hari',
+          'memahami isi dan menyanyikan tembang macapat Kinanthi dengan titilaras dan penghayatan tepat',
+          'menyampaikan sesorah perpisahan kelas VI dalam bahasa Jawa dengan santun dan percaya diri'
+        ],
+        mulok2: [
+          'menganalisis pelestarian budaya dan kearifan lokal daerah menghadapi perkembangan zaman',
+          'mempresentasikan karya proyek muatan lokal unggulan daerah dengan bangga'
+        ]
+      }
     };
+
+    const DEFAULT_KOKURIKULER_TEMPLATES = [
+      'sangat baik dalam membiasakan 7 Kebiasaan Anak Indonesia Hebat meliputi bangun pagi, beribadah, berolahraga, makan sehat dan bergizi, gemar belajar, bermasyarakat, serta tidur cepat',
+      'sangat baik dalam membiasakan Bangun Pagi dengan disiplin dan penuh semangat sebelum berangkat ke sekolah',
+      'sangat baik dalam membiasakan Beribadah secara tertib dan tekun sesuai ajaran agama serta budi pekerti luhur',
+      'sangat baik dalam membiasakan Berolahraga secara rutin untuk menjaga kebugaran, kesehatan jasmani, dan sportivitas',
+      'sangat baik dalam membiasakan Makan Sehat dan Bergizi seimbang untuk mendukung pertumbuhan dan konsentrasi belajar',
+      'sangat baik dalam membiasakan Gemar Belajar dengan rasa ingin tahu yang tinggi, mandiri, dan tekun membaca',
+      'sangat baik dalam membiasakan Bermasyarakat dengan sikap peduli, gotong royong, dan santun terhadap sesama',
+      'sangat baik dalam membiasakan Tidur Cepat dan teratur sehingga bugar serta siap mengikuti pembelajaran keesokan hari'
+    ];
+
+    function getDefaultTpListForClassSubject(kelas, subjectKey) {
+      if (subjectKey === 'kokurikuler') {
+        return [...DEFAULT_KOKURIKULER_TEMPLATES];
+      }
+      const gradeBase = (kelas || 'V').trim().toUpperCase().split(' ')[0];
+      const gradeBank = DEFAULT_TP_BY_GRADE[gradeBase] || DEFAULT_TP_BY_GRADE.V;
+      return [...(gradeBank[subjectKey] || gradeBank.bind)];
+    }
 
     const TUJUH_KEBIASAAN_OPTIONS = [
       {
@@ -1718,6 +2220,8 @@
       currentPage: 'beranda',
       selectedStudentId: null,
       selectedTpSubject: 'bind',
+      piagamTemplate: 'desain1',
+      piagamRankFilter: 'all',
       tutorialActiveStep: 0,
       notifications: [],
       staffAccounts: [],
@@ -1736,7 +2240,8 @@
             waliKelas: 'Rusmanto, S.Pd',
             nipWali: '19920524 202221 1 006',
             tahunAjaran: '2025 / 2026',
-            tanggalRapor: 'Kecipir, 20 Desember 2025'
+            tanggalRapor: 'Kecipir, 20 Desember 2025',
+            logoSekolah: ''
           },
           students: [],
           rapor: {},
@@ -1758,7 +2263,8 @@
             waliKelas: 'Rusmanto, S.Pd',
             nipWali: '19920524 202221 1 006',
             tahunAjaran: '2025 / 2026',
-            tanggalRapor: 'Randusari, 20 Desember 2025'
+            tanggalRapor: 'Randusari, 20 Desember 2025',
+            logoSekolah: ''
           },
           students: [],
           rapor: {},
@@ -1859,20 +2365,21 @@
         waliKelas: state.user?.role === 'guru' ? (state.user.name || 'Wali Kelas, S.Pd') : 'Wali Kelas, S.Pd',
         nipWali: state.user?.role === 'guru' ? (state.user.nip || '-') : '-',
         tahunAjaran: '2025 / 2026',
-        tanggalRapor: `${lokasiTempat}, ${todayStr}`
+        tanggalRapor: `${lokasiTempat}, ${todayStr}`,
+        logoSekolah: ''
       };
+
+      const initialStudents = window.IS_PREVIEW === true ? createPreviewDummyStudents(schoolId) : [];
+      const initialRapor = window.IS_PREVIEW === true ? createPreviewDummyScores(initialStudents) : {};
 
       state.schools[schoolId] = {
         info: infoObj,
-        students: window.IS_PREVIEW === true ? createPreviewDummyStudents(schoolId) : [],
-        rapor: {},
+        students: initialStudents,
+        rapor: initialRapor,
         tpBank: {},
         penerimaan: {},
         pengembalian: {}
       };
-      if (window.IS_PREVIEW === true) {
-        state.schools[schoolId].rapor = createPreviewDummyScores(state.schools[schoolId].students);
-      }
 
       if (window.cloudBridge && !window.IS_PREVIEW) {
         window.cloudBridge.saveSchoolInfo(schoolId, infoObj);
@@ -1887,10 +2394,22 @@
       return { schoolId, infoObj };
     }
 
+    function openAdminSchoolClassView(schoolId, kelas = null, targetPage = 'siswa') {
+      if (!state.schools[schoolId]) return;
+      state.activeSchoolId = schoolId;
+      if (kelas && ROMAN_CLASSES.includes(kelas)) {
+        state.activeKelas = kelas;
+      }
+      state.selectedStudentId = null;
+      syncAllSchoolSelectors(schoolId);
+      syncHeaderAndSidebar();
+      navigateTo(targetPage);
+    }
+
     function getPhaseFromRomanClass(kelas) {
-      const clean = (kelas || '').trim().toUpperCase();
-      if (clean.startsWith('I ') || clean === 'I' || clean.startsWith('II ') || clean === 'II') return 'A';
-      if (clean.startsWith('III') || clean.startsWith('IV')) return 'B';
+      const base = (kelas || '').trim().toUpperCase().split(' ')[0];
+      if (base === 'I' || base === 'II') return 'A';
+      if (base === 'III' || base === 'IV') return 'B';
       return 'C';
     }
 
@@ -1940,7 +2459,7 @@
       if (school.tpBank[k] && school.tpBank[k].length > 0) {
         return school.tpBank[k];
       }
-      return DEFAULT_TP_TEMPLATES[subjectKey] || DEFAULT_TP_TEMPLATES.bind;
+      return getDefaultTpListForClassSubject(kelas, subjectKey);
     }
 
     function getPredikatPhrase(nilai) {
@@ -1953,17 +2472,33 @@
     }
 
     function buildAutoDescription(student, subjectKey, nilai) {
-      if (nilai === '' || nilai === null || nilai === undefined || isNaN(Number(nilai))) {
+      if (nilai === '' || nilai === null || nilai === undefined || String(nilai).trim() === '' || isNaN(Number(nilai))) {
         return { top: '', bottom: '' };
       }
-      const tps = getTPs(subjectKey, student.kelas, state.activeSemester);
-      const tp1 = (tps[0] || '').trim();
-      const tp2 = (tps[1] || tps[0] || '').trim();
+      const rawTps = getTPs(subjectKey, student.kelas, state.activeSemester) || [];
+      const tps = rawTps.map(t => (t || '').trim()).filter(Boolean);
+      if (tps.length === 0) {
+        return { top: '', bottom: '' };
+      }
       const phrase = getPredikatPhrase(nilai);
       const nama = student.nama || 'Peserta Didik';
+
+      const formatTpGroup = (items) => {
+        if (!items || items.length === 0) return '';
+        if (items.length === 1) return items[0];
+        if (items.length === 2) return `${items[0]} serta ${items[1]}`;
+        return `${items.slice(0, -1).join(', ')}, serta ${items[items.length - 1]}`;
+      };
+
+      const topGroup = tps.slice(0, Math.min(3, tps.length));
+      const bottomGroup = tps.slice(3, 5);
+
+      const topText = topGroup.length > 0 ? `Ananda ${nama} ${phrase} ${formatTpGroup(topGroup)}.` : '';
+      const bottomText = bottomGroup.length > 0 ? `Ananda ${nama} ${phrase} ${formatTpGroup(bottomGroup)}.` : '';
+
       return {
-        top: tp1 ? `Ananda ${nama} ${phrase} ${tp1}.` : '',
-        bottom: tp2 ? `Ananda ${nama} ${phrase} ${tp2}.` : ''
+        top: topText,
+        bottom: bottomText
       };
     }
 
@@ -2263,9 +2798,14 @@
         applyLoggedInWaliKelasToAllSatpendik(userObj);
       }
 
-      if (window.IS_PREVIEW === true && (!school.students || school.students.length === 0)) {
-        school.students = createPreviewDummyStudents(userObj.schoolId);
-        school.rapor = createPreviewDummyScores(school.students);
+      if (window.IS_PREVIEW === true) {
+        Object.keys(state.schools).forEach(sId => {
+          const sObj = state.schools[sId];
+          if (sObj && (!sObj.students || sObj.students.length === 0)) {
+            sObj.students = createPreviewDummyStudents(sId);
+            sObj.rapor = createPreviewDummyScores(sObj.students);
+          }
+        });
       }
 
       populateAllRomanClassSelects();
@@ -2305,6 +2845,7 @@
       nilai: 'Input Nilai Akhir & Sikap',
       rapor: 'Rapor & Cetak A4 Otomatis',
       rekap: 'Rekapitulasi & Peringkat Kelas',
+      piagam: 'Piagam Penghargaan Peringkat 1, 2 & 3',
       penerimaan: 'Penerimaan Rapor Peserta Didik',
       pengembalian: 'Pengembalian Rapor Peserta Didik',
       bukuinduk: 'Buku Induk Peserta Didik',
@@ -2341,6 +2882,7 @@
         case 'nilai': renderNilai(main); break;
         case 'rapor': renderRapor(main); break;
         case 'rekap': renderRekap(main); break;
+        case 'piagam': renderPiagam(main); break;
         case 'penerimaan': renderSerahTerima(main, 'penerimaan'); break;
         case 'pengembalian': renderSerahTerima(main, 'pengembalian'); break;
         case 'bukuinduk': renderBukuInduk(main); break;
@@ -2360,6 +2902,7 @@
       const pendingGuru = state.staffAccounts.filter(g => !g.approved).length;
       const totalSchools = Object.keys(state.schools).length;
       const isAdmin = state.user?.role === 'admin';
+      const totalAllSchoolsStudents = Object.values(state.schools).reduce((acc, s) => acc + ((s.students || []).length), 0);
       const bannerGradient = isAdmin
         ? 'from-indigo-800 via-violet-700 to-purple-800'
         : 'from-emerald-700 via-teal-600 to-sky-700';
@@ -2397,11 +2940,13 @@
                 </button>
               </div>
             </div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4">
             <div class="card p-4">
               <p class="text-xs font-semibold text-slate-500">Murid Kelas ${state.activeKelas}</p>
               <p class="text-2xl font-extrabold text-teal-600 mt-1">${classStudents.length}</p>
-              <p class="text-[11px] text-slate-400 mt-1">Total Sekolah: ${totalAllStudents} murid</p>
+              <p class="text-[11px] text-slate-400 mt-1">Sekolah Ini: ${totalAllStudents} murid</p>
             </div>
             <div class="card p-4">
               <p class="text-xs font-semibold text-slate-500">Fase Kurikulum Merdeka</p>
@@ -2412,7 +2957,7 @@
               <div class="card p-4">
                 <p class="text-xs font-semibold text-slate-500">Satpendik Terdaftar</p>
                 <p class="text-2xl font-extrabold text-emerald-600 mt-1">${totalSchools} SD</p>
-                <p class="text-[11px] text-slate-400 mt-1">Multi-Sekolah Otomatis</p>
+                <p class="text-[11px] text-slate-400 mt-1">Total Semua SD: ${totalAllSchoolsStudents} murid</p>
               </div>
             ` : ''}
             <div class="card p-4">
@@ -2421,6 +2966,54 @@
               <p class="text-[11px] text-slate-400 mt-1">${isAdmin ? `${pendingGuru} guru menunggu verifikasi` : `NIP: ${state.user?.nip || '-'}`}</p>
             </div>
           </div>
+
+          ${isAdmin ? `
+            <div class="card p-5 space-y-4 border-2 border-indigo-200 dark:border-indigo-800/70">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
+                <div>
+                  <h3 class="font-extrabold text-base text-indigo-800 dark:text-indigo-300">📊 Monitoring Data Siswa & Nilai Semua Satpendik (${totalSchools} Sekolah)</h3>
+                  <p class="text-xs text-slate-500">Seluruh data murid & nilai yang diinput oleh semua guru kelas di setiap Satpendik otomatis tampil di sini. Klik sekolah/kelas untuk melihat detail.</p>
+                </div>
+                <button type="button" onclick="navigateTo('satpendik')" class="btn btn-outline text-xs border-indigo-300 text-indigo-700 dark:text-indigo-300">
+                  + Kelola Satpendik
+                </button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${Object.entries(state.schools).map(([sId, sObj]) => {
+                  const sStudents = sObj.students || [];
+                  const sTeachers = state.staffAccounts.filter(g => g.schoolId === sId);
+                  const classesWithData = [...new Set(sStudents.map(st => st.kelas))].sort();
+                  const isCurrent = sId === state.activeSchoolId;
+                  return `
+                    <div class="p-4 rounded-2xl border ${isCurrent ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/20' : 'border-slate-200 dark:border-slate-700'} space-y-2.5 text-xs">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold">NPSN: ${sObj.info?.npsn || '-'}</span>
+                          <h4 class="font-extrabold text-sm mt-1">${sObj.info?.namaSekolah || sId}</h4>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">${sStudents.length} Murid</span>
+                      </div>
+                      <div class="text-[11px] text-slate-500">
+                        Guru Terdaftar: <strong>${sTeachers.length} guru</strong> • Kelas Terisi: <strong>${classesWithData.length > 0 ? classesWithData.join(', ') : 'Belum ada data'}</strong>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5 pt-1">
+                        ${classesWithData.map(kls => {
+                          const cnt = sStudents.filter(st => st.kelas === kls).length;
+                          return `<button type="button" onclick="openAdminSchoolClassView('${sId}', '${kls}', 'nilai')" class="px-2.5 py-1 rounded-lg bg-teal-600 text-white font-bold text-[11px] hover:bg-teal-500">Kelas ${kls} (${cnt})</button>`;
+                        }).join('')}
+                        <button type="button" onclick="openAdminSchoolClassView('${sId}', '${classesWithData[0] || state.activeKelas}', 'siswa')" class="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 font-bold text-[11px] hover:bg-slate-100 dark:hover:bg-slate-800">
+                          👨‍🎓 Data Siswa
+                        </button>
+                        <button type="button" onclick="openAdminSchoolClassView('${sId}', '${classesWithData[0] || state.activeKelas}', 'rapor')" class="px-2.5 py-1 rounded-lg border border-indigo-300 text-indigo-700 dark:text-indigo-300 font-bold text-[11px] hover:bg-indigo-50 dark:hover:bg-indigo-950/30">
+                          🖨️ Rapor A4
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
 
           <div class="card p-5">
             <h3 class="font-extrabold text-base mb-3">Akses Cepat Menu Rapor Digital</h3>
@@ -2437,10 +3030,10 @@
                 <div class="font-extrabold">Data Murid & Excel</div>
                 <div class="text-slate-500 mt-0.5">Unduh template & impor siswa</div>
               </button>
-              <button type="button" onclick="navigateTo('tp')" class="p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-teal-500 text-left transition">
-                <div class="text-xl mb-1.5">🎯</div>
-                <div class="font-extrabold">Tujuan Pembelajaran</div>
-                <div class="text-slate-500 mt-0.5">Deskripsi otomatis Ananda...</div>
+              <button type="button" onclick="navigateTo('piagam')" class="p-4 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/40 dark:bg-amber-950/20 hover:border-amber-500 text-left transition">
+                <div class="text-xl mb-1.5">🏆</div>
+                <div class="font-extrabold text-amber-800 dark:text-amber-300">Piagam Peringkat 1–3</div>
+                <div class="text-slate-500 mt-0.5">2 pilihan desain A4 Landscape</div>
               </button>
               <button type="button" onclick="navigateTo('tutorial')" class="p-4 rounded-xl border border-teal-300 dark:border-teal-700 bg-teal-50/50 dark:bg-teal-950/20 hover:border-teal-500 text-left transition">
                 <div class="text-xl mb-1.5">🎬</div>
@@ -2534,13 +3127,13 @@
       {
         step: 6,
         duration: '07:00 – 08:30',
-        title: 'Langkah 6: Pratinjau & Cetak Rapor A4 Portrait / Rekap Landscape',
-        badge: 'Cetak Rapor A4',
+        title: 'Langkah 6: Pratinjau & Cetak Rapor A4 Portrait / Piagam Peringkat',
+        badge: 'Cetak Rapor & Piagam A4',
         icon: '🖨️',
-        summary: 'Cetak rapor individual maupun seluruh kelas sekaligus dalam ukuran A4 presisi.',
+        summary: 'Cetak rapor individual maupun seluruh kelas sekaligus, serta piagam penghargaan peringkat 1, 2, dan 3.',
         points: [
-          'Buka menu "Rapor & Cetak" untuk melihat tampilan Cover Tut Wuri Handayani, Keterangan Diri (khusus Kelas I), dan 3 halaman Laporan Hasil Belajar.',
-          'Klik "Cetak Murid Ini" atau "Cetak Keseluruhan Siswa" dengan ukuran kertas A4.'
+          'Buka menu "Rapor & Cetak" untuk melihat tampilan Cover Tut Wuri Handayani, Identitas Siswa (khusus Kelas I), dan 3 halaman Laporan Hasil Belajar.',
+          'Buka menu "Piagam Peringkat 1–3" untuk memilih desain klasik resmi atau modern Merdeka Belajar dan mencetak sertifikat juara kelas.'
         ],
         actionLabel: 'Buka Rapor & Cetak A4',
         actionFn: () => navigateTo('rapor')
@@ -2697,6 +3290,62 @@
     // =========================================================================
     // 9. HALAMAN DATA SEKOLAH & WALI KELAS
     // =========================================================================
+    function handleSchoolLogoUpload(file, callbackAfter = null) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxDim = 240;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/png');
+          const info = getSchool().info;
+          info.logoSekolah = dataUrl;
+          if (window.cloudBridge && !window.IS_PREVIEW) {
+            window.cloudBridge.saveSchoolInfo(state.activeSchoolId, info);
+          }
+          showToastPopup({
+            title: 'Logo Sekolah Diunggah',
+            message: 'Logo sekolah berhasil disimpan & otomatis tampil pada Piagam Penghargaan.',
+            time: 'Baru saja'
+          });
+          if (typeof callbackAfter === 'function') callbackAfter();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearSchoolLogo(callbackAfter = null) {
+      const info = getSchool().info;
+      info.logoSekolah = '';
+      if (window.cloudBridge && !window.IS_PREVIEW) {
+        window.cloudBridge.saveSchoolInfo(state.activeSchoolId, info);
+      }
+      showToastPopup({
+        title: 'Logo Sekolah Dihapus',
+        message: 'Logo sekolah dikembalikan ke tampilan standar.',
+        time: 'Baru saja'
+      });
+      if (typeof callbackAfter === 'function') callbackAfter();
+    }
+
     function renderSekolah(container) {
       const info = getSchool().info;
       container.innerHTML = `
@@ -2706,6 +3355,27 @@
             <p class="text-xs text-slate-500">Nama Wali Kelas otomatis diselaraskan dari nama akun Guru yang login di semua Satpendik.</p>
           </div>
           <form id="schoolForm" class="space-y-4 text-xs">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5">
+                <div class="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden p-1.5 shadow-sm">
+                  ${info.logoSekolah
+                    ? `<img src="${info.logoSekolah}" alt="Logo Sekolah" class="w-full h-full object-contain" />`
+                    : `<span class="text-[10px] text-slate-400 text-center font-bold leading-tight">Logo<br/>Sekolah</span>`}
+                </div>
+                <div>
+                  <p class="font-extrabold text-sm">Logo Satuan Pendidikan (Untuk Piagam)</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Unggah logo sekolah/kabupaten (PNG/JPG). Akan ditampilkan normal berdampingan dengan logo Tut Wuri Handayani pada Piagam.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="btn btn-outline text-xs cursor-pointer border-teal-500 text-teal-700 dark:text-teal-300">
+                  📤 Upload Logo Sekolah
+                  <input type="file" id="inputSchoolLogoSekolah" accept="image/*" class="hidden" />
+                </label>
+                ${info.logoSekolah ? `<button type="button" id="btnRemoveSchoolLogoSekolah" class="btn btn-danger text-xs">Hapus</button>` : ''}
+              </div>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="sm:col-span-2">
                 <label class="font-bold block mb-1">Nama Sekolah</label>
@@ -2776,6 +3446,15 @@
           </form>
         </div>
       `;
+
+      document.getElementById('inputSchoolLogoSekolah')?.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleSchoolLogoUpload(e.target.files[0], () => renderSekolah(container));
+        }
+      });
+      document.getElementById('btnRemoveSchoolLogoSekolah')?.addEventListener('click', () => {
+        clearSchoolLogo(() => renderSekolah(container));
+      });
 
       document.getElementById('schoolForm')?.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -2983,6 +3662,7 @@
             const existing = school.students.find(s => s.nisn === nisn || (s.nama === nama && s.kelas === kelas));
             const payload = {
               id: existing ? existing.id : ('st-imp-' + Date.now() + '-' + idx),
+              schoolId: state.activeSchoolId,
               nama,
               kelas,
               nis,
@@ -3034,9 +3714,27 @@
     }
 
     function renderSiswa(container) {
+      const school = getSchool();
       const students = getClassStudents();
+      const isAdmin = state.user?.role === 'admin';
+      const allSchoolClasses = [...new Set(school.students.map(s => s.kelas))].sort();
       container.innerHTML = `
         <div class="space-y-4">
+          ${isAdmin ? `
+            <div class="card p-4 bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-extrabold text-indigo-800 dark:text-indigo-300 mr-1">🛡️ Filter Cepat Kelas di ${school.info.namaSekolah}:</span>
+                ${allSchoolClasses.length === 0
+                  ? `<span class="text-slate-500">Belum ada data murid di sekolah ini.</span>`
+                  : allSchoolClasses.map(kls => {
+                      const cnt = school.students.filter(st => st.kelas === kls).length;
+                      const active = kls === state.activeKelas;
+                      return `<button type="button" onclick="openAdminSchoolClassView('${state.activeSchoolId}', '${kls}', 'siswa')" class="px-2.5 py-1 rounded-lg font-bold ${active ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700'}">Kelas ${kls} (${cnt})</button>`;
+                    }).join('')}
+              </div>
+              <span class="font-bold text-indigo-700 dark:text-indigo-300">Total Sekolah: ${school.students.length} Murid</span>
+            </div>
+          ` : ''}
           <div class="card p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 class="font-extrabold text-base">Daftar Peserta Didik — Kelas ${state.activeKelas}</h3>
@@ -3131,7 +3829,7 @@
           <div class="space-y-3 text-xs" id="tpFieldsWrap">
             ${[0, 1, 2, 3, 4].map(idx => `
               <div>
-                <label class="font-bold block mb-1">Tujuan Pembelajaran (TP) ${idx + 1} ${idx < 2 ? '(Otomatis tampil di Kolom Capaian Kompetensi Rapor)' : '(Cadangan)'}</label>
+                <label class="font-bold block mb-1">Tujuan Pembelajaran (TP) ${idx + 1} ${idx < 3 ? '(Otomatis tampil di Deskripsi Atas Rapor)' : '(Otomatis tampil di Deskripsi Bawah Rapor)'}</label>
                 <textarea id="tpInput_${idx}" rows="2" class="input-field">${currentTps[idx] || ''}</textarea>
               </div>
             `).join('')}
@@ -3352,7 +4050,10 @@
     }
 
     function renderNilai(container) {
+      const school = getSchool();
       const students = getClassStudents();
+      const isAdmin = state.user?.role === 'admin';
+      const allSchoolClasses = [...new Set(school.students.map(s => s.kelas))].sort();
       if (!state.selectedStudentId || !students.some(s => s.id === state.selectedStudentId)) {
         state.selectedStudentId = students[0]?.id || null;
       }
@@ -3364,6 +4065,21 @@
 
       container.innerHTML = `
         <div class="space-y-5">
+          ${isAdmin ? `
+            <div class="card p-4 bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-extrabold text-indigo-800 dark:text-indigo-300 mr-1">🛡️ Leger Nilai Guru Kelas di ${school.info.namaSekolah}:</span>
+                ${allSchoolClasses.length === 0
+                  ? `<span class="text-slate-500">Belum ada kelas terisi di sekolah ini.</span>`
+                  : allSchoolClasses.map(kls => {
+                      const cnt = school.students.filter(st => st.kelas === kls).length;
+                      const active = kls === state.activeKelas;
+                      return `<button type="button" onclick="openAdminSchoolClassView('${state.activeSchoolId}', '${kls}', 'nilai')" class="px-2.5 py-1 rounded-lg font-bold ${active ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700'}">Kelas ${kls} (${cnt})</button>`;
+                    }).join('')}
+              </div>
+              <span class="font-bold text-indigo-700 dark:text-indigo-300">Tersinkronisasi Otomatis</span>
+            </div>
+          ` : ''}
           <div class="card p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 class="font-extrabold text-base">Leger Input Nilai Akhir, Kokurikuler & Absensi — Kelas ${state.activeKelas} (Semester ${state.activeSemester})</h3>
@@ -3533,7 +4249,7 @@
       return `
         <div class="a4-page a4-cover">
           <div style="margin-top:8mm;">
-            <img src="${resolvedTutWuriDataUri}" alt="Logo Tut Wuri Handayani" class="tutwuri-cover-logo" style="width:44mm;height:44mm;object-fit:contain;margin:0 auto 10mm;display:block;" />
+            <img src="${TUT_WURI_ASLI_URL}" onerror="this.onerror=null;this.src='${resolvedTutWuriFallbackUri}';" alt="Logo Tut Wuri Handayani" class="tutwuri-cover-logo" style="width:44mm;height:44mm;object-fit:contain;margin:0 auto 10mm;display:block;" />
             <div style="font-size:17pt;font-weight:800;letter-spacing:1px;line-height:1.35;">
               LAPORAN HASIL BELAJAR<br/>(RAPOR)
             </div>
@@ -3567,16 +4283,16 @@
         <div class="a4-page">
           <div>
             <div style="text-align:center;font-weight:800;font-size:12pt;margin-bottom:8mm;letter-spacing:0.4px;text-transform:uppercase;">
-              KETERANGAN TENTANG DIRI PESERTA DIDIK
+              IDENTITAS SISWA
             </div>
             <table style="width:100%;border-collapse:collapse;font-size:9.5pt;line-height:1.55;">
-              <tr><td style="width:32px;vertical-align:top;">1.</td><td style="width:190px;vertical-align:top;">Nama Peserta Didik (Lengkap)</td><td style="width:14px;vertical-align:top;">:</td><td style="font-weight:700;">${student.nama}</td></tr>
+              <tr><td style="width:32px;vertical-align:top;">1.</td><td style="width:190px;vertical-align:top;">Nama Siswa (Lengkap)</td><td style="width:14px;vertical-align:top;">:</td><td style="font-weight:700;">${student.nama}</td></tr>
               <tr><td style="vertical-align:top;">2.</td><td style="vertical-align:top;">NIS / NISN</td><td style="vertical-align:top;">:</td><td>${student.nis} / ${student.nisn}</td></tr>
               <tr><td style="vertical-align:top;">3.</td><td style="vertical-align:top;">Tempat, Tanggal Lahir</td><td style="vertical-align:top;">:</td><td>${student.tmpLahir || '-'}, ${student.tglLahir || '-'}</td></tr>
               <tr><td style="vertical-align:top;">4.</td><td style="vertical-align:top;">Jenis Kelamin</td><td style="vertical-align:top;">:</td><td>${student.jk || '-'}</td></tr>
               <tr><td style="vertical-align:top;">5.</td><td style="vertical-align:top;">Agama</td><td style="vertical-align:top;">:</td><td>${student.agama || 'Islam'}</td></tr>
               <tr><td style="vertical-align:top;">6.</td><td style="vertical-align:top;">Pendidikan Sebelumnya</td><td style="vertical-align:top;">:</td><td>${student.pendSebelumnya || '-'}</td></tr>
-              <tr><td style="vertical-align:top;">7.</td><td style="vertical-align:top;">Alamat Peserta Didik</td><td style="vertical-align:top;">:</td><td>${student.alamat || '-'}</td></tr>
+              <tr><td style="vertical-align:top;">7.</td><td style="vertical-align:top;">Alamat Siswa</td><td style="vertical-align:top;">:</td><td>${student.alamat || '-'}</td></tr>
               <tr><td style="vertical-align:top;">8.</td><td colspan="3" style="font-weight:700;padding-top:4px;">Nama Orang Tua</td></tr>
               <tr><td></td><td style="padding-left:14px;">a. Ayah</td><td>:</td><td>${student.ayah || '-'}</td></tr>
               <tr><td></td><td style="padding-left:14px;">b. Ibu</td><td>:</td><td>${student.ibu || '-'}</td></tr>
@@ -3589,7 +4305,7 @@
               <tr><td></td><td style="padding-left:14px;">c. Kecamatan</td><td>:</td><td>${student.ortuKec || schoolInfo.kecamatan}</td></tr>
               <tr><td></td><td style="padding-left:14px;">d. Kabupaten / Kota</td><td>:</td><td>${student.ortuKab || schoolInfo.kabupaten}</td></tr>
               <tr><td></td><td style="padding-left:14px;">e. Provinsi</td><td>:</td><td>${student.ortuProv || schoolInfo.provinsi}</td></tr>
-              <tr><td style="vertical-align:top;">11.</td><td colspan="3" style="font-weight:700;padding-top:4px;">Wali Peserta Didik</td></tr>
+              <tr><td style="vertical-align:top;">11.</td><td colspan="3" style="font-weight:700;padding-top:4px;">Wali Siswa</td></tr>
               <tr><td></td><td style="padding-left:14px;">a. Nama</td><td>:</td><td>${student.waliNama || '-'}</td></tr>
               <tr><td></td><td style="padding-left:14px;">b. Pekerjaan</td><td>:</td><td>${student.waliKerja || '-'}</td></tr>
               <tr><td></td><td style="padding-left:14px;">c. Alamat</td><td>:</td><td>${student.waliAlamat || '-'}</td></tr>
@@ -3626,12 +4342,13 @@
 
       const rowsPage1 = SUBJECTS_PAGE1.map(sub => {
         const val = sc[sub.key];
-        const desc = buildAutoDescription(student, sub.key, val);
+        const hasVal = val !== '' && val !== null && val !== undefined && String(val).trim() !== '' && !isNaN(Number(val));
+        const desc = hasVal ? buildAutoDescription(student, sub.key, val) : { top: '', bottom: '' };
         return `
           <tr>
             <td style="text-align:center;width:28px;" rowspan="2">${sub.no}</td>
             <td style="width:165px;font-weight:600;" rowspan="2">${sub.name}</td>
-            <td style="text-align:center;width:62px;font-size:11pt;font-weight:700;" rowspan="2">${val !== '' && val !== undefined ? val : ''}</td>
+            <td style="text-align:center;width:62px;font-size:11pt;font-weight:700;" rowspan="2">${hasVal ? val : ''}</td>
             <td style="height:13mm;font-style:italic;font-size:8pt;border-bottom:1px solid #94a3b8;vertical-align:top;">${desc.top}</td>
           </tr>
           <tr>
@@ -3693,12 +4410,13 @@
           `;
         }
         const val = sc[item.key];
-        const desc = item.name ? buildAutoDescription(student, item.key, val) : { top: '', bottom: '' };
+        const hasVal = val !== '' && val !== null && val !== undefined && String(val).trim() !== '' && !isNaN(Number(val));
+        const desc = (item.name && hasVal) ? buildAutoDescription(student, item.key, val) : { top: '', bottom: '' };
         return `
           <tr>
             <td style="text-align:center;width:28px;" rowspan="2">${item.no || ''}</td>
             <td style="width:165px;${item.type === 'sub' ? 'padding-left:14px;' : 'font-weight:600;'}" rowspan="2">${item.name}</td>
-            <td style="text-align:center;width:62px;font-size:11pt;font-weight:700;" rowspan="2">${val !== '' && val !== undefined ? val : ''}</td>
+            <td style="text-align:center;width:62px;font-size:11pt;font-weight:700;" rowspan="2">${hasVal ? val : ''}</td>
             <td style="height:12.5mm;font-style:italic;font-size:8pt;border-bottom:1px solid #94a3b8;vertical-align:top;">${desc.top}</td>
           </tr>
           <tr>
@@ -4100,9 +4818,14 @@
               <h3 class="font-extrabold text-base">Rekapitulasi Nilai & Peringkat — Kelas ${state.activeKelas} (Semester ${state.activeSemester})</h3>
               <p class="text-xs text-slate-500">Format cetak A4 Landscape 1 halaman lengkap dengan tanda tangan Kepala Sekolah & Guru Kelas.</p>
             </div>
-            <button type="button" onclick="printRekapLandscape()" class="btn btn-primary text-xs">
-              🖨️ Cetak Rekap Landscape (1 Hal.)
-            </button>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="navigateTo('piagam')" class="btn btn-outline text-xs border-amber-400 text-amber-700 dark:text-amber-300">
+                🏆 Cetak Piagam Peringkat 1–3
+              </button>
+              <button type="button" onclick="printRekapLandscape()" class="btn btn-primary text-xs">
+                🖨️ Cetak Rekap Landscape (1 Hal.)
+              </button>
+            </div>
           </div>
           <div class="overflow-x-auto flex justify-center pb-6">
             ${buildRekapLandscapeHTML()}
@@ -4112,87 +4835,466 @@
     }
 
     // =========================================================================
+    // 15B. PIAGAM PENGHARGAAN PERINGKAT 1, 2, 3 (2 PILIHAN DESAIN A4 LANDSCAPE)
+    // =========================================================================
+    function getTopThreeRankedStudents() {
+      const students = getClassStudents();
+      const ranked = students.map(st => {
+        const sc = getStudentScoreObj(st.id);
+        let total = 0, count = 0;
+        ALL_SUBJECTS.forEach(sub => {
+          const v = sc[sub.key];
+          if (v !== '' && v !== null && !isNaN(Number(v))) {
+            total += Number(v);
+            count++;
+          }
+        });
+        const avg = count > 0 ? total / count : 0;
+        return { student: st, score: sc, total, avg };
+      }).sort((a, b) => b.total - a.total);
+
+      const rankLabels = ['PERINGKAT PERTAMA', 'PERINGKAT KEDUA', 'PERINGKAT KETIGA'];
+      return ranked.slice(0, 3).map((item, idx) => ({
+        ...item,
+        rank: idx + 1,
+        rankTitle: rankLabels[idx]
+      }));
+    }
+
+    function buildGarudaSvgInline(sizePx = 46) {
+      return `
+        <svg width="${sizePx}" height="${sizePx}" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;">
+          <defs>
+            <linearGradient id="garudaGold" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#facc15"/>
+              <stop offset="55%" stop-color="#eab308"/>
+              <stop offset="100%" stop-color="#b45309"/>
+            </linearGradient>
+          </defs>
+          <path d="M60 12 C48 16, 44 24, 48 30 C32 24, 12 30, 8 44 C18 43, 26 45, 32 49 C18 49, 10 55, 10 64 C20 62, 28 63, 35 66 C23 68, 18 74, 20 82 C30 78, 39 78, 45 81 L52 98 L60 104 L68 98 L75 81 C81 78, 90 78, 100 82 C102 74, 97 68, 85 66 C92 63, 100 62, 110 64 C110 55, 102 49, 88 49 C94 45, 102 43, 112 44 C108 30, 88 24, 72 30 C76 24, 72 16, 60 12 Z" fill="url(#garudaGold)" stroke="#78350f" stroke-width="1.5"/>
+          <circle cx="62" cy="24" r="7" fill="url(#garudaGold)" stroke="#78350f" stroke-width="1.3"/>
+          <polygon points="68,22 75,25 68,27" fill="#d97706" stroke="#78350f" stroke-width="1"/>
+          <path d="M46 38 L74 38 L72 64 C71 71, 65 76, 60 79 C55 76, 49 71, 48 64 Z" fill="#dc2626" stroke="#1e293b" stroke-width="2"/>
+          <rect x="47" y="54" width="26" height="10" fill="#ffffff"/>
+          <path d="M48 64 C49 71, 55 76, 60 79 C65 76, 71 71, 72 64 Z" fill="#ffffff"/>
+          <line x1="60" y1="38" x2="60" y2="79" stroke="#1e293b" stroke-width="2"/>
+          <line x1="46" y1="54" x2="74" y2="54" stroke="#1e293b" stroke-width="2.4"/>
+          <rect x="53" y="47" width="14" height="14" rx="2" fill="#0f172a" stroke="#facc15" stroke-width="1.2"/>
+          <polygon points="60,49 61.6,52.5 65.5,52.8 62.5,55.2 63.4,59 60,57 56.6,59 57.5,55.2 54.5,52.8 58.4,52.5" fill="#facc15"/>
+          <path d="M28 84 Q60 92 92 84 L95 93 Q60 101 25 93 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
+          <text x="60" y="92" text-anchor="middle" font-family="Arial,sans-serif" font-size="5.3" font-weight="900" fill="#0f172a">BHINNEKA TUNGGAL IKA</text>
+        </svg>
+      `;
+    }
+
+    function buildTutWuriSvgInline(sizePx = 46) {
+      return renderTutWuriImgTag(sizePx);
+    }
+
+    function buildSchoolUploadedLogoInline(schoolInfo, sizePx = 48) {
+      if (schoolInfo && schoolInfo.logoSekolah) {
+        return `<img src="${schoolInfo.logoSekolah}" alt="Logo Sekolah" style="width:${sizePx}px;height:${sizePx}px;object-fit:contain;display:inline-block;vertical-align:middle;" />`;
+      }
+      return buildGarudaSvgInline(sizePx);
+    }
+
+    function buildKurikulumMerdekaHeaderLogos(schoolInfo = null) {
+      const info = schoolInfo || getSchool().info;
+      return `
+        <div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:5mm;font-family:Arial,sans-serif;">
+          ${buildSchoolUploadedLogoInline(info, 44)}
+
+          <div style="display:flex;align-items:center;gap:6px;border-right:1.8px solid #94a3b8;padding-right:12px;">
+            <svg width="26" height="26" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="18" cy="7" r="4" fill="#f59e0b"/>
+              <path d="M9 15 Q18 11 27 15 L25 20 Q18 17 11 20 Z" fill="#0284c7"/>
+              <path d="M13 21 L18 32 L23 21" fill="none" stroke="#1e3a8a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div style="text-align:left;line-height:1.1;color:#1e3a8a;">
+              <div style="font-size:9.5pt;font-weight:800;">Kurikulum</div>
+              <div style="font-size:9.5pt;font-weight:700;color:#0284c7;">Merdeka</div>
+            </div>
+          </div>
+
+          <div style="border-right:1.8px solid #94a3b8;padding-right:12px;text-align:left;line-height:1.05;color:#0f172a;">
+            <div style="font-size:10.5pt;font-weight:900;letter-spacing:0.4px;">MERDEKA</div>
+            <div style="font-size:10.5pt;font-weight:900;letter-spacing:0.4px;">BELAJAR</div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:6px;padding-right:4px;">
+            <svg width="24" height="24" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="18" cy="8" r="4.2" fill="#2563eb"/>
+              <path d="M8 14 C13 21, 23 21, 28 14" fill="none" stroke="#0284c7" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M18 19 L18 31" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+            <div style="text-align:left;line-height:1.1;color:#1e3a8a;">
+              <div style="font-size:9pt;font-weight:800;">Merdeka</div>
+              <div style="font-size:9pt;font-weight:700;color:#2563eb;">Mengajar</div>
+            </div>
+          </div>
+
+          ${renderTutWuriImgTag(44)}
+        </div>
+      `;
+    }
+
+    function buildPiagamCardHTML(rankedItem, templateType = 'desain1') {
+      const school = getSchool();
+      const info = school.info;
+      const { student, rank, rankTitle, avg } = rankedItem;
+      const semesterLabel = String(state.activeSemester) === '2' ? 'Genap' : 'Ganjil';
+      const kabLabel = (info.kabupaten || 'BREBES').toUpperCase();
+      const avgFormatted = avg.toFixed(2).replace('.', ',');
+      const leftLogoHtml = buildSchoolUploadedLogoInline(info, 54);
+      const rightLogoHtml = renderTutWuriImgTag(54);
+
+      if (templateType === 'desain2') {
+        return `
+          <div class="a4-landscape" style="position:relative;background:#ffffff;padding:14mm 18mm;justify-content:space-between;overflow:hidden;">
+            <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;">
+              <path d="M0,0 L240,0 L70,170 L0,170 Z" fill="#fef08a" opacity="0.85"/>
+              <path d="M0,70 L180,70 L0,250 Z" fill="#99f6e4" opacity="0.65"/>
+              <circle cx="38" cy="315" r="18" fill="#f472b6" opacity="0.75"/>
+              <circle cx="88" cy="315" r="16" fill="none" stroke="#f472b6" stroke-width="4" opacity="0.75"/>
+              <circle cx="72" cy="285" r="7" fill="#f472b6" opacity="0.75"/>
+              <path d="M840,0 L1000,0 L1000,155 L930,85 Z" fill="#fde047" opacity="0.9"/>
+              <path d="M880,0 L1000,120 L1000,145 L855,0 Z" fill="#facc15" opacity="0.8"/>
+              <circle cx="910" cy="145" r="24" fill="#99f6e4" opacity="0.7"/>
+              <path d="M0,485 L155,700 L0,700 Z" fill="#f472b6" opacity="0.78"/>
+              <circle cx="35" cy="595" r="10" fill="#ffffff"/>
+              <path d="M125,620 L185,700 L165,700 L105,620 Z" fill="#99f6e4" opacity="0.75"/>
+              <circle cx="385" cy="685" r="14" fill="#fde047"/>
+              <circle cx="425" cy="680" r="12" fill="#f472b6" opacity="0.7"/>
+              <circle cx="355" cy="695" r="10" fill="#99f6e4"/>
+              <circle cx="965" cy="545" r="34" fill="#f472b6" opacity="0.75"/>
+              <rect x="780" y="610" width="220" height="26" rx="13" fill="#99f6e4" opacity="0.75"/>
+              <rect x="730" y="655" width="270" height="28" rx="14" fill="#99f6e4" opacity="0.75"/>
+              <circle cx="855" cy="605" r="12" fill="#f472b6" opacity="0.75"/>
+            </svg>
+
+            <div style="position:relative;z-index:1;text-align:center;margin-top:4mm;">
+              ${buildKurikulumMerdekaHeaderLogos(info)}
+
+              <div style="font-size:14pt;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:#0f172a;">
+                ${info.namaSekolah}
+              </div>
+              <div style="font-family:Georgia, 'Times New Roman', serif;font-size:24pt;font-weight:700;margin-top:2mm;color:#0f172a;">
+                Piagam Penghargaan
+              </div>
+              <div style="font-size:10pt;color:#334155;margin-top:2.5mm;">
+                Diberikan Kepada
+              </div>
+              <div style="font-family:Georgia, 'Times New Roman', serif;font-size:20pt;font-weight:700;font-style:italic;margin-top:2mm;color:#0f172a;">
+                ${student.nama}
+              </div>
+              <div style="font-size:9.5pt;letter-spacing:0.8px;text-transform:uppercase;margin-top:2.5mm;color:#334155;">
+                SEBAGAI
+              </div>
+              <div style="font-size:14.5pt;font-weight:800;letter-spacing:0.8px;margin-top:1.5mm;color:#0f172a;">
+                ${rankTitle}
+              </div>
+              <div style="font-size:9.5pt;margin-top:3mm;color:#1e293b;">
+                Dengan total nilai rata-rata <strong>${avgFormatted}</strong> di Kelas <strong>${student.kelas}</strong> pada Semester ${semesterLabel} tahun ajaran ${info.tahunAjaran}.
+              </div>
+              <div style="font-family:Georgia, 'Times New Roman', serif;font-size:9.5pt;font-style:italic;margin-top:1.5mm;color:#334155;">
+                Semoga prestasi yang diraih menjadi motivasi untuk meraih kesuksesan di masa yang akan datang.
+              </div>
+            </div>
+
+            <div style="position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18mm 4mm;font-size:9.5pt;">
+              <div style="text-align:center;min-width:65mm;">
+                <div>&nbsp;</div>
+                <div>Kepala Sekolah</div>
+                <div style="height:17mm;"></div>
+                <div style="font-weight:700;text-decoration:underline;">${info.kepalaSekolah}</div>
+                <div style="font-size:8pt;">NIP. ${info.nipKepala}</div>
+              </div>
+              <div style="text-align:center;min-width:65mm;">
+                <div>${info.tanggalRapor}</div>
+                <div>Wali Kelas ${student.kelas}</div>
+                <div style="height:17mm;"></div>
+                <div style="font-weight:700;text-decoration:underline;">${info.waliKelas}</div>
+                <div style="font-size:8pt;">NIP. ${info.nipWali}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const medalFill = rank === 1 ? '#fde68a' : (rank === 2 ? '#e2e8f0' : '#fed7aa');
+      const medalStroke = rank === 1 ? '#d97706' : (rank === 2 ? '#64748b' : '#c2410c');
+      const ribbonFill = rank === 1 ? '#60a5fa' : (rank === 2 ? '#818cf8' : '#34d399');
+
+      return `
+        <div class="a4-landscape" style="position:relative;background:#ffffff;padding:12mm 16mm;justify-content:space-between;overflow:hidden;">
+          <svg viewBox="0 0 1000 700" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;">
+            <path d="M0,180 Q250,90 520,175 T1000,130 L1000,260 Q720,310 460,225 T0,295 Z" fill="#dbeafe" opacity="0.55"/>
+            <path d="M0,210 Q280,135 560,210 T1000,170" fill="none" stroke="#93c5fd" stroke-width="2" opacity="0.7"/>
+            <path d="M0,225 Q280,150 560,225 T1000,185" fill="none" stroke="#bfdbfe" stroke-width="2" opacity="0.7"/>
+            <path d="M0,515 Q260,485 520,585 T1000,665 L1000,700 L0,700 Z" fill="#475569" opacity="0.88"/>
+            <path d="M0,565 Q300,545 580,635 T1000,690 L1000,700 L0,700 Z" fill="#64748b" opacity="0.7"/>
+          </svg>
+
+          <div style="position:relative;z-index:1;">
+            <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:3mm;">
+              <div style="width:64px;text-align:center;">${leftLogoHtml}</div>
+              <div style="text-align:center;flex:1;line-height:1.25;">
+                <div style="font-size:9.5pt;font-weight:700;letter-spacing:0.4px;">PEMERINTAH KABUPATEN ${kabLabel}</div>
+                <div style="font-size:10pt;font-weight:700;letter-spacing:0.4px;">DINAS PENDIDIKAN PEMUDA DAN OLAHRAGA</div>
+                <div style="font-size:13pt;font-weight:800;text-transform:uppercase;margin-top:1px;">${info.namaSekolah}</div>
+                <div style="font-size:8pt;font-style:italic;margin-top:1px;">${info.alamat} | NPSN: ${info.npsn}</div>
+              </div>
+              <div style="width:64px;text-align:center;">${rightLogoHtml}</div>
+            </div>
+
+            <div style="text-align:center;margin-top:7mm;">
+              <div style="font-family:Georgia, 'Times New Roman', serif;font-size:22pt;font-weight:700;letter-spacing:1.2px;color:#0f172a;">
+                PIAGAM PENGHARGAAN
+              </div>
+              <div style="font-size:9.5pt;letter-spacing:0.8px;color:#334155;margin-top:2.5mm;">
+                DIBERIKAN KEPADA
+              </div>
+              <div style="font-family:Georgia, 'Times New Roman', serif;font-size:19pt;font-weight:700;margin-top:2mm;color:#0f172a;">
+                ${student.nama}
+              </div>
+              <div style="font-size:9pt;letter-spacing:0.8px;color:#334155;margin-top:2mm;">
+                SEBAGAI
+              </div>
+              <div style="font-size:14pt;font-weight:800;letter-spacing:0.8px;margin-top:1.5mm;color:#0f172a;">
+                ${rankTitle}
+              </div>
+              <div style="font-size:9.5pt;margin-top:3mm;color:#1e293b;">
+                Dengan total nilai rata-rata <strong>${avgFormatted}</strong> di Kelas <strong>${student.kelas}</strong> pada Semester ${semesterLabel} tahun ajaran ${info.tahunAjaran}.
+              </div>
+              <div style="font-family:Georgia, 'Times New Roman', serif;font-size:9.5pt;font-style:italic;margin-top:1.5mm;color:#334155;">
+                Semoga prestasi yang diraih menjadi motivasi untuk meraih kesuksesan di masa yang akan datang.
+              </div>
+            </div>
+          </div>
+
+          <div style="position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;padding:0 16mm 2mm;font-size:9.5pt;">
+            <div style="text-align:center;min-width:65mm;color:#ffffff;text-shadow:0 1px 2px rgba(0,0,0,0.65);">
+              <div>&nbsp;</div>
+              <div>Kepala Sekolah</div>
+              <div style="height:16mm;"></div>
+              <div style="font-weight:700;text-decoration:underline;">${info.kepalaSekolah}</div>
+              <div style="font-size:8pt;">NIP. ${info.nipKepala}</div>
+            </div>
+
+            <div style="text-align:center;margin-bottom:4mm;">
+              <svg width="68" height="84" viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="24,52 14,94 28,84 36,96 40,56" fill="${ribbonFill}" stroke="#2563eb" stroke-width="1.5"/>
+                <polygon points="56,52 66,94 52,84 44,96 40,56" fill="${ribbonFill}" stroke="#2563eb" stroke-width="1.5"/>
+                <circle cx="40" cy="34" r="24" fill="${medalFill}" stroke="${medalStroke}" stroke-width="3"/>
+                <circle cx="40" cy="34" r="18" fill="none" stroke="${medalStroke}" stroke-width="1.5" stroke-dasharray="3,2"/>
+                <text x="40" y="39" text-anchor="middle" font-family="Georgia,serif" font-size="16" font-weight="bold" fill="${medalStroke}">${rank}</text>
+              </svg>
+            </div>
+
+            <div style="text-align:center;min-width:65mm;color:#0f172a;">
+              <div>${info.tanggalRapor}</div>
+              <div>Wali Kelas ${student.kelas}</div>
+              <div style="height:16mm;"></div>
+              <div style="font-weight:700;text-decoration:underline;">${info.waliKelas}</div>
+              <div style="font-size:8pt;">NIP. ${info.nipWali}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function printPiagamSelection(rankFilter = 'all') {
+      const topThree = getTopThreeRankedStudents();
+      const filtered = rankFilter === 'all'
+        ? topThree
+        : topThree.filter(item => String(item.rank) === String(rankFilter));
+      if (filtered.length === 0) {
+        showToastPopup({ title: 'Data Belum Tersedia', message: 'Belum ada data nilai murid untuk dicetak piagamnya.', time: 'Baru saja' });
+        return;
+      }
+      const html = filtered.map(item => buildPiagamCardHTML(item, state.piagamTemplate || 'desain1')).join('');
+      triggerCleanPrint(html, true);
+    }
+
+    function renderPiagam(container) {
+      const info = getSchool().info;
+      const topThree = getTopThreeRankedStudents();
+      const activeTemplate = state.piagamTemplate || 'desain1';
+      const activeRankFilter = state.piagamRankFilter || 'all';
+      const visibleCards = activeRankFilter === 'all'
+        ? topThree
+        : topThree.filter(item => String(item.rank) === String(activeRankFilter));
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <div class="card p-5 space-y-4 no-print">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3">
+              <div>
+                <h3 class="font-extrabold text-base">🏆 Piagam Penghargaan Peringkat 1, 2 & 3 — Kelas ${state.activeKelas}</h3>
+                <p class="text-xs text-slate-500">Menampilkan Logo Sekolah unggahan (kiri) dan Logo Tut Wuri Handayani asli (kanan) dalam format A4 Landscape.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="btn btn-outline text-xs cursor-pointer border-sky-500 text-sky-700 dark:text-sky-300">
+                  📤 Upload Logo Sekolah
+                  <input type="file" id="inputPiagamLogoSekolah" accept="image/*" class="hidden" />
+                </label>
+                ${info.logoSekolah ? `<button type="button" id="btnRemovePiagamLogoSekolah" class="btn btn-danger text-xs">Hapus Logo</button>` : ''}
+                <button type="button" onclick="printPiagamSelection('${activeRankFilter}')" class="btn btn-primary text-xs">
+                  🖨️ Cetak Piagam (${activeRankFilter === 'all' ? 'Peringkat 1, 2 & 3' : 'Peringkat ' + activeRankFilter})
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="space-y-2">
+                <label class="font-extrabold block text-slate-700 dark:text-slate-200">1. Pilih Desain Piagam (2 Pilihan):</label>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button type="button" onclick="state.piagamTemplate='desain1'; renderPiagam(document.getElementById('main'));"
+                    class="p-3 rounded-xl border-2 text-left transition ${activeTemplate === 'desain1' ? 'border-teal-600 bg-teal-50/70 dark:bg-teal-950/40' : 'border-slate-200 dark:border-slate-700 hover:border-teal-400'}">
+                    <div class="font-extrabold text-xs">🏛️ Desain 1: Klasik Resmi</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">Gelombang biru, kop dinas, logo sekolah & Tut Wuri</div>
+                  </button>
+                  <button type="button" onclick="state.piagamTemplate='desain2'; renderPiagam(document.getElementById('main'));"
+                    class="p-3 rounded-xl border-2 text-left transition ${activeTemplate === 'desain2' ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-400'}">
+                    <div class="font-extrabold text-xs">🎨 Desain 2: Merdeka Belajar</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">Logo Sekolah, Kurikulum Merdeka & Tut Wuri</div>
+                  </button>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <label class="font-extrabold block text-slate-700 dark:text-slate-200">2. Pilih Peringkat yang Ditampilkan / Dicetak:</label>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="state.piagamRankFilter='all'; renderPiagam(document.getElementById('main'));"
+                    class="px-3 py-2 rounded-xl font-extrabold border transition ${activeRankFilter === 'all' ? 'bg-teal-600 text-white border-teal-600' : 'border-slate-300 dark:border-slate-700'}">
+                    Semua (1, 2 & 3)
+                  </button>
+                  <button type="button" onclick="state.piagamRankFilter='1'; renderPiagam(document.getElementById('main'));"
+                    class="px-3 py-2 rounded-xl font-extrabold border transition ${activeRankFilter === '1' ? 'bg-amber-500 text-slate-950 border-amber-500' : 'border-slate-300 dark:border-slate-700'}">
+                    🥇 Peringkat 1
+                  </button>
+                  <button type="button" onclick="state.piagamRankFilter='2'; renderPiagam(document.getElementById('main'));"
+                    class="px-3 py-2 rounded-xl font-extrabold border transition ${activeRankFilter === '2' ? 'bg-slate-400 text-slate-950 border-slate-400' : 'border-slate-300 dark:border-slate-700'}">
+                    🥈 Peringkat 2
+                  </button>
+                  <button type="button" onclick="state.piagamRankFilter='3'; renderPiagam(document.getElementById('main'));"
+                    class="px-3 py-2 rounded-xl font-extrabold border transition ${activeRankFilter === '3' ? 'bg-orange-400 text-slate-950 border-orange-400' : 'border-slate-300 dark:border-slate-700'}">
+                    🥉 Peringkat 3
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-center gap-6 pb-8 overflow-x-auto">
+            ${visibleCards.length === 0 ? `
+              <div class="card p-8 text-center text-slate-400 w-full">
+                Belum ada peserta didik bernilai pada Kelas ${state.activeKelas}. Silakan input nilai murid terlebih dahulu.
+              </div>
+            ` : visibleCards.map(item => `
+              <div class="space-y-2 w-full flex flex-col items-center">
+                <div class="w-full max-w-[297mm] flex items-center justify-between px-2 no-print text-xs">
+                  <span class="font-extrabold text-teal-700 dark:text-teal-300">
+                    ${item.rank === 1 ? '🥇' : item.rank === 2 ? '🥈' : '🥉'} ${item.rankTitle} — ${item.student.nama} (Rata-rata: ${item.avg.toFixed(2)})
+                  </span>
+                  <button type="button" onclick="printPiagamSelection('${item.rank}')" class="btn btn-outline py-1 px-3 text-[11px]">
+                    🖨️ Cetak Peringkat ${item.rank} Saja
+                  </button>
+                </div>
+                ${buildPiagamCardHTML(item, activeTemplate)}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('inputPiagamLogoSekolah')?.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleSchoolLogoUpload(e.target.files[0], () => renderPiagam(container));
+        }
+      });
+      document.getElementById('btnRemovePiagamLogoSekolah')?.addEventListener('click', () => {
+        clearSchoolLogo(() => renderPiagam(container));
+      });
+    }
+
+    // =========================================================================
     // 16. HALAMAN PENERIMAAN & PENGEMBALIAN RAPOR
     // =========================================================================
-    function toggleSerahTerimaStudent(mode, studentId, checked) {
+    function toggleSerahTerimaStatus(mode, studentId) {
       const school = getSchool();
       const key = `${state.activeKelas}__sem${state.activeSemester}`;
       if (!school[mode][key]) school[mode][key] = {};
-      school[mode][key][studentId] = {
-        checked,
-        tanggal: checked ? new Date().toLocaleDateString('id-ID') : ''
-      };
+      school[mode][key][studentId] = !school[mode][key][studentId];
       if (window.cloudBridge && !window.IS_PREVIEW) window.cloudBridge.saveSerahTerima(state.activeSchoolId, mode, key, school[mode][key]);
       renderSerahTerima(document.getElementById('main'), mode);
     }
 
-    function toggleAllSerahTerima(mode, checked) {
-      const school = getSchool();
-      const key = `${state.activeKelas}__sem${state.activeSemester}`;
-      if (!school[mode][key]) school[mode][key] = {};
-      const today = new Date().toLocaleDateString('id-ID');
-      getClassStudents().forEach(st => {
-        school[mode][key][st.id] = { checked, tanggal: checked ? today : '' };
-      });
-      if (window.cloudBridge && !window.IS_PREVIEW) window.cloudBridge.saveSerahTerima(state.activeSchoolId, mode, key, school[mode][key]);
-      renderSerahTerima(document.getElementById('main'), mode);
-    }
-
-    function printSerahTerimaList(mode) {
+    function buildSerahTerimaSheetHTML(mode) {
       const school = getSchool();
       const students = getClassStudents();
       const key = `${state.activeKelas}__sem${state.activeSemester}`;
       const statusMap = school[mode][key] || {};
-      const judul = mode === 'penerimaan' ? 'DAFTAR PENERIMAAN RAPOR PESERTA DIDIK' : 'DAFTAR PENGEMBALIAN RAPOR PESERTA DIDIK';
+      const judul = mode === 'penerimaan'
+        ? 'DAFTAR PENYERAHAN / PENERIMAAN RAPOR PESERTA DIDIK'
+        : 'DAFTAR PENGEMBALIAN RAPOR PESERTA DIDIK';
 
-      const html = `
+      return `
         <div class="a4-page">
           <div>
-            <div style="text-align:center;font-weight:800;font-size:12pt;margin-bottom:4mm;">
-              ${judul}<br/>
-              <span style="font-size:9.5pt;">${school.info.namaSekolah} • KELAS ${state.activeKelas} • SEMESTER ${state.activeSemester} • TAHUN AJARAN ${school.info.tahunAjaran}</span>
+            <div style="text-align:center;border-bottom:1.5px solid #000000;padding-bottom:6px;margin-bottom:10px;">
+              <div style="font-size:12pt;font-weight:800;text-transform:uppercase;">${judul}</div>
+              <div style="font-size:9.5pt;font-weight:700;margin-top:2px;">${school.info.namaSekolah} • KELAS ${state.activeKelas} • SEMESTER ${state.activeSemester} • TA ${school.info.tahunAjaran}</div>
             </div>
+
             <table class="rapor-table">
               <thead>
                 <tr>
                   <th style="width:30px;">No</th>
-                  <th style="width:75px;">NIS / NISN</th>
+                  <th style="width:75px;">NIS</th>
                   <th>Nama Peserta Didik</th>
-                  <th style="width:120px;">Nama Orang Tua/Wali</th>
-                  <th style="width:85px;">Status</th>
-                  <th style="width:110px;">Tanda Tangan</th>
+                  <th style="width:145px;">Nama Orang Tua / Wali</th>
+                  <th style="width:110px;">Status</th>
+                  <th style="width:120px;">Tanda Tangan</th>
                 </tr>
               </thead>
               <tbody>
-                ${students.map((st, idx) => {
-                  const rec = statusMap[st.id] || {};
+                ${students.length === 0 ? `
+                  <tr><td colspan="6" style="text-align:center;padding:16px;">Belum ada data murid pada Kelas ${state.activeKelas}.</td></tr>
+                ` : students.map((st, idx) => {
+                  const done = !!statusMap[st.id];
                   return `
                     <tr>
-                      <td style="text-align:center;height:10mm;">${idx + 1}</td>
+                      <td style="text-align:center;height:11mm;">${idx + 1}</td>
                       <td style="text-align:center;">${st.nis}</td>
                       <td style="font-weight:700;">${st.nama}</td>
                       <td>${st.ayah || st.ibu || '-'}</td>
-                      <td style="text-align:center;">${rec.checked ? '✓ Sudah (' + rec.tanggal + ')' : 'Belum'}</td>
-                      <td>${idx + 1}. ....................</td>
+                      <td style="text-align:center;font-weight:700;">${done ? (mode === 'penerimaan' ? 'Sudah Diterima' : 'Sudah Kembali') : 'Belum'}</td>
+                      <td style="font-size:8pt;vertical-align:top;">${idx + 1}.</td>
                     </tr>
                   `;
                 }).join('')}
               </tbody>
             </table>
           </div>
-          <div style="display:flex;justify-content:space-between;margin-top:8mm;font-size:9pt;padding:0 10mm;">
-            <div>
-              Mengetahui,<br/>Kepala Sekolah<br/><br/><br/><br/>
-              <strong>${school.info.kepalaSekolah}</strong><br/>NIP. ${school.info.nipKepala}
-            </div>
-            <div>
-              ${school.info.tanggalRapor}<br/>Wali Kelas ${state.activeKelas}<br/><br/><br/><br/>
-              <strong>${school.info.waliKelas}</strong><br/>NIP. ${school.info.nipWali}
-            </div>
-          </div>
+
+          <table style="width:100%;font-size:9pt;margin-top:10mm;line-height:1.45;">
+            <tr>
+              <td style="width:55%;">Mengetahui,<br/>Kepala Sekolah</td>
+              <td style="width:45%;">${school.info.tanggalRapor}<br/>Wali Kelas ${state.activeKelas}</td>
+            </tr>
+            <tr><td style="height:17mm;"></td><td></td></tr>
+            <tr>
+              <td style="font-weight:700;text-decoration:underline;">${school.info.kepalaSekolah}</td>
+              <td style="font-weight:700;text-decoration:underline;">${school.info.waliKelas}</td>
+            </tr>
+            <tr>
+              <td>NIP. ${school.info.nipKepala}</td>
+              <td>NIP. ${school.info.nipWali}</td>
+            </tr>
+          </table>
         </div>
       `;
-      triggerCleanPrint(html, false);
     }
 
     function renderSerahTerima(container, mode) {
@@ -4200,117 +5302,92 @@
       const students = getClassStudents();
       const key = `${state.activeKelas}__sem${state.activeSemester}`;
       const statusMap = school[mode][key] || {};
-      const allChecked = students.length > 0 && students.every(st => statusMap[st.id]?.checked);
-      const labelTitle = mode === 'penerimaan' ? 'Daftar Penerimaan Rapor oleh Orang Tua / Wali' : 'Daftar Pengembalian Rapor ke Wali Kelas';
+      const title = mode === 'penerimaan' ? 'Berita Acara & Daftar Penerimaan Rapor' : 'Berita Acara & Daftar Pengembalian Rapor';
 
       container.innerHTML = `
-        <div class="space-y-4">
-          <div class="card p-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-5">
+          <div class="card p-4 flex flex-wrap items-center justify-between gap-3 no-print">
             <div>
-              <h3 class="font-extrabold text-base">${labelTitle} — Kelas ${state.activeKelas}</h3>
-              <p class="text-xs text-slate-500">Centang per murid atau gunakan ceklis keseluruhan otomatis, lalu cetak daftar serah terima.</p>
+              <h3 class="font-extrabold text-base">${title} — Kelas ${state.activeKelas}</h3>
+              <p class="text-xs text-slate-500">Klik tombol status untuk menandai bukti serah terima orang tua/wali murid sebelum dicetak.</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="toggleAllSerahTerima('${mode}', ${!allChecked})" class="btn btn-outline text-xs">
-                ${allChecked ? '☐ Batalkan Ceklis Semua' : '☑️ Ceklis Keseluruhan'}
-              </button>
-              <button type="button" onclick="printSerahTerimaList('${mode}')" class="btn btn-primary text-xs">
-                🖨️ Cetak Daftar ${mode === 'penerimaan' ? 'Penerimaan' : 'Pengembalian'}
-              </button>
+            <button type="button" onclick="triggerCleanPrint(buildSerahTerimaSheetHTML('${mode}'), false)" class="btn btn-primary text-xs">
+              🖨️ Cetak Daftar ${mode === 'penerimaan' ? 'Penerimaan' : 'Pengembalian'}
+            </button>
+          </div>
+
+          <div class="card p-4 no-print">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+              ${students.map(st => {
+                const done = !!statusMap[st.id];
+                return `
+                  <button type="button" onclick="toggleSerahTerimaStatus('${mode}', '${st.id}')"
+                    class="p-3 rounded-xl border text-left flex items-center justify-between transition ${done ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30' : 'border-slate-200 dark:border-slate-700'}">
+                    <div>
+                      <div class="font-extrabold">${st.nama}</div>
+                      <div class="text-[11px] text-slate-500">Ortu: ${st.ayah || st.ibu || '-'}</div>
+                    </div>
+                    <span class="px-2 py-1 rounded-lg font-bold text-[11px] ${done ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-700'}">
+                      ${done ? '✓ Selesai' : 'Tandai'}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
             </div>
           </div>
 
-          <div class="card overflow-hidden">
-            <table class="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 font-extrabold">
-                  <th class="p-3 text-center w-12">
-                    <input type="checkbox" ${allChecked ? 'checked' : ''} onchange="toggleAllSerahTerima('${mode}', this.checked)" class="w-4 h-4 accent-teal-600 cursor-pointer" />
-                  </th>
-                  <th class="p-3 text-center w-12">No</th>
-                  <th class="p-3">Nama Peserta Didik</th>
-                  <th class="p-3">NIS / NISN</th>
-                  <th class="p-3">Orang Tua / Wali</th>
-                  <th class="p-3 text-center">Status & Tanggal</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
-                ${students.length === 0 ? `
-                  <tr><td colspan="6" class="p-8 text-center text-slate-400">Belum ada data murid pada Kelas ${state.activeKelas}.</td></tr>
-                ` : students.map((st, idx) => {
-                  const rec = statusMap[st.id] || {};
-                  return `
-                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                      <td class="p-3 text-center">
-                        <input type="checkbox" ${rec.checked ? 'checked' : ''} onchange="toggleSerahTerimaStudent('${mode}', '${st.id}', this.checked)" class="w-4 h-4 accent-teal-600 cursor-pointer" />
-                      </td>
-                      <td class="p-3 text-center font-bold">${idx + 1}</td>
-                      <td class="p-3 font-extrabold">${st.nama}</td>
-                      <td class="p-3 font-mono">${st.nis} / ${st.nisn}</td>
-                      <td class="p-3">${st.ayah || st.ibu || '-'}</td>
-                      <td class="p-3 text-center">
-                        ${rec.checked
-                          ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold">✓ Selesai (${rec.tanggal})</span>`
-                          : `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 font-semibold">Menunggu</span>`}
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
+          <div class="rapor-sheet-wrapper">
+            ${buildSerahTerimaSheetHTML(mode)}
           </div>
         </div>
       `;
     }
 
     // =========================================================================
-    // 17. HALAMAN BUKU INDUK SISWA
+    // 17. HALAMAN BUKU INDUK PESERTA DIDIK
     // =========================================================================
-    function buildBukuIndukHTML(student) {
+    function buildBukuIndukPageHTML(student) {
       const school = getSchool();
       const sc = getStudentScoreObj(student.id);
-      const fase = getPhaseFromRomanClass(student.kelas);
-
       return `
         <div class="a4-page">
           <div>
-            <div style="text-align:center;border-bottom:2px solid #000000;padding-bottom:5px;margin-bottom:6px;">
-              <div style="font-size:12pt;font-weight:800;letter-spacing:0.5px;">BUKU INDUK PESERTA DIDIK</div>
-              <div style="font-size:10.5pt;font-weight:800;text-transform:uppercase;margin-top:2px;">${school.info.namaSekolah}</div>
-              <div style="font-size:8pt;">NPSN: ${school.info.npsn} • ${school.info.alamat}</div>
+            <div style="text-align:center;border-bottom:2px solid #000000;padding-bottom:6px;margin-bottom:8px;">
+              <div style="font-size:12pt;font-weight:800;text-transform:uppercase;">LEMBAR BUKU INDUK PESERTA DIDIK</div>
+              <div style="font-size:9.5pt;font-weight:700;">${school.info.namaSekolah} (NPSN: ${school.info.npsn})</div>
             </div>
 
-            <table style="width:100%;font-size:8.6pt;margin-bottom:6px;line-height:1.45;">
-              <tr>
-                <td style="width:110px;">Nama Siswa</td><td style="width:10px;">:</td><td style="font-weight:700;width:240px;">${student.nama}</td>
-                <td style="width:115px;">Kelas / Fase</td><td style="width:10px;">:</td><td style="font-weight:700;">${student.kelas} / Fase ${fase}</td>
-              </tr>
-              <tr>
-                <td>NIS / NISN</td><td>:</td><td style="font-weight:700;">${student.nis} / ${student.nisn}</td>
-                <td>Semester / Thn Ajaran</td><td>:</td><td style="font-weight:700;">${state.activeSemester} / ${school.info.tahunAjaran}</td>
-              </tr>
+            <table style="width:100%;font-size:8.8pt;line-height:1.45;margin-bottom:8px;">
+              <tr><td style="width:165px;">Nama Lengkap</td><td style="width:10px;">:</td><td style="font-weight:700;">${student.nama}</td></tr>
+              <tr><td>NIS / NISN</td><td>:</td><td>${student.nis} / ${student.nisn}</td></tr>
+              <tr><td>Tempat, Tanggal Lahir</td><td>:</td><td>${student.tmpLahir || '-'}, ${student.tglLahir || '-'}</td></tr>
+              <tr><td>Jenis Kelamin / Agama</td><td>:</td><td>${student.jk} / ${student.agama}</td></tr>
+              <tr><td>Pendidikan Sebelumnya</td><td>:</td><td>${student.pendSebelumnya || '-'}</td></tr>
+              <tr><td>Alamat Tempat Tinggal</td><td>:</td><td>${student.alamat || '-'}</td></tr>
+              <tr><td>Nama Ayah / Ibu</td><td>:</td><td>${student.ayah || '-'} / ${student.ibu || '-'}</td></tr>
+              <tr><td>Pekerjaan Ayah / Ibu</td><td>:</td><td>${student.pekerjaanAyah || '-'} / ${student.pekerjaanIbu || '-'}</td></tr>
             </table>
 
-            <table class="rapor-table" style="font-size:8.1pt;">
+            <div style="font-weight:700;font-size:9pt;margin-bottom:4px;">REKAM CAPAIAN HASIL BELAJAR — KELAS ${student.kelas} (SEMESTER ${state.activeSemester} • TA ${school.info.tahunAjaran})</div>
+            <table class="rapor-table">
               <thead>
                 <tr>
-                  <th style="width:26px;">No</th>
-                  <th style="width:165px;">Mata Pelajaran</th>
-                  <th style="width:48px;">Nilai</th>
-                  <th>Deskripsi Capaian Kompetensi</th>
+                  <th style="width:30px;">No</th>
+                  <th>Mata Pelajaran</th>
+                  <th style="width:75px;">Nilai Akhir</th>
+                  <th style="width:110px;">Predikat</th>
                 </tr>
               </thead>
               <tbody>
-                ${ALL_SUBJECTS.map((sub, idx) => {
+                ${ALL_SUBJECTS.map((sub, i) => {
                   const val = sc[sub.key];
-                  const desc = buildAutoDescription(student, sub.key, val);
-                  const combinedDesc = [desc.top, desc.bottom].filter(Boolean).join(' ');
+                  const pred = val >= 90 ? 'Sangat Baik' : (val >= 80 ? 'Baik' : (val >= 70 ? 'Cukup' : '-'));
                   return `
                     <tr>
-                      <td style="text-align:center;">${idx + 1}</td>
-                      <td style="font-weight:600;">${sub.name}</td>
-                      <td style="text-align:center;font-weight:700;">${val !== '' && val !== undefined ? val : '-'}</td>
-                      <td style="font-size:7.6pt;line-height:1.25;">${combinedDesc || '-'}</td>
+                      <td style="text-align:center;">${i + 1}</td>
+                      <td>${sub.name}</td>
+                      <td style="text-align:center;font-weight:700;">${val ?? '-'}</td>
+                      <td style="text-align:center;">${val !== '' && val !== undefined ? pred : '-'}</td>
                     </tr>
                   `;
                 }).join('')}
@@ -4318,23 +5395,23 @@
             </table>
           </div>
 
-          <div style="display:flex;justify-content:flex-end;margin-top:6mm;padding-right:8mm;font-size:8.8pt;line-height:1.38;">
-            <div style="width:74mm;">
-              <div>${school.info.tanggalRapor}</div>
-              <div>Kepala Sekolah,</div>
-              <div style="height:15mm;"></div>
-              <div style="font-weight:700;text-decoration:underline;">${school.info.kepalaSekolah}</div>
-              <div>NIP. ${school.info.nipKepala}</div>
-            </div>
-          </div>
+          <table style="width:100%;font-size:8.8pt;margin-top:8mm;line-height:1.4;">
+            <tr>
+              <td style="width:55%;">Mengetahui,<br/>Kepala Sekolah</td>
+              <td style="width:45%;">${school.info.tanggalRapor}<br/>Wali Kelas ${student.kelas}</td>
+            </tr>
+            <tr><td style="height:16mm;"></td><td></td></tr>
+            <tr>
+              <td style="font-weight:700;text-decoration:underline;">${school.info.kepalaSekolah}</td>
+              <td style="font-weight:700;text-decoration:underline;">${school.info.waliKelas}</td>
+            </tr>
+            <tr>
+              <td>NIP. ${school.info.nipKepala}</td>
+              <td>NIP. ${school.info.nipWali}</td>
+            </tr>
+          </table>
         </div>
       `;
-    }
-
-    function printBukuIndukStudent(studentId) {
-      const student = getSchool().students.find(s => s.id === studentId);
-      if (!student) return;
-      triggerCleanPrint(buildBukuIndukHTML(student), false);
     }
 
     function renderBukuInduk(container) {
@@ -4348,25 +5425,25 @@
         <div class="space-y-4">
           <div class="card p-4 flex flex-wrap items-center justify-between gap-3 no-print">
             <div class="flex items-center gap-2.5 flex-wrap">
-              <label class="text-xs font-extrabold">Pilih Siswa Buku Induk:</label>
-              <select id="bukuIndukStudentSelect" class="input-field w-auto font-bold text-xs">
-                ${students.length === 0 ? `<option value="">-- Tidak ada murid di Kelas ${state.activeKelas} --</option>` :
-                  students.map(s => `<option value="${s.id}" ${s.id === state.selectedStudentId ? 'selected' : ''}>${s.nama} (${s.nis})</option>`).join('')}
+              <label class="text-xs font-extrabold">Murid Buku Induk:</label>
+              <select id="bukuIndukSelect" class="input-field w-auto font-bold text-xs">
+                ${students.length === 0 ? `<option value="">-- Kelas Kosong --</option>` :
+                  students.map(s => `<option value="${s.id}" ${s.id === state.selectedStudentId ? 'selected' : ''}>${s.nama} (${s.nisn})</option>`).join('')}
               </select>
             </div>
             ${student ? `
-              <button type="button" onclick="printBukuIndukStudent('${student.id}')" class="btn btn-primary text-xs">
-                🖨️ Cetak Buku Induk Siswa
+              <button type="button" onclick="triggerCleanPrint(buildBukuIndukPageHTML(getClassStudents().find(x => x.id === '${student.id}')), false)" class="btn btn-primary text-xs">
+                🖨️ Cetak Lembar Buku Induk
               </button>
             ` : ''}
           </div>
           <div class="rapor-sheet-wrapper">
-            ${student ? buildBukuIndukHTML(student) : `<div class="card p-8 text-center text-slate-400">Belum ada murid pada Kelas ${state.activeKelas}.</div>`}
+            ${student ? buildBukuIndukPageHTML(student) : `<div class="card p-8 text-center text-slate-400">Belum ada murid pada kelas aktif.</div>`}
           </div>
         </div>
       `;
 
-      document.getElementById('bukuIndukStudentSelect')?.addEventListener('change', (e) => {
+      document.getElementById('bukuIndukSelect')?.addEventListener('change', (e) => {
         state.selectedStudentId = e.target.value;
         renderBukuInduk(container);
       });
@@ -4849,10 +5926,12 @@
         e.preventDefault();
         const school = getSchool();
         const existingId = document.getElementById('stId').value;
+        const targetKelas = document.getElementById('stKelas').value;
         const payload = {
           id: existingId || ('st-' + Date.now()),
+          schoolId: state.activeSchoolId,
           nama: document.getElementById('stNama').value.trim().toUpperCase(),
-          kelas: document.getElementById('stKelas').value,
+          kelas: targetKelas,
           nis: document.getElementById('stNis').value.trim(),
           nisn: document.getElementById('stNisn').value.trim(),
           jk: document.getElementById('stJk').value,
@@ -4882,14 +5961,18 @@
           school.students.push(payload);
           school.rapor[payload.id] = createDefaultScoreTemplate(school.students.length);
         }
+        if (targetKelas && ROMAN_CLASSES.includes(targetKelas) && state.activeKelas !== targetKelas) {
+          state.activeKelas = targetKelas;
+          syncHeaderAndSidebar();
+        }
         if (window.cloudBridge && !window.IS_PREVIEW) {
           window.cloudBridge.saveStudent(state.activeSchoolId, payload);
-          if (!existingId) window.cloudBridge.saveRaporScore(state.activeSchoolId, payload.id, school.rapor[payload.id]);
+          window.cloudBridge.saveRaporScore(state.activeSchoolId, payload.id, school.rapor[payload.id]);
         }
 
         document.getElementById('studentModal')?.classList.add('hidden');
         navigateTo('siswa');
-        showToastPopup({ title: 'Data Murid Disimpan', message: `${payload.nama} berhasil disimpan.`, time: 'Baru saja' });
+        showToastPopup({ title: 'Data Murid Disimpan', message: `${payload.nama} (Kelas ${payload.kelas}) berhasil disimpan.`, time: 'Baru saja' });
       });
 
       const handleLogout = async () => {

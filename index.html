@@ -1149,9 +1149,36 @@
         if (this.isPreview || !this.enabled || !this.db || !studentObj?.id) return;
         try {
           this.setBadge('⏳ Menyimpan...', true);
-          await setDoc(this.docRef('rapor_siswa', `${schoolId}__${studentObj.id}`), { schoolId, ...studentObj, updatedAt: Date.now() }, { merge: true });
+          const cleanPayload = { ...studentObj, schoolId: studentObj.schoolId || schoolId, updatedAt: Date.now() };
+          await setDoc(this.docRef('rapor_siswa', `${cleanPayload.schoolId}__${studentObj.id}`), cleanPayload, { merge: true });
           this.setBadge('✓ Tersimpan', true);
+        } catch (err) {
+          this.setBadge('⚠️ Gagal Simpan Siswa', false);
+          if (typeof showToastPopup === 'function') {
+            showToastPopup({
+              title: 'Gagal Menyimpan Siswa ke Server',
+              message: 'Periksa Rules Firestore Anda agar data siswa terbaca di akun Admin.',
+              time: 'Baru saja'
+            });
+          }
+        }
+      },
+      async removeStudent(schoolId, studentId) {
+        if (this.isPreview || !this.enabled || !this.db || !studentId) return;
+        try {
+          await deleteDoc(this.docRef('rapor_siswa', `${schoolId}__${studentId}`));
+          await deleteDoc(this.docRef('rapor_nilai', `${schoolId}__${studentId}`));
         } catch (err) {}
+      },
+      async saveRaporScore(schoolId, studentId, scoreObj) {
+        if (this.isPreview || !this.enabled || !this.db || !studentId) return;
+        try {
+          this.setBadge('⏳ Menyimpan...', true);
+          await setDoc(this.docRef('rapor_nilai', `${schoolId}__${studentId}`), { schoolId, studentId, scores: { ...scoreObj }, updatedAt: Date.now() }, { merge: true });
+          this.setBadge('✓ Tersimpan', true);
+        } catch (err) {
+          this.setBadge('⚠️ Gagal Simpan Nilai', false);
+        }
       },
       async removeStudent(schoolId, studentId) {
         if (this.isPreview || !this.enabled || !this.db || !studentId) return;
@@ -1248,11 +1275,16 @@
           Object.keys(window.state.schools).forEach(k => { bySchool[k] = []; });
           snap.forEach(d => {
             const st = d.data();
-            if (!st?.schoolId || !st?.id) return;
-            if (!window.state.schools[st.schoolId]) {
-              window.state.schools[st.schoolId] = {
+            if (!st) return;
+            const docIdParts = String(d.id || '').split('__');
+            const resolvedSchoolId = st.schoolId || (docIdParts.length > 1 ? docIdParts[0] : '');
+            const resolvedStudentId = st.id || (docIdParts.length > 1 ? docIdParts.slice(1).join('__') : d.id);
+            if (!resolvedSchoolId || !resolvedStudentId) return;
+            const cleanStudent = { ...st, id: resolvedStudentId, schoolId: resolvedSchoolId };
+            if (!window.state.schools[resolvedSchoolId]) {
+              window.state.schools[resolvedSchoolId] = {
                 info: {
-                  namaSekolah: st.schoolId.toUpperCase().replace(/-/g, ' '),
+                  namaSekolah: resolvedSchoolId.toUpperCase().replace(/-/g, ' '),
                   npsn: '-',
                   alamat: '-',
                   desa: '',
@@ -1274,8 +1306,8 @@
                 pengembalian: {}
               };
             }
-            if (!bySchool[st.schoolId]) bySchool[st.schoolId] = [];
-            bySchool[st.schoolId].push(st);
+            if (!bySchool[resolvedSchoolId]) bySchool[resolvedSchoolId] = [];
+            bySchool[resolvedSchoolId].push(cleanStudent);
           });
           Object.entries(bySchool).forEach(([sId, list]) => {
             if (window.state.schools[sId]) {

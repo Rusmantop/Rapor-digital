@@ -1319,6 +1319,7 @@
               };
             }
             window.state.schools[item.schoolId].rapor[item.studentId] = {
+              ...createEmptyScoreTemplate(),
               ...(window.state.schools[item.schoolId].rapor[item.studentId] || {}),
               ...item.scores
             };
@@ -2166,29 +2167,28 @@
       ];
     }
 
-    function createDefaultScoreTemplate(idx = 0) {
-      const base = 84 + (idx % 4);
+    function createEmptyScoreTemplate() {
       const allKebIds = TUJUH_KEBIASAAN_OPTIONS.map(o => o.id);
       return {
-        pai: base,
-        ppkn: base + 1,
-        bind: base + 3,
-        mtk: base + 2,
-        ipas: base + 1,
-        pjok: Math.min(95, base + 6),
-        seni_musik: base + 1,
-        seni_rupa: base + 2,
+        pai: '',
+        ppkn: '',
+        bind: '',
+        mtk: '',
+        ipas: '',
+        pjok: '',
+        seni_musik: '',
+        seni_rupa: '',
         seni_teater: '',
         seni_tari: '',
-        bing: base,
-        kka: base + 1,
-        bjawa: base + 1,
+        bing: '',
+        kka: '',
+        bjawa: '',
         mulok2: '',
         kebiasaan_ids: allKebIds,
         kokurikuler: buildKokurikulerFromSelectedIds(allKebIds),
         ekskul1_nama: 'Kepramukaan',
-        ekskul1_predikat: 'Baik',
-        ekskul1_ket: 'Baik, sikap dan jiwa Kepramukaan berkembang sesuai harapan, mahir membaca sandi morse',
+        ekskul1_predikat: '-',
+        ekskul1_ket: '',
         ekskul2_nama: 'Drumband',
         ekskul2_predikat: '-',
         ekskul2_ket: '',
@@ -2198,15 +2198,19 @@
         sakit: 0,
         ijin: 0,
         alpha: 0,
-        catatan: 'Jangan putus asa, tetap semangat untuk belajar dan tingkatkan prestasimu.',
+        catatan: '',
         keputusan: 'naik'
       };
     }
 
+    function createDefaultScoreTemplate(idx = 0) {
+      return createEmptyScoreTemplate();
+    }
+
     function createPreviewDummyScores(students) {
       const map = {};
-      students.forEach((st, idx) => {
-        map[st.id] = createDefaultScoreTemplate(idx);
+      students.forEach((st) => {
+        map[st.id] = createEmptyScoreTemplate();
       });
       return map;
     }
@@ -2505,7 +2509,7 @@
     function getStudentScoreObj(studentId) {
       const school = getSchool();
       if (!school.rapor[studentId]) {
-        school.rapor[studentId] = createDefaultScoreTemplate(0);
+        school.rapor[studentId] = createEmptyScoreTemplate();
       }
       return school.rapor[studentId];
     }
@@ -2804,8 +2808,16 @@
           if (sObj && (!sObj.students || sObj.students.length === 0)) {
             sObj.students = createPreviewDummyStudents(sId);
             sObj.rapor = createPreviewDummyScores(sObj.students);
+          } else if (sObj && Array.isArray(sObj.students)) {
+            sObj.students.forEach(st => {
+              if (!sObj.rapor[st.id]) {
+                sObj.rapor[st.id] = createEmptyScoreTemplate();
+              }
+            });
           }
         });
+      } else if (window.cloudBridge && window.cloudBridge.enabled) {
+        window.cloudBridge.startRealtimeSync();
       }
 
       populateAllRomanClassSelects();
@@ -3691,7 +3703,9 @@
               Object.assign(existing, payload);
             } else {
               school.students.push(payload);
-              school.rapor[payload.id] = createDefaultScoreTemplate(idx);
+              if (!school.rapor[payload.id]) {
+                school.rapor[payload.id] = createEmptyScoreTemplate();
+              }
             }
             if (window.cloudBridge && !window.IS_PREVIEW) {
               window.cloudBridge.saveStudent(state.activeSchoolId, payload);
@@ -5957,9 +5971,12 @@
         if (existingId) {
           const idx = school.students.findIndex(s => s.id === existingId);
           if (idx !== -1) school.students[idx] = payload;
+          if (!school.rapor[payload.id]) {
+            school.rapor[payload.id] = createEmptyScoreTemplate();
+          }
         } else {
           school.students.push(payload);
-          school.rapor[payload.id] = createDefaultScoreTemplate(school.students.length);
+          school.rapor[payload.id] = createEmptyScoreTemplate();
         }
         if (targetKelas && ROMAN_CLASSES.includes(targetKelas) && state.activeKelas !== targetKelas) {
           state.activeKelas = targetKelas;

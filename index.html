@@ -953,6 +953,7 @@
   messagingSenderId: "690372048248",
   appId: "1:690372048248:web:7cc710dd14738218ac048d"
 };
+
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
       getAuth,
@@ -1429,7 +1430,7 @@
           }
           if (typeof window.syncAllSchoolSelectors === 'function') window.syncAllSchoolSelectors();
           if (typeof window.syncHeaderAndSidebar === 'function') window.syncHeaderAndSidebar();
-          if (['beranda', 'satpendik', 'piagam', 'sekolah'].includes(window.state.currentPage) && typeof window.navigateTo === 'function') {
+          if (['beranda', 'satpendik', 'piagam', 'sekolah', 'verifikasi'].includes(window.state.currentPage) && typeof window.navigateTo === 'function') {
             window.navigateTo(window.state.currentPage);
           }
         }, () => {}));
@@ -2441,6 +2442,7 @@
       piagamDesign: 'desain1',
       piagamRank: 1,
       tutorialActiveStep: 0,
+      verifikasiExpandedSchoolId: null,
       notifications: [],
       staffAccounts: [],
       schools: {
@@ -5512,12 +5514,57 @@
     }
 
     // =========================================================================
-    // 17. VERIFIKASI AKUN GURU (KHUSUS ADMIN) — PEMISAHAN JELAS BELUM & SUDAH VERIFIKASI
+    // 17. VERIFIKASI AKUN GURU (KHUSUS ADMIN) — KELOMPOK PER SATPENDIK BERWARNA
     // =========================================================================
+    const SATPENDIK_CARD_THEMES = [
+      {
+        border: 'border-teal-400 dark:border-teal-700',
+        headerBg: 'bg-gradient-to-r from-teal-700 via-teal-600 to-emerald-600 text-white',
+        iconBg: 'bg-white/20 text-white',
+        subtleBg: 'bg-teal-50/40 dark:bg-teal-950/20'
+      },
+      {
+        border: 'border-sky-400 dark:border-sky-700',
+        headerBg: 'bg-gradient-to-r from-sky-700 via-blue-600 to-indigo-600 text-white',
+        iconBg: 'bg-white/20 text-white',
+        subtleBg: 'bg-sky-50/40 dark:bg-sky-950/20'
+      },
+      {
+        border: 'border-violet-400 dark:border-violet-700',
+        headerBg: 'bg-gradient-to-r from-violet-700 via-purple-600 to-fuchsia-600 text-white',
+        iconBg: 'bg-white/20 text-white',
+        subtleBg: 'bg-violet-50/40 dark:bg-violet-950/20'
+      },
+      {
+        border: 'border-amber-400 dark:border-amber-700',
+        headerBg: 'bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600 text-white',
+        iconBg: 'bg-white/20 text-white',
+        subtleBg: 'bg-amber-50/40 dark:bg-amber-950/20'
+      },
+      {
+        border: 'border-rose-400 dark:border-rose-700',
+        headerBg: 'bg-gradient-to-r from-rose-700 via-pink-600 to-purple-600 text-white',
+        iconBg: 'bg-white/20 text-white',
+        subtleBg: 'bg-rose-50/40 dark:bg-rose-950/20'
+      },
+      {
+        border: 'border-cyan-400 dark:border-cyan-700',
+        headerBg: 'bg-gradient-to-r from-cyan-700 via-teal-600 to-blue-600 text-white',
+        iconBg: 'bg-white/20 text-white',
+        subtleBg: 'bg-cyan-50/40 dark:bg-cyan-950/20'
+      }
+    ];
+
+    function toggleVerifikasiSatpendik(schoolId) {
+      state.verifikasiExpandedSchoolId = state.verifikasiExpandedSchoolId === schoolId ? null : schoolId;
+      navigateTo('verifikasi');
+    }
+
     function approveGuruAccount(guruId) {
       const g = state.staffAccounts.find(x => x.id === guruId);
       if (!g) return;
       g.approved = true;
+      state.verifikasiExpandedSchoolId = g.schoolId;
       if (window.cloudBridge && !window.IS_PREVIEW) window.cloudBridge.saveStaff(g);
       syncHeaderAndSidebar();
       navigateTo('verifikasi');
@@ -5528,12 +5575,15 @@
       const g = state.staffAccounts.find(x => x.id === guruId);
       if (!g) return;
       g.approved = false;
+      state.verifikasiExpandedSchoolId = g.schoolId;
       if (window.cloudBridge && !window.IS_PREVIEW) window.cloudBridge.saveStaff(g);
       syncHeaderAndSidebar();
       navigateTo('verifikasi');
     }
 
     function deleteGuruAccount(guruId) {
+      const g = state.staffAccounts.find(x => x.id === guruId);
+      if (g) state.verifikasiExpandedSchoolId = g.schoolId;
       state.staffAccounts = state.staffAccounts.filter(x => x.id !== guruId);
       if (window.cloudBridge && !window.IS_PREVIEW) window.cloudBridge.removeStaff(guruId);
       syncHeaderAndSidebar();
@@ -5541,90 +5591,175 @@
     }
 
     function renderVerifikasi(container) {
-      const pendingList = state.staffAccounts.filter(g => !g.approved);
-      const approvedList = state.staffAccounts.filter(g => g.approved);
+      const totalPending = state.staffAccounts.filter(g => !g.approved).length;
+      const totalApproved = state.staffAccounts.filter(g => g.approved).length;
+
+      const schoolMap = {};
+      Object.entries(state.schools).forEach(([sId, sObj]) => {
+        schoolMap[sId] = {
+          id: sId,
+          nama: (sObj.info?.namaSekolah || sId).toUpperCase(),
+          npsn: sObj.info?.npsn || '-',
+          alamat: sObj.info?.alamat || '-'
+        };
+      });
+      state.staffAccounts.forEach(g => {
+        if (g.schoolId && !schoolMap[g.schoolId]) {
+          schoolMap[g.schoolId] = {
+            id: g.schoolId,
+            nama: g.schoolId.toUpperCase().replace(/-/g, ' '),
+            npsn: '-',
+            alamat: '-'
+          };
+        }
+      });
+
+      const schoolList = Object.values(schoolMap).sort((a, b) => a.nama.localeCompare(b.nama));
+      if (!state.verifikasiExpandedSchoolId || !schoolMap[state.verifikasiExpandedSchoolId]) {
+        const schoolWithPending = schoolList.find(s => state.staffAccounts.some(g => g.schoolId === s.id && !g.approved));
+        state.verifikasiExpandedSchoolId = schoolWithPending ? schoolWithPending.id : (schoolList[0]?.id || null);
+      }
 
       container.innerHTML = `
         <div class="space-y-5">
-          <div class="card p-5 bg-gradient-to-r from-indigo-700 to-purple-700 text-white border-none">
-            <h3 class="font-extrabold text-base">🛡️ Panel Verifikasi Akun Guru (Administrator Sekolah)</h3>
-            <p class="text-xs text-white/90 mt-1">Kelola persetujuan pendaftaran guru baru. Akun guru berstatus "Menunggu Verifikasi" tidak dapat masuk sebelum Anda menyetujuinya.</p>
-          </div>
-
-          <div class="card overflow-hidden border-amber-300 dark:border-amber-800">
-            <div class="p-4 bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-800 flex items-center justify-between">
-              <h4 class="font-extrabold text-sm text-amber-900 dark:text-amber-300">⏳ Akun Guru Belum Diverifikasi (${pendingList.length})</h4>
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-bold">Butuh Persetujuan Admin</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 font-extrabold">
-                    <th class="p-3">Nama Guru</th>
-                    <th class="p-3">Sekolah</th>
-                    <th class="p-3">Kelas</th>
-                    <th class="p-3">Email</th>
-                    <th class="p-3 text-center">Aksi Verifikasi</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
-                  ${pendingList.length === 0 ? `
-                    <tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada akun guru yang menunggu verifikasi saat ini.</td></tr>
-                  ` : pendingList.map(g => `
-                    <tr class="bg-amber-50/30 dark:bg-amber-950/10">
-                      <td class="p-3 font-bold">${g.name}<div class="text-[11px] text-slate-400">NIP. ${g.nip || '-'}</div></td>
-                      <td class="p-3 font-semibold">${state.schools[g.schoolId]?.info?.namaSekolah || g.schoolId}</td>
-                      <td class="p-3 font-bold">Kelas ${g.kelas}</td>
-                      <td class="p-3 font-mono">${g.email}</td>
-                      <td class="p-3 text-center">
-                        <div class="inline-flex gap-1.5">
-                          <button type="button" onclick="approveGuruAccount('${g.id}')" class="btn btn-primary py-1 px-2.5 text-[11px]">✓ Setujui Akun</button>
-                          <button type="button" onclick="deleteGuruAccount('${g.id}')" class="btn btn-danger py-1 px-2 text-[11px]">🗑️</button>
-                        </div>
-                      </td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
+          <div class="card p-5 bg-gradient-to-r from-indigo-700 via-violet-700 to-purple-700 text-white border-none">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="font-extrabold text-base">🛡️ Panel Verifikasi Akun Guru per Satpendik (Administrator Sekolah)</h3>
+                <p class="text-xs text-white/90 mt-1">Klik salah satu nama <strong>Satpendik (Sekolah)</strong> di bawah ini untuk membuka daftar guru yang menunggu verifikasi maupun yang sudah disetujui.</p>
+              </div>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <span class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold shadow-sm">
+                  ⏳ Menunggu: ${totalPending} Guru
+                </span>
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold shadow-sm">
+                  ✅ Terverifikasi: ${totalApproved} Guru
+                </span>
+              </div>
             </div>
           </div>
 
-          <div class="card overflow-hidden border-emerald-300 dark:border-emerald-800">
-            <div class="p-4 bg-emerald-50 dark:bg-emerald-950/30 border-b border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
-              <h4 class="font-extrabold text-sm text-emerald-900 dark:text-emerald-300">✅ Akun Guru Sudah Terverifikasi (${approvedList.length})</h4>
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-[11px] font-bold">Aktif Mengajar</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 font-extrabold">
-                    <th class="p-3">Nama Guru</th>
-                    <th class="p-3">Sekolah</th>
-                    <th class="p-3">Kelas</th>
-                    <th class="p-3">Email</th>
-                    <th class="p-3 text-center">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
-                  ${approvedList.length === 0 ? `
-                    <tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada akun guru terverifikasi.</td></tr>
-                  ` : approvedList.map(g => `
-                    <tr>
-                      <td class="p-3 font-bold">${g.name}<div class="text-[11px] text-slate-400">NIP. ${g.nip || '-'}</div></td>
-                      <td class="p-3 font-semibold">${state.schools[g.schoolId]?.info?.namaSekolah || g.schoolId}</td>
-                      <td class="p-3 font-bold">Kelas ${g.kelas}</td>
-                      <td class="p-3 font-mono">${g.email}</td>
-                      <td class="p-3 text-center">
-                        <div class="inline-flex gap-1.5">
-                          <button type="button" onclick="revokeGuruAccount('${g.id}')" class="btn btn-outline py-1 px-2.5 text-[11px]">Nonaktifkan</button>
-                          <button type="button" onclick="deleteGuruAccount('${g.id}')" class="btn btn-danger py-1 px-2 text-[11px]">🗑️</button>
+          <div class="space-y-4">
+            ${schoolList.map((sch, idx) => {
+              const theme = SATPENDIK_CARD_THEMES[idx % SATPENDIK_CARD_THEMES.length];
+              const gurus = state.staffAccounts.filter(g => g.schoolId === sch.id);
+              const pendingList = gurus.filter(g => !g.approved);
+              const approvedList = gurus.filter(g => g.approved);
+              const isExpanded = state.verifikasiExpandedSchoolId === sch.id;
+
+              return `
+                <div class="card overflow-hidden border-2 ${theme.border} transition-all duration-200">
+                  <button type="button" onclick="toggleVerifikasiSatpendik('${sch.id}')"
+                    class="w-full p-4 sm:p-5 ${theme.headerBg} flex flex-wrap items-center justify-between gap-3 text-left transition hover:opacity-95">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                      <div class="w-11 h-11 rounded-2xl ${theme.iconBg} backdrop-blur flex items-center justify-center text-xl font-extrabold shrink-0">
+                        🏫
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-[10px] font-mono uppercase tracking-wider bg-black/25 px-2 py-0.5 rounded-full">NPSN: ${sch.npsn}</span>
+                          <span class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full">Total: ${gurus.length} Guru</span>
                         </div>
-                      </td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
+                        <h4 class="font-extrabold text-base sm:text-lg truncate mt-1">${sch.nama}</h4>
+                        <p class="text-[11px] text-white/85 truncate">${sch.alamat}</p>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                      ${pendingList.length > 0 ? `
+                        <span class="px-2.5 py-1 rounded-full bg-amber-300 text-slate-950 text-[11px] font-extrabold shadow">
+                          ⏳ ${pendingList.length} Menunggu
+                        </span>
+                      ` : ''}
+                      <span class="px-2.5 py-1 rounded-full bg-white/20 text-white text-[11px] font-extrabold">
+                        ✅ ${approvedList.length} Aktif
+                      </span>
+                      <span class="w-8 h-8 rounded-xl bg-black/20 flex items-center justify-center text-sm font-extrabold">
+                        ${isExpanded ? '▲' : '▼'}
+                      </span>
+                    </div>
+                  </button>
+
+                  ${isExpanded ? `
+                    <div class="p-4 sm:p-5 ${theme.subtleBg} space-y-5">
+                      <!-- Daftar Belum Diverifikasi pada Satpendik Ini -->
+                      <div class="rounded-xl overflow-hidden border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900">
+                        <div class="px-4 py-2.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800 flex items-center justify-between">
+                          <span class="font-extrabold text-xs text-amber-900 dark:text-amber-300">⏳ Guru Menunggu Persetujuan di ${sch.nama} (${pendingList.length})</span>
+                          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">Belum Aktif</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                          <table class="w-full text-xs text-left border-collapse">
+                            <thead>
+                              <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 font-extrabold">
+                                <th class="p-3">Nama Guru & NIP</th>
+                                <th class="p-3">Wali Kelas</th>
+                                <th class="p-3">Email Login</th>
+                                <th class="p-3 text-center">Aksi Verifikasi</th>
+                              </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                              ${pendingList.length === 0 ? `
+                                <tr><td colspan="4" class="p-4 text-center text-slate-400">Tidak ada guru yang menunggu verifikasi di sekolah ini.</td></tr>
+                              ` : pendingList.map(g => `
+                                <tr class="bg-amber-50/30 dark:bg-amber-950/10">
+                                  <td class="p-3 font-bold">${g.name}<div class="text-[11px] text-slate-400">NIP. ${g.nip || '-'}</div></td>
+                                  <td class="p-3 font-bold">Kelas ${g.kelas}</td>
+                                  <td class="p-3 font-mono">${g.email}</td>
+                                  <td class="p-3 text-center">
+                                    <div class="inline-flex gap-1.5">
+                                      <button type="button" onclick="approveGuruAccount('${g.id}')" class="btn btn-primary py-1 px-2.5 text-[11px]">✓ Setujui Akun</button>
+                                      <button type="button" onclick="deleteGuruAccount('${g.id}')" class="btn btn-danger py-1 px-2 text-[11px]">🗑️</button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              `).join('')}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+
+                      <!-- Daftar Sudah Diverifikasi pada Satpendik Ini -->
+                      <div class="rounded-xl overflow-hidden border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900">
+                        <div class="px-4 py-2.5 bg-emerald-50 dark:bg-emerald-950/40 border-b border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+                          <span class="font-extrabold text-xs text-emerald-900 dark:text-emerald-300">✅ Guru Sudah Disetujui / Aktif di ${sch.nama} (${approvedList.length})</span>
+                          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900">Terverifikasi</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                          <table class="w-full text-xs text-left border-collapse">
+                            <thead>
+                              <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 font-extrabold">
+                                <th class="p-3">Nama Guru & NIP</th>
+                                <th class="p-3">Wali Kelas</th>
+                                <th class="p-3">Email Login</th>
+                                <th class="p-3 text-center">Aksi</th>
+                              </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                              ${approvedList.length === 0 ? `
+                                <tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada guru terverifikasi di sekolah ini.</td></tr>
+                              ` : approvedList.map(g => `
+                                <tr>
+                                  <td class="p-3 font-bold">${g.name}<div class="text-[11px] text-slate-400">NIP. ${g.nip || '-'}</div></td>
+                                  <td class="p-3 font-bold">Kelas ${g.kelas}</td>
+                                  <td class="p-3 font-mono">${g.email}</td>
+                                  <td class="p-3 text-center">
+                                    <div class="inline-flex gap-1.5">
+                                      <button type="button" onclick="revokeGuruAccount('${g.id}')" class="btn btn-outline py-1 px-2.5 text-[11px]">Nonaktifkan</button>
+                                      <button type="button" onclick="deleteGuruAccount('${g.id}')" class="btn btn-danger py-1 px-2 text-[11px]">🗑️</button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              `).join('')}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
           </div>
         </div>
       `;
@@ -6002,6 +6137,7 @@
     window.toggleSerahTerima = toggleSerahTerima;
     window.markAllSerahTerima = markAllSerahTerima;
     window.buildBukuIndukHtml = buildBukuIndukHtml;
+    window.toggleVerifikasiSatpendik = toggleVerifikasiSatpendik;
     window.approveGuruAccount = approveGuruAccount;
     window.revokeGuruAccount = revokeGuruAccount;
     window.deleteGuruAccount = deleteGuruAccount;

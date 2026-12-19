@@ -164,6 +164,51 @@
       to { transform: rotate(360deg); }
     }
 
+    .spin-nav-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.75rem;
+      padding: 0.25rem;
+    }
+    html.dark .spin-nav-group {
+      background: #1e293b;
+      border-color: #334155;
+    }
+    .spin-btn-pair {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .spin-btn-item {
+      width: 26px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f766e;
+      font-size: 9px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      line-height: 1;
+    }
+    html.dark .spin-btn-item {
+      background: #0f172a;
+      border-color: #475569;
+      color: #5eead4;
+    }
+    .spin-btn-item:hover {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+    }
+
     .card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -316,6 +361,10 @@
       font-weight: 700;
       text-align: center;
       font-size: 14pt;
+    }
+    .buku-induk-table td, .buku-induk-table th {
+      padding: 7px 8px !important;
+      font-size: 11pt !important;
     }
     .capaian-justify {
       text-align: justify !important;
@@ -1152,6 +1201,7 @@
     // 2. APPLICATION STATE & PERSISTENCE (LOCALSTORAGE + FIRESTORE)
     // =========================================================================
     const LOCAL_STORAGE_KEY = 'rapor_digital_sd_merdeka_state_v8_verif_acc';
+    const PERMANENT_GURU_STORAGE_KEY = 'registered_guru_accounts_permanent_v1';
 
     const state = {
       user: null,
@@ -1171,6 +1221,7 @@
       schools: JSON.parse(JSON.stringify(DEFAULT_SCHOOLS)),
       staffList: [],
       students: [],
+      archives: [],
       tpMap: {},
       manualDescMap: {},
       gradesMap: {},
@@ -1487,6 +1538,7 @@
             if (Array.isArray(parsed.schools) && parsed.schools.length > 0) state.schools = parsed.schools;
             if (Array.isArray(parsed.staffList)) state.staffList = parsed.staffList;
             if (Array.isArray(parsed.students)) state.students = parsed.students;
+            if (Array.isArray(parsed.archives)) state.archives = parsed.archives;
             if (parsed.tpMap) state.tpMap = parsed.tpMap;
             if (parsed.manualDescMap) state.manualDescMap = parsed.manualDescMap;
             if (parsed.gradesMap) state.gradesMap = parsed.gradesMap;
@@ -1504,6 +1556,27 @@
         console.warn('Gagal membaca localStorage:', e);
       }
 
+      // Gabungkan akun guru permanen yang sudah terdaftar agar tidak pernah hilang
+      try {
+        const permRaw = localStorage.getItem(PERMANENT_GURU_STORAGE_KEY);
+        if (permRaw) {
+          const permList = JSON.parse(permRaw);
+          if (Array.isArray(permList)) {
+            permList.forEach(pg => {
+              if (!pg || !pg.id) return;
+              const idx = state.staffList.findIndex(g => g.id === pg.id || (g.email && pg.email && g.email.toLowerCase() === pg.email.toLowerCase() && g.schoolId === pg.schoolId));
+              if (idx >= 0) {
+                state.staffList[idx] = { ...state.staffList[idx], ...pg };
+              } else {
+                state.staffList.push(pg);
+              }
+            });
+          }
+        }
+      } catch (e) {
+        console.warn('Gagal membaca penyimpanan permanen guru:', e);
+      }
+
       DEFAULT_SCHOOLS.forEach(def => {
         if (!state.schools.some(s => s.id === def.id)) {
           state.schools.push({ ...def });
@@ -1512,6 +1585,15 @@
 
       if (IS_PREVIEW) {
         seedDemoDataIfNeeded();
+      }
+    }
+
+    function persistPermanentGuruAccounts() {
+      try {
+        const guruAccounts = state.staffList.filter(g => g && g.role === 'guru');
+        localStorage.setItem(PERMANENT_GURU_STORAGE_KEY, JSON.stringify(guruAccounts));
+      } catch (e) {
+        console.warn('Gagal menyimpan akun guru permanen:', e);
       }
     }
 
@@ -1527,6 +1609,7 @@
           schools: state.schools,
           staffList: state.staffList,
           students: state.students,
+          archives: state.archives,
           tpMap: state.tpMap,
           manualDescMap: state.manualDescMap,
           gradesMap: state.gradesMap,
@@ -1534,6 +1617,7 @@
           pengembalianMap: state.pengembalianMap
         };
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
+        persistPermanentGuruAccounts();
       } catch (e) {
         console.warn('Gagal menyimpan ke localStorage:', e);
       }
@@ -1563,6 +1647,41 @@
         copy.sort((a, b) => String(b.nama || '').localeCompare(String(a.nama || ''), 'id'));
       }
       return copy;
+    }
+
+    window.setStudentSortOrder = function(order) {
+      state.studentSortOrder = order;
+      persistStateLocally();
+      renderActivePage();
+      showToast(order === 'alpha_asc' ? 'Daftar diurutkan Abjad A → Z' : 'Daftar diurutkan Abjad Z → A');
+    };
+
+    window.cycleSelectedStudent = function(targetStateKey, delta) {
+      const students = getStudentsForActiveClass();
+      if (students.length === 0) return;
+      const currentId = state[targetStateKey];
+      let idx = students.findIndex(s => s.id === currentId);
+      if (idx < 0) idx = 0;
+      idx = (idx + delta + students.length) % students.length;
+      state[targetStateKey] = students[idx].id;
+      renderActivePage();
+    };
+
+    function buildStudentSpinSelectorHtml(students, selectedId, targetStateKey, extraInfo = false) {
+      const idx = Math.max(0, students.findIndex(s => s.id === selectedId));
+      return `
+        <div class="spin-nav-group flex-1 max-w-md">
+          <span class="menu-spin-icon text-sm pl-1.5 shrink-0" title="Navigasi Siswa">🔄</span>
+          <select onchange="state.${targetStateKey}=this.value; renderActivePage()" class="input-field border-0 bg-transparent py-1.5 px-2 text-xs sm:text-sm font-bold flex-1 min-w-0 focus:ring-0">
+            ${students.map(x => `<option value="${x.id}" ${x.id === selectedId ? 'selected' : ''}>${x.nama}${extraInfo ? ` (${x.nis || '-'})` : ''}</option>`).join('')}
+          </select>
+          <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 px-1 shrink-0">${idx + 1}/${students.length}</span>
+          <div class="spin-btn-pair shrink-0">
+            <button type="button" onclick="cycleSelectedStudent('${targetStateKey}', -1)" class="spin-btn-item" title="Siswa Sebelumnya (Atas)">▲</button>
+            <button type="button" onclick="cycleSelectedStudent('${targetStateKey}', 1)" class="spin-btn-item" title="Siswa Berikutnya (Bawah)">▼</button>
+          </div>
+        </div>
+      `;
     }
 
     function getGradeKey(studentId, sem = state.activeSemester, kelas = state.activeKelas, schoolId = state.activeSchoolId) {
@@ -1822,7 +1941,20 @@
       { page: 'beranda', icon: '🏫', label: 'Satpendik & Guru' },
       { page: 'satpendik', icon: '➕', label: 'Tambah Satpendik' },
       { page: 'verifikasi', icon: '✅', label: 'Verifikasi Guru', hasPendingBadge: true },
-      { page: 'admin_cetak', icon: '🖨️', label: 'Cetak Nilai & Data' }
+      { page: 'admin_cetak', icon: '🖨️', label: 'Cetak Nilai & Data' },
+      { page: 'sekolah', icon: '⚙️', label: 'Perubahan Data Sekolah' },
+      { page: 'siswa', icon: '👨‍🎓', label: 'Data Siswa' },
+      { page: 'identitas', icon: '🪪', label: 'Identitas Siswa' },
+      { page: 'tp', icon: '🎯', label: 'Tujuan Pembelajaran' },
+      { page: 'nilai', icon: '📝', label: 'Input Nilai & 7 KAIH' },
+      { page: 'rapor', icon: '📄', label: 'Cetak Rapor (A4)' },
+      { page: 'rekap', icon: '📊', label: 'Rekap & Peringkat' },
+      { page: 'piagam', icon: '🏆', label: 'Piagam Peringkat 1–3' },
+      { page: 'penerimaan', icon: '📥', label: 'Penerimaan Rapor' },
+      { page: 'pengembalian', icon: '📤', label: 'Pengembalian Rapor' },
+      { page: 'bukuinduk', icon: '📚', label: 'Buku Induk Siswa' },
+      { page: 'arsip', icon: '🗄️', label: 'Arsip Data & Nilai' },
+      { page: 'tutorial', icon: '🎬', label: 'Video Tutorial' }
     ];
 
     const GURU_MENUS = [
@@ -1838,6 +1970,7 @@
       { page: 'penerimaan', icon: '📥', label: 'Penerimaan Rapor' },
       { page: 'pengembalian', icon: '📤', label: 'Pengembalian Rapor' },
       { page: 'bukuinduk', icon: '📚', label: 'Buku Induk Siswa' },
+      { page: 'arsip', icon: '🗄️', label: 'Arsip Data & Nilai' },
       { page: 'tutorial', icon: '🎬', label: 'Video Tutorial' }
     ];
 
@@ -2072,6 +2205,7 @@
       penerimaan: 'Penerimaan Rapor',
       pengembalian: 'Pengembalian Rapor',
       bukuinduk: 'Buku Induk Siswa',
+      arsip: 'Arsip Data & Nilai Siswa',
       verifikasi: 'Verifikasi Akun Guru',
       admin_cetak: 'Cetak Nilai & Data Satpendik',
       tutorial: 'Video Tutorial'
@@ -2100,9 +2234,14 @@
 
     function navigateTo(page) {
       const isAdmin = state.user?.role === 'admin';
+      const allAppPages = [
+        'beranda', 'satpendik', 'verifikasi', 'admin_cetak',
+        'sekolah', 'siswa', 'identitas', 'tp', 'nilai', 'rapor',
+        'rekap', 'piagam', 'penerimaan', 'pengembalian', 'bukuinduk', 'arsip', 'tutorial'
+      ];
       const allowedPages = isAdmin
-        ? ['beranda', 'satpendik', 'verifikasi', 'admin_cetak', 'sekolah']
-        : ['beranda', 'sekolah', 'siswa', 'identitas', 'tp', 'nilai', 'rapor', 'rekap', 'piagam', 'penerimaan', 'pengembalian', 'bukuinduk', 'tutorial'];
+        ? allAppPages
+        : ['beranda', 'sekolah', 'siswa', 'identitas', 'tp', 'nilai', 'rapor', 'rekap', 'piagam', 'penerimaan', 'pengembalian', 'bukuinduk', 'arsip', 'tutorial'];
 
       if (!allowedPages.includes(page)) {
         page = 'beranda';
@@ -2133,25 +2272,20 @@
         switch (page) {
           case 'beranda':
             mainEl.innerHTML = renderAdminSatpendikDashboard();
-            break;
+            return;
           case 'satpendik':
             mainEl.innerHTML = renderSatpendikPage();
             bindSatpendikFormEvent();
-            break;
+            return;
           case 'verifikasi':
             mainEl.innerHTML = renderVerifikasiPage();
-            break;
+            return;
           case 'admin_cetak':
             mainEl.innerHTML = renderAdminCetakNilaiDataPage();
-            break;
-          case 'sekolah':
-            mainEl.innerHTML = renderSekolahPage();
-            bindSekolahFormEvent();
-            break;
+            return;
           default:
-            mainEl.innerHTML = renderAdminSatpendikDashboard();
+            break;
         }
-        return;
       }
 
       switch (page) {
@@ -2191,6 +2325,9 @@
           break;
         case 'bukuinduk':
           mainEl.innerHTML = renderBukuIndukPage();
+          break;
+        case 'arsip':
+          mainEl.innerHTML = renderArsipPage();
           break;
         case 'tutorial':
           mainEl.innerHTML = renderTutorialPage();
@@ -2503,7 +2640,8 @@
         { page: 'piagam', icon: '🏆', title: 'Piagam Peringkat 1–3', desc: 'Piagam Desain Klasik & Merdeka + Logo Satpendik', color: 'from-yellow-500 to-amber-600' },
         { page: 'penerimaan', icon: '📥', title: 'Penerimaan Rapor', desc: 'Daftar tanda terima penyerahan rapor ke orang tua', color: 'from-cyan-500 to-teal-600' },
         { page: 'pengembalian', icon: '📤', title: 'Pengembalian Rapor', desc: 'Daftar tanda terima pengembalian rapor ke sekolah', color: 'from-violet-500 to-indigo-600' },
-        { page: 'bukuinduk', icon: '📚', title: 'Buku Induk Siswa', desc: 'Arsip lembar buku induk per peserta didik (A4)', color: 'from-fuchsia-500 to-purple-600' }
+        { page: 'bukuinduk', icon: '📚', title: 'Buku Induk Siswa', desc: 'Arsip lembar buku induk per peserta didik (A4)', color: 'from-fuchsia-500 to-purple-600' },
+        { page: 'arsip', icon: '🗄️', title: 'Arsip Data & Nilai', desc: 'Simpan & buka kembali arsip data siswa dan nilai', color: 'from-slate-600 to-teal-700' }
       ];
 
       return `
@@ -2933,12 +3071,15 @@
               <p class="text-xs text-slate-500">Total ${students.length} siswa aktif terdaftar pada kelas ini.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="setStudentSortOrder('alpha_asc')" class="btn ${state.studentSortOrder === 'alpha_asc' ? 'btn-primary' : 'btn-outline'} text-xs py-1.5 px-3" title="Urutkan Nama Abjad A ke Z">🔤 A–Z</button>
+              <button type="button" onclick="setStudentSortOrder('alpha_desc')" class="btn ${state.studentSortOrder === 'alpha_desc' ? 'btn-primary' : 'btn-outline'} text-xs py-1.5 px-3" title="Urutkan Nama Abjad Z ke A">🔤 Z–A</button>
               <button type="button" onclick="openStudentModal()" class="btn btn-primary text-xs">+ Tambah Siswa</button>
               <button type="button" onclick="downloadStudentExcelTemplate()" class="btn btn-outline text-xs">📥 Template Excel</button>
               <label class="btn btn-outline text-xs cursor-pointer">
                 📤 Import Excel
                 <input type="file" accept=".xlsx,.xls" onchange="handleStudentExcelImport(event)" class="hidden" />
               </label>
+              <button type="button" onclick="saveCurrentSnapshotToArchive('data_siswa')" class="btn btn-indigo text-xs py-1.5 px-3" title="Simpan Data Siswa ke Arsip">🗄️ Simpan Arsip</button>
             </div>
           </div>
 
@@ -2992,22 +3133,20 @@
 
       return `
         <div class="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
-          <div class="flex items-center gap-2 flex-1">
+          <div class="flex flex-wrap items-center gap-2 flex-1">
             <label class="text-xs font-bold shrink-0">Pilih Siswa:</label>
-            <select onchange="state.selectedIdentitasStudentId=this.value; renderActivePage()" class="input-field max-w-md font-bold">
-              ${students.map(x => `<option value="${x.id}" ${x.id === st.id ? 'selected' : ''}>${x.nama} (${x.nis})</option>`).join('')}
-            </select>
+            ${buildStudentSpinSelectorHtml(students, st.id, 'selectedIdentitasStudentId', true)}
           </div>
           <button type="button" onclick="printA4Area('identitasPrintContent', false)" class="btn btn-primary text-xs">🖨️ Cetak Identitas Siswa (A4)</button>
         </div>
 
         <div id="identitasPrintContent" class="rapor-sheet-wrapper">
-          <div class="a4-page">
-            <div>
+          <div class="a4-page" style="justify-content:flex-start;">
+            <div style="flex:1; display:flex; flex-direction:column;">
               <div class="text-center font-bold uppercase mb-5" style="font-size:14pt;">
                 IDENTITAS PESERTA DIDIK
               </div>
-              <table style="width:100%; border-collapse:collapse; font-size:12pt; line-height:1.55;">
+              <table style="width:100%; border-collapse:collapse; font-size:12pt; line-height:2.05; flex:1;">
                 <tr><td style="width:6%;">1.</td><td style="width:38%;">Nama Peserta Didik (Lengkap)</td><td style="width:3%;">:</td><td style="font-weight:bold;">${st.nama}</td></tr>
                 <tr><td>2.</td><td>NIS / NISN</td><td>:</td><td>${st.nis || '-'} / ${st.nisn || '-'}</td></tr>
                 <tr><td>3.</td><td>Tempat, Tanggal Lahir</td><td>:</td><td>${st.ttl || '-'}</td></tr>
@@ -3030,14 +3169,14 @@
               </table>
             </div>
 
-            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:16px; font-size:12pt;">
-              <div style="width:30mm; height:40mm; border:1px solid #000; display:flex; align-items:center; justify-content:center; text-align:center; font-size:10pt;">
+            <div style="display:flex; justify-content:flex-end; align-items:flex-end; gap:10mm; margin-top:6mm; padding-top:4mm; font-size:12pt;">
+              <div style="width:30mm; height:40mm; border:1.2px solid #000; display:flex; align-items:center; justify-content:center; text-align:center; font-size:10pt; flex-shrink:0;">
                 Pas Foto<br/>3 x 4
               </div>
-              <div style="width:52%;">
+              <div style="width:60%; text-align:left;">
                 <div>${school.tempatTtd || 'Losari'}, ${school.tanggalRaporSem1 || '20 Desember 2026'}</div>
                 <div>Kepala Sekolah,</div>
-                <div style="height:20mm;"></div>
+                <div style="height:22mm;"></div>
                 <div style="font-weight:bold; text-decoration:underline;">${school.kepalaSekolah}</div>
                 <div>NIP. ${school.nipKepsek || '-'}</div>
               </div>
@@ -3115,7 +3254,12 @@
               <h3 class="font-extrabold text-base sm:text-lg">Input Nilai Akhir, Kokurikuler (7 KAIH) &amp; Kehadiran</h3>
               <p class="text-xs text-slate-500">Kelas ${state.activeKelas} • Semester ${state.activeSemester} (${state.activeSemester === '1' ? 'Ganjil' : 'Genap'})</p>
             </div>
-            <button type="button" onclick="saveAllGradesNow()" class="btn btn-primary text-xs">💾 Simpan Semua Nilai &amp; 7 KAIH</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="setStudentSortOrder('alpha_asc')" class="btn ${state.studentSortOrder === 'alpha_asc' ? 'btn-primary' : 'btn-outline'} text-xs py-1.5 px-3" title="Urutkan Nama Abjad A ke Z">🔤 A–Z</button>
+              <button type="button" onclick="setStudentSortOrder('alpha_desc')" class="btn ${state.studentSortOrder === 'alpha_desc' ? 'btn-primary' : 'btn-outline'} text-xs py-1.5 px-3" title="Urutkan Nama Abjad Z ke A">🔤 Z–A</button>
+              <button type="button" onclick="saveCurrentSnapshotToArchive('nilai_siswa')" class="btn btn-indigo text-xs py-1.5 px-3" title="Simpan Data & Nilai ke Arsip">🗄️ Simpan Arsip</button>
+              <button type="button" onclick="saveAllGradesNow()" class="btn btn-primary text-xs">💾 Simpan Semua Nilai &amp; 7 KAIH</button>
+            </div>
           </div>
 
           <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
@@ -3286,10 +3430,8 @@
       return `
         <div class="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
           <div class="flex flex-wrap items-center gap-2 flex-1">
-            <label class="text-xs font-bold">Pilih Siswa:</label>
-            <select onchange="state.selectedRaporStudentId=this.value; renderActivePage()" class="input-field max-w-xs font-bold">
-              ${students.map(x => `<option value="${x.id}" ${x.id === st.id ? 'selected' : ''}>${x.nama}</option>`).join('')}
-            </select>
+            <label class="text-xs font-bold shrink-0">Pilih Siswa:</label>
+            ${buildStudentSpinSelectorHtml(students, st.id, 'selectedRaporStudentId', false)}
             <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-50 text-teal-800 border border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800">
               Format 3 Halaman (Hal 1–3)
             </span>
@@ -3784,24 +3926,22 @@
 
       return `
         <div class="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
-          <div class="flex items-center gap-2 flex-1">
-            <label class="text-xs font-bold">Pilih Siswa:</label>
-            <select onchange="state.selectedBukuIndukStudentId=this.value; renderActivePage()" class="input-field max-w-md font-bold">
-              ${students.map(x => `<option value="${x.id}" ${x.id === st.id ? 'selected' : ''}>${x.nama} (NIS: ${x.nis})</option>`).join('')}
-            </select>
+          <div class="flex flex-wrap items-center gap-2 flex-1">
+            <label class="text-xs font-bold shrink-0">Pilih Siswa:</label>
+            ${buildStudentSpinSelectorHtml(students, st.id, 'selectedBukuIndukStudentId', true)}
           </div>
           <button type="button" onclick="printA4Area('bukuIndukPrintArea', false)" class="btn btn-primary text-xs">🖨️ Cetak Buku Induk (A4)</button>
         </div>
 
         <div id="bukuIndukPrintArea" class="rapor-sheet-wrapper">
-          <div class="a4-page">
-            <div>
-              <div class="text-center font-bold uppercase mb-3" style="font-size:13pt;">
+          <div class="a4-page" style="justify-content:flex-start;">
+            <div style="flex:1; display:flex; flex-direction:column;">
+              <div class="text-center font-bold uppercase mb-4" style="font-size:13.5pt;">
                 LEMBAR BUKU INDUK PESERTA DIDIK<br/>
                 ${school.namaSekolah} (NPSN: ${school.npsn})
               </div>
-              <table class="rapor-table" style="font-size:10.5pt; margin-bottom:4mm;">
-                <tr><td style="width:32%; font-weight:bold;">Nama Lengkap</td><td>${st.nama}</td></tr>
+              <table class="rapor-table buku-induk-table" style="width:100%; margin-bottom:5mm;">
+                <tr><td style="width:32%; font-weight:bold;">Nama Lengkap</td><td style="width:68%; font-weight:bold;">${st.nama}</td></tr>
                 <tr><td style="font-weight:bold;">NIS / NISN</td><td>${st.nis || '-'} / ${st.nisn || '-'}</td></tr>
                 <tr><td style="font-weight:bold;">Tempat, Tanggal Lahir</td><td>${st.ttl || '-'}</td></tr>
                 <tr><td style="font-weight:bold;">Jenis Kelamin / Agama</td><td>${st.jk || '-'} / ${st.agama || '-'}</td></tr>
@@ -3809,14 +3949,14 @@
                 <tr><td style="font-weight:bold;">Alamat Peserta Didik</td><td>${st.alamat || '-'}</td></tr>
               </table>
 
-              <div class="font-bold mb-1" style="font-size:11.5pt;">Rekap Nilai Kelas ${state.activeKelas} — Tahun Ajaran ${school.tahunAjaran}</div>
-              <table class="rapor-table" style="font-size:10pt;">
+              <div class="font-bold mb-2" style="font-size:12pt;">Rekap Nilai Kelas ${state.activeKelas} — Tahun Ajaran ${school.tahunAjaran}</div>
+              <table class="rapor-table buku-induk-table" style="width:100%; flex:1;">
                 <thead>
                   <tr>
-                    <th style="font-size:11pt;">No</th>
-                    <th style="font-size:11pt;">Mata Pelajaran</th>
-                    <th style="font-size:11pt;">Semester 1</th>
-                    <th style="font-size:11pt;">Semester 2</th>
+                    <th style="width:8%;">No</th>
+                    <th style="width:52%;">Mata Pelajaran</th>
+                    <th style="width:20%;">Semester 1</th>
+                    <th style="width:20%;">Semester 2</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -3830,15 +3970,160 @@
                   `).join('')}
                   <tr>
                     <td colspan="2" style="font-weight:bold;">Keputusan Akhir Tahun</td>
-                    <td colspan="2" style="font-weight:bold; text-align:center;">${kep2}</td>
+                    <td colspan="2" style="font-weight:bold; text-align:center; font-size:12pt;">${kep2}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            <div style="text-align:right; font-size:11pt;">
-              Kepala Sekolah,<br/><br/><br/>
-              <strong>${school.kepalaSekolah}</strong><br/>NIP. ${school.nipKepsek || '-'}
+            <div style="display:flex; justify-content:flex-end; font-size:11.5pt; margin-top:8mm; padding-top:4mm;">
+              <div style="width:45%; text-align:left;">
+                ${school.tempatTtd || 'Losari'}, ${state.activeSemester === '1' ? school.tanggalRaporSem1 : school.tanggalRaporSem2}<br/>
+                Kepala Sekolah,<br/><br/><br/><br/>
+                <strong style="text-decoration:underline;">${school.kepalaSekolah}</strong><br/>
+                NIP. ${school.nipKepsek || '-'}
+              </div>
             </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5C. ARSIP DATA & NILAI SISWA (SIMPAN, LIHAT, BUKA/PULIHKAN)
+    // =========================================================================
+    window.saveCurrentSnapshotToArchive = async function(sourceLabel = 'manual') {
+      const school = getActiveSchool();
+      const classStudents = getStudentsForActiveClass();
+      const relatedGrades = {};
+      classStudents.forEach(st => {
+        const k1 = getGradeKey(st.id, '1');
+        const k2 = getGradeKey(st.id, '2');
+        if (state.gradesMap[k1]) relatedGrades[k1] = JSON.parse(JSON.stringify(state.gradesMap[k1]));
+        if (state.gradesMap[k2]) relatedGrades[k2] = JSON.parse(JSON.stringify(state.gradesMap[k2]));
+      });
+
+      const archiveItem = {
+        id: 'arc-' + Date.now(),
+        title: `Arsip Kelas ${state.activeKelas} • Sem ${state.activeSemester} (${school.tahunAjaran || '2026/2027'})`,
+        source: sourceLabel,
+        schoolId: state.activeSchoolId,
+        schoolName: school.namaSekolah,
+        kelas: state.activeKelas,
+        semester: state.activeSemester,
+        tahunAjaran: school.tahunAjaran || '2026 / 2027',
+        createdAt: new Date().toLocaleString('id-ID'),
+        createdBy: state.user?.name || 'Wali Kelas',
+        studentCount: classStudents.length,
+        students: JSON.parse(JSON.stringify(classStudents)),
+        gradesMap: relatedGrades,
+        tpMap: JSON.parse(JSON.stringify(state.tpMap)),
+        manualDescMap: JSON.parse(JSON.stringify(state.manualDescMap || {}))
+      };
+
+      if (!Array.isArray(state.archives)) state.archives = [];
+      state.archives.unshift(archiveItem);
+      persistStateLocally();
+      await syncDocToFirestore('rapor_arsip', archiveItem.id, archiveItem);
+      addActivityNotification('Arsip Tersimpan', `${archiveItem.title} (${classStudents.length} siswa) berhasil diarsipkan.`);
+      showToast(`Data & Nilai Kelas ${state.activeKelas} berhasil disimpan ke Arsip!`);
+      if (state.activePage === 'arsip') renderActivePage();
+    };
+
+    window.restoreArchiveById = function(archiveId) {
+      const arc = (state.archives || []).find(a => a.id === archiveId);
+      if (!arc) {
+        showToast('Arsip tidak ditemukan.', 'error');
+        return;
+      }
+      // Pulihkan siswa ke state.students tanpa menghapus sekolah/kelas lain
+      const others = state.students.filter(s => !(s.schoolId === arc.schoolId && s.kelas === arc.kelas));
+      state.students = [...others, ...JSON.parse(JSON.stringify(arc.students || []))];
+
+      // Pulihkan nilai & metadata siswa
+      if (arc.gradesMap) {
+        Object.entries(arc.gradesMap).forEach(([k, v]) => {
+          state.gradesMap[k] = JSON.parse(JSON.stringify(v));
+        });
+      }
+      if (arc.tpMap) {
+        state.tpMap = { ...state.tpMap, ...JSON.parse(JSON.stringify(arc.tpMap)) };
+      }
+      if (arc.manualDescMap) {
+        state.manualDescMap = { ...state.manualDescMap, ...JSON.parse(JSON.stringify(arc.manualDescMap)) };
+      }
+
+      state.activeSchoolId = arc.schoolId || state.activeSchoolId;
+      state.activeKelas = arc.kelas || state.activeKelas;
+      state.activeSemester = arc.semester || state.activeSemester;
+      const clsSel = document.getElementById('headerClassSelect');
+      if (clsSel) clsSel.value = state.activeKelas;
+      const semSel = document.getElementById('headerSemesterSelect');
+      if (semSel) semSel.value = state.activeSemester;
+
+      persistStateLocally();
+      updateHeaderUserContext();
+      showToast(`Arsip "${arc.title}" berhasil dibuka & dipulihkan!`);
+      navigateTo('nilai');
+    };
+
+    window.deleteArchiveById = async function(archiveId) {
+      state.archives = (state.archives || []).filter(a => a.id !== archiveId);
+      persistStateLocally();
+      if (fbDb) {
+        try { await deleteDoc(doc(fbDb, 'artifacts', appId, 'public', 'data', 'rapor_arsip', archiveId)); } catch (e) {}
+      }
+      renderActivePage();
+      showToast('Arsip telah dihapus.');
+    };
+
+    function renderArsipPage() {
+      const list = Array.isArray(state.archives) ? state.archives : [];
+      const guruCount = state.staffList.filter(g => g.role === 'guru').length;
+      return `
+        <div class="space-y-4">
+          <div class="card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-slate-800 via-teal-800 to-emerald-800 text-white border-0">
+            <div>
+              <h3 class="font-extrabold text-base sm:text-lg">🗄️ Arsip Data Siswa &amp; Nilai</h3>
+              <p class="text-xs text-teal-100 mt-0.5">
+                Simpan snapshot data siswa, nilai, TP, dan deskripsi manual kapan saja. Seluruh arsip &amp; <strong>${guruCount} akun guru terdaftar</strong> tersimpan permanen di perangkat Anda.
+              </p>
+            </div>
+            <button type="button" onclick="saveCurrentSnapshotToArchive('arsip_page')" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs hover:bg-amber-300 shrink-0 shadow">
+              ➕ Arsipkan Kelas ${state.activeKelas} (Sem ${state.activeSemester}) Sekarang
+            </button>
+          </div>
+
+          <div class="card p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="font-extrabold text-sm sm:text-base">Daftar Arsip Tersimpan (${list.length})</h4>
+            </div>
+
+            ${list.length === 0 ? `
+              <div class="p-8 text-center rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="text-3xl">📦</div>
+                <div class="font-bold text-sm text-slate-700 dark:text-slate-200">Belum ada arsip tersimpan</div>
+                <p class="text-xs text-slate-500">Klik tombol <strong>Arsipkan Kelas ${state.activeKelas}</strong> di atas atau tombol <strong>Simpan Arsip</strong> di halaman Data Siswa / Input Nilai.</p>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                ${list.map(arc => `
+                  <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col justify-between gap-3">
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-sm text-slate-900 dark:text-white">${arc.title}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-200">${arc.studentCount || 0} Siswa</span>
+                      </div>
+                      <div class="text-xs text-slate-500">${arc.schoolName || '-'} • Disimpan oleh <strong>${arc.createdBy || 'Wali Kelas'}</strong></div>
+                      <div class="text-[11px] text-slate-400">Waktu arsip: ${arc.createdAt || '-'}</div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700">
+                      <button type="button" onclick="restoreArchiveById('${arc.id}')" class="btn btn-primary py-1.5 px-3 text-xs flex-1">📂 Buka &amp; Pulihkan Arsip</button>
+                      <button type="button" onclick="deleteArchiveById('${arc.id}')" class="btn btn-danger py-1.5 px-3 text-xs">🗑️</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
           </div>
         </div>
       `;

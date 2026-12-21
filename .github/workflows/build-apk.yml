@@ -1,0 +1,129 @@
+name: Build HTML ke APK (Full Fitur)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+env:
+  # ==========================================
+  # UBAH PENGATURAN APLIKASI DI SINI
+  # ==========================================
+  APP_NAME: "Rapor Digital"          # Nama aplikasi di HP
+  APP_ID: "com.rapor.digital.app"    # ID unik (huruf kecil, tanpa spasi)
+  APK_FILENAME: "Rapor-Digital.apk"  # Nama file APK saat diunduh
+  # ==========================================
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 2. Setup Node.js & Java (JDK 17)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 3. Install Capacitor & Asset Generator
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install -D @capacitor/assets
+
+      - name: 4. Inisialisasi Project & Tambah Android
+        run: |
+          npx cap init "$APP_NAME" "$APP_ID" --web-dir www
+          npx cap add android
+
+      - name: 5. Pasang Ikon Kustom
+        run: |
+          mkdir -p assets
+          if [ -f "www/icon.png" ]; then
+            cp www/icon.png assets/icon.png
+            npx capacitor-assets generate --android
+          else
+            echo "File www/icon.png tidak ditemukan, menggunakan ikon bawaan."
+          fi
+
+      - name: 6. Suntikkan Semua Izin Perangkat (Kamera, GPS, Storage, Audio)
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          
+          # Menambahkan izin lengkap sebelum tag <application
+          sed -i 's/<application/ \
+          <uses-permission android:name="android.permission.INTERNET" \/>\n \
+          <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>\n \
+          <uses-permission android:name="android.permission.CAMERA" \/>\n \
+          <uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n \
+          <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" \/>\n \
+          <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" \/>\n \
+          <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" \/>\n \
+          <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n \
+          <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n \
+          <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" \/>\n \
+          <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" \/>\n \
+          <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" \/>\n \
+          <uses-permission android:name="android.permission.POST_NOTIFICATIONS" \/>\n \
+          <uses-permission android:name="android.permission.VIBRATE" \/>\n \
+          <uses-feature android:name="android.hardware.camera" android:required="false" \/>\n \
+          <uses-feature android:name="android.hardware.location.gps" android:required="false" \/>\n \
+          <application android:usesCleartextTraffic="true"/g' $MANIFEST
+
+      - name: 7. Aktifkan Izin WebView Otomatis (Agar Kamera & Mic HTML Berjalan)
+        run: |
+          MAIN_ACTIVITY=$(find android/app/src/main/java -name "MainActivity.java")
+          
+          cat << 'EOF' > temp_imports.txt
+          import android.os.Bundle;
+          import android.webkit.PermissionRequest;
+          import android.webkit.GeolocationPermissions;
+          import com.getcapacitor.BridgeActivity;
+          import com.getcapacitor.BridgeWebChromeClient;
+          EOF
+
+          # Gabungkan package name asli dengan kode WebChromeClient baru
+          PACKAGE_LINE=$(head -n 1 "$MAIN_ACTIVITY")
+          echo "$PACKAGE_LINE" > "$MAIN_ACTIVITY"
+          cat temp_imports.txt >> "$MAIN_ACTIVITY"
+          cat << 'EOF' >> "$MAIN_ACTIVITY"
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  this.bridge.getWebView().setWebChromeClient(new BridgeWebChromeClient(this.bridge) {
+                      @Override
+                      public void onPermissionRequest(final PermissionRequest request) {
+                          request.grant(request.getResources());
+                      }
+                      @Override
+                      public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                          callback.invoke(origin, true, false);
+                      }
+                  });
+              }
+          }
+          EOF
+
+      - name: 8. Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: 9. Ganti Nama File APK & Upload
+        run: |
+          mkdir -p output
+          cp android/app/build/outputs/apk/debug/app-debug.apk "output/$APK_FILENAME"
+
+      - name: 10. Simpan Hasil APK (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Unduh-APK-${{ env.APP_NAME }}
+          path: output/${{ env.APK_FILENAME }}

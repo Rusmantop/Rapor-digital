@@ -13,6 +13,8 @@ env:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: 1. Checkout Repository
@@ -21,8 +23,8 @@ jobs:
       - name: 2. Setup Node.js, Java (JDK 21) & Python
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - uses: actions/setup-java@v4
+          node-version: "22"
+      - uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: "21"
@@ -161,20 +163,49 @@ jobs:
           PY
           python3 /tmp/update_manifest.py
 
-      - name: 7. Sync & Build APK Debug
+      - name: 7. Aktifkan Izin WebView Otomatis (Kamera & Mic)
+        run: |
+          MAIN_ACTIVITY="android/app/src/main/java/$(echo "$APP_ID" | tr '.' '/')/MainActivity.java"
+          if [ -f "$MAIN_ACTIVITY" ]; then
+            cat <<EOF > "$MAIN_ACTIVITY"
+          package $APP_ID;
+
+          import android.os.Bundle;
+          import android.webkit.PermissionRequest;
+          import android.webkit.WebChromeClient;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              this.bridge.getWebView().setWebChromeClient(new WebChromeClient() {
+                @Override
+                public void onPermissionRequest(final PermissionRequest request) {
+                  runOnUiThread(() -> request.grant(request.getResources()));
+                }
+              });
+            }
+          }
+          EOF
+          fi
+
+      - name: 8. Sync & Build APK Debug
         run: |
           npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: 8. Siapkan File APK Hasil Build
+      - name: 9. Siapkan File APK Hasil Build
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk "dist/${APK_FILENAME}"
 
-      - name: 9. Upload APK Artifact
-        uses: actions/upload-artifact@v4
+      - name: 10. Publish APK ke GitHub Release (Unduh Langsung .apk)
+        uses: softprops/action-gh-release@v2
         with:
-          name: Rapor-Digital-APK
-          path: dist/${{ env.APK_FILENAME }}
+          tag_name: v${{ github.run_number }}
+          name: ${{ env.APP_NAME }} v${{ github.run_number }}
+          files: dist/${{ env.APK_FILENAME }}
+          make_latest: true

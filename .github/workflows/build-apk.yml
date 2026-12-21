@@ -32,6 +32,11 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: 2b. Cache Gradle & Android Dependencies
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
       - name: 3. Install Capacitor & Asset Generator
         run: |
           npm init -y
@@ -190,12 +195,25 @@ jobs:
           EOF
           fi
 
-      - name: 8. Sync & Build APK Debug
+      - name: 8. Sync & Build APK Debug (Dengan Retry Anti-429)
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.workers.max=2"
         run: |
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ATTEMPT=1
+          MAX_ATTEMPTS=4
+          until ./gradlew assembleDebug --no-daemon --max-workers=2; do
+            if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
+              echo "Gagal setelah $MAX_ATTEMPTS percobaan (kemungkinan masih rate-limit 429)."
+              exit 1
+            fi
+            SLEEP_SEC=$((ATTEMPT * 25))
+            echo "Percobaan $ATTEMPT gagal, menunggu ${SLEEP_SEC}s lalu coba lagi..."
+            sleep "$SLEEP_SEC"
+            ATTEMPT=$((ATTEMPT + 1))
+          done
 
       - name: 9. Siapkan File APK Hasil Build
         run: |

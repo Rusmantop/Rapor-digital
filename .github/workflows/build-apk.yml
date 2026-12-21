@@ -58,50 +58,51 @@ jobs:
           elif [ -f "icon.png" ]; then
             cp icon.png assets/icon.png
           else
-            python3 - <<'EOF'
-            from PIL import Image, ImageDraw
+            cat <<'PY' > /tmp/make_icon.py
+          from PIL import Image, ImageDraw
 
-            size = 1024
-            img = Image.new("RGBA", (size, size), (15, 23, 42, 255))
-            draw = ImageDraw.Draw(img)
+          size = 1024
+          img = Image.new("RGBA", (size, size), (15, 23, 42, 255))
+          draw = ImageDraw.Draw(img)
 
-            for y in range(size):
-                t = y / (size - 1)
-                r = int(14 * (1 - t) + 79 * t)
-                g = int(165 * (1 - t) + 70 * t)
-                b = int(233 * (1 - t) + 229 * t)
-                draw.line([(0, y), (size, y)], fill=(r, g, b, 255))
+          for y in range(size):
+              t = y / (size - 1)
+              r = int(14 * (1 - t) + 79 * t)
+              g = int(165 * (1 - t) + 70 * t)
+              b = int(233 * (1 - t) + 229 * t)
+              draw.line([(0, y), (size, y)], fill=(r, g, b, 255))
 
-            pad = 84
-            draw.rounded_rectangle(
-                [pad, pad, size - pad, size - pad],
-                radius=220,
-                outline=(255, 255, 255, 90),
-                width=10,
-            )
+          pad = 84
+          draw.rounded_rectangle(
+              [pad, pad, size - pad, size - pad],
+              radius=220,
+              outline=(255, 255, 255, 90),
+              width=10,
+          )
 
-            left, top, right, bottom = 240, 310, 784, 730
-            mid = (left + right) // 2
-            draw.rounded_rectangle([left, top, right, bottom], radius=44, fill=(255, 255, 255, 245))
-            draw.line([(mid, top + 36), (mid, bottom - 36)], fill=(30, 64, 175, 255), width=10)
+          left, top, right, bottom = 240, 310, 784, 730
+          mid = (left + right) // 2
+          draw.rounded_rectangle([left, top, right, bottom], radius=44, fill=(255, 255, 255, 245))
+          draw.line([(mid, top + 36), (mid, bottom - 36)], fill=(30, 64, 175, 255), width=10)
 
-            for offset in (90, 165, 240):
-                draw.rounded_rectangle([left + 58, top + offset, mid - 46, top + offset + 26], radius=13, fill=(148, 163, 184, 255))
-                draw.rounded_rectangle([mid + 46, top + offset, right - 58, top + offset + 26], radius=13, fill=(148, 163, 184, 255))
+          for offset in (90, 165, 240):
+              draw.rounded_rectangle([left + 58, top + offset, mid - 46, top + offset + 26], radius=13, fill=(148, 163, 184, 255))
+              draw.rounded_rectangle([mid + 46, top + offset, right - 58, top + offset + 26], radius=13, fill=(148, 163, 184, 255))
 
-            bx, by, br = right - 36, top + 24, 96
-            draw.ellipse([bx - br, by - br, bx + br, by + br], fill=(16, 185, 129, 255), outline=(255, 255, 255, 255), width=10)
-            draw.line([(bx - 36, by + 4), (bx - 8, by + 34), (bx + 44, by - 32)], fill=(255, 255, 255, 255), width=18)
+          bx, by, br = right - 36, top + 24, 96
+          draw.ellipse([bx - br, by - br, bx + br, by + br], fill=(16, 185, 129, 255), outline=(255, 255, 255, 255), width=10)
+          draw.line([(bx - 36, by + 4), (bx - 8, by + 34), (bx + 44, by - 32)], fill=(255, 255, 255, 255), width=18)
 
-            img.save("assets/icon.png")
-            EOF
+          img.save("assets/icon.png")
+          PY
+            python3 /tmp/make_icon.py
           fi
           cp assets/icon.png assets/splash.png
           npx capacitor-assets generate --android || true
 
       - name: 6. Update Nama Aplikasi & AndroidManifest.xml (Aman dengan Python)
         run: |
-          python3 - <<'EOF'
+          cat <<'PY' > /tmp/update_manifest.py
           import os
           import xml.etree.ElementTree as ET
           from pathlib import Path
@@ -157,7 +158,8 @@ jobs:
               app.set(f"{ns}label", "@string/app_name")
 
           tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
-          EOF
+          PY
+          python3 /tmp/update_manifest.py
 
       - name: 7. Sync & Build APK Debug
         run: |

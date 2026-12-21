@@ -1,4 +1,4 @@
-name: Build HTML ke APK (Full Fitur)
+name: Build HTML ke APK (Minimal)
 
 on:
   push:
@@ -15,217 +15,43 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: 1. Checkout Repository
+      - name: 1. Checkout
         uses: actions/checkout@v4
 
-      - name: 2. Setup Node.js & Java (JDK 17)
+      - name: 2. Cek struktur repo
+        run: |
+          ls -la
+          ls -la www || true
+
+      - name: 3. Setup Node & Java
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
-      - uses: actions/setup-java@v5
+          node-version: "20"
+      - uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "17"
-      - name: 2b. Setup Python (untuk generate ikon & XML)
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
 
-      - name: 3. Install Capacitor & Asset Generator
-        run: |
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npm install -D @capacitor/assets
-          pip install pillow
-
-      - name: 4. Siapkan folder www & Inisialisasi Capacitor
+      - name: 4. Siapkan www & Capacitor
         run: |
           mkdir -p www
-          if [ ! -f "www/index.html" ]; then
-            if [ -f "index.html" ]; then
-              cp index.html www/index.html
-            else
-              echo "ERROR: Tidak ada www/index.html maupun index.html di root repo."
-              ls -la
-              exit 1
-            fi
+          if [ ! -f "www/index.html" ] && [ -f "index.html" ]; then
+            cp index.html www/index.html
           fi
-          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
-            npx cap init "$APP_NAME" "$APP_ID" --web-dir www
-          fi
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-
-      - name: 5. Buat / Pasang Ikon Keren (1024x1024) & Generate Android Assets
-        run: |
-          mkdir -p assets www
-          if [ -f "www/icon.png" ]; then
-            cp www/icon.png assets/icon.png
-          elif [ -f "icon.png" ]; then
-            cp icon.png assets/icon.png
-          else
-            python3 - <<'EOF'
-            from PIL import Image, ImageDraw
-
-            size = 1024
-            img = Image.new("RGBA", (size, size), (15, 23, 42, 255))
-            draw = ImageDraw.Draw(img)
-
-            for y in range(size):
-                t = y / (size - 1)
-                r = int(14 * (1 - t) + 79 * t)
-                g = int(165 * (1 - t) + 70 * t)
-                b = int(233 * (1 - t) + 229 * t)
-                draw.line([(0, y), (size, y)], fill=(r, g, b, 255))
-
-            pad = 84
-            draw.rounded_rectangle(
-                [pad, pad, size - pad, size - pad],
-                radius=220,
-                outline=(255, 255, 255, 90),
-                width=10,
-            )
-
-            left, top, right, bottom = 240, 310, 784, 730
-            mid = (left + right) // 2
-            draw.rounded_rectangle([left, top, right, bottom], radius=44, fill=(255, 255, 255, 245))
-            draw.line([(mid, top + 36), (mid, bottom - 36)], fill=(30, 64, 175, 255), width=10)
-
-            for offset in (90, 165, 240):
-                draw.rounded_rectangle([left + 58, top + offset, mid - 46, top + offset + 26], radius=13, fill=(148, 163, 184, 255))
-                draw.rounded_rectangle([mid + 46, top + offset, right - 58, top + offset + 26], radius=13, fill=(148, 163, 184, 255))
-
-            bx, by, br = right - 36, top + 24, 96
-            draw.ellipse([bx - br, by - br, bx + br, by + br], fill=(16, 185, 129, 255), outline=(255, 255, 255, 255), width=10)
-            draw.line([(bx - 36, by + 4), (bx - 8, by + 34), (bx + 44, by - 32)], fill=(255, 255, 255, 255), width=18)
-
-            img.save("assets/icon.png")
-            EOF
-          fi
-          cp assets/icon.png assets/splash.png
-          npx capacitor-assets generate --android
-
-      - name: 6. Update Nama Aplikasi & AndroidManifest.xml (Aman dengan Python)
-        run: |
-          python3 - <<'EOF'
-          import os
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-
-          app_name = os.environ["APP_NAME"]
-          android_ns = "http://schemas.android.com/apk/res/android"
-          ET.register_namespace("android", android_ns)
-
-          strings_path = Path("android/app/src/main/res/values/strings.xml")
-          if strings_path.exists():
-              s_tree = ET.parse(strings_path)
-              s_root = s_tree.getroot()
-              found = False
-              for item in s_root.findall("string"):
-                  if item.attrib.get("name") in ("app_name", "title_activity_main"):
-                      item.text = app_name
-                      found = True
-              if not found:
-                  el = ET.Element("string", {"name": "app_name"})
-                  el.text = app_name
-                  s_root.append(el)
-              s_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
-
-          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
-          tree = ET.parse(manifest_path)
-          root = tree.getroot()
-          ns = f"{{{android_ns}}}"
-
-          permissions = [
-              "android.permission.INTERNET",
-              "android.permission.ACCESS_NETWORK_STATE",
-              "android.permission.CAMERA",
-              "android.permission.RECORD_AUDIO",
-              "android.permission.MODIFY_AUDIO_SETTINGS",
-              "android.permission.ACCESS_FINE_LOCATION",
-              "android.permission.ACCESS_COARSE_LOCATION",
-              "android.permission.POST_NOTIFICATIONS",
-              "android.permission.VIBRATE",
-          ]
-
-          existing_perms = {
-              el.attrib.get(f"{ns}name")
-              for el in root.findall("uses-permission")
-          }
-          for perm in permissions:
-              if perm not in existing_perms:
-                  el = ET.Element("uses-permission", {f"{ns}name": perm})
-                  root.insert(0, el)
-
-          features = [
-              ("android.hardware.camera", "false"),
-              ("android.hardware.location.gps", "false"),
-          ]
-          existing_features = {
-              el.attrib.get(f"{ns}name")
-              for el in root.findall("uses-feature")
-          }
-          for feat, req in features:
-              if feat not in existing_features:
-                  el = ET.Element("uses-feature", {
-                      f"{ns}name": feat,
-                      f"{ns}required": req,
-                  })
-                  root.append(el)
-
-          app = root.find("application")
-          if app is not None:
-              app.set(f"{ns}usesCleartextTraffic", "true")
-              app.set(f"{ns}label", "@string/app_name")
-
-          tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
-          EOF
-
-      - name: 7. Aktifkan Izin WebView Otomatis (Kamera & Mic)
-        run: |
-          MAIN_ACTIVITY="android/app/src/main/java/$(echo "$APP_ID" | tr '.' '/')/MainActivity.java"
-          if [ -f "$MAIN_ACTIVITY" ]; then
-            cat <<EOF > "$MAIN_ACTIVITY"
-          package $APP_ID;
-
-          import android.os.Bundle;
-          import android.webkit.PermissionRequest;
-          import android.webkit.WebChromeClient;
-          import com.getcapacitor.BridgeActivity;
-
-          public class MainActivity extends BridgeActivity {
-            @Override
-            public void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              this.bridge.getWebView().setWebChromeClient(new WebChromeClient() {
-                @Override
-                public void onPermissionRequest(final PermissionRequest request) {
-                  runOnUiThread(() -> request.grant(request.getResources()));
-                }
-              });
-            }
-          }
-          EOF
-          fi
-
-      - name: 8. Sync & Build APK Debug
-        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "$APP_NAME" "$APP_ID" --web-dir www
+          npx cap add android
           npx cap sync android
+
+      - name: 5. Build APK Debug
+        run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: 9. Siapkan File APK Hasil Build (Nama Sesuai APP_NAME)
-        run: |
-          mkdir -p dist
-          SAFE_NAME=$(echo "$APP_NAME" | tr -cs 'A-Za-z0-9._-' '-' | sed 's/^-//;s/-$//')
-          OUT_NAME="${APK_FILENAME:-${SAFE_NAME}.apk}"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/$OUT_NAME"
-          echo "APK_READY=$OUT_NAME" >> "$GITHUB_ENV"
-
-      - name: 10. Upload APK Artifact
+      - name: 6. Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.APK_FILENAME }}
-          path: dist/${{ env.APK_FILENAME }}
+          name: Rapor-Digital-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk

@@ -1,4 +1,4 @@
-name: Build Multi-App APK (Komplit: Kamera, Suara, Upload & Ikon Unik)
+name: Build Multi-App APK
 
 on:
   push:
@@ -148,40 +148,38 @@ jobs:
           npx cap init "${{ matrix.app.name }}" "${{ matrix.app.id }}" --web-dir www
           npx cap add android
 
-          cat <<EOF > capacitor.config.json
-          {
-            "appId": "${{ matrix.app.id }}",
-            "appName": "${{ matrix.app.name }}",
-            "webDir": "www",
-            "server": {
-              "androidScheme": "https",
-              "allowMixedContent": true
-            }
-          }
-          EOF
+          printf '{\n  "appId": "%s",\n  "appName": "%s",\n  "webDir": "www",\n  "server": {\n    "androidScheme": "https",\n    "allowMixedContent": true\n  }\n}\n' "${{ matrix.app.id }}" "${{ matrix.app.name }}" > capacitor.config.json
 
-      - name: 5. Generate Ikon Berbeda Total (Gambar, Bingkai, Tulisan & Warna)
+      - name: 5. Generate Ikon Berbeda Total
+        env:
+          APP_ID: ${{ matrix.app.id }}
+          APP_NAME: ${{ matrix.app.name }}
+          ICON_C1: ${{ matrix.app.c1 }}
+          ICON_C2: ${{ matrix.app.c2 }}
+          ICON_ACCENT: ${{ matrix.app.accent }}
+          ICON_THEME: ${{ matrix.app.theme }}
+          ICON_FRAME: ${{ matrix.app.frame }}
+          ICON_BADGE: ${{ matrix.app.badge }}
+          ICON_LABEL: ${{ matrix.app.label }}
         run: |
           mkdir -p assets
           if [ -f "apps/${{ matrix.app.key }}/icon.png" ]; then
             cp "apps/${{ matrix.app.key }}/icon.png" assets/icon.png
           else
-            cat <<'PY' > /tmp/make_icon.py
-          import hashlib
-          import math
-          import os
+            python3 - <<'PY'
+          import hashlib, math, os
           from PIL import Image, ImageDraw, ImageFont
 
           def parse_rgb(val):
               return tuple(int(x.strip()) for x in val.split(","))
 
           def load_font(size):
-              for path in (
+              for p in (
                   "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                   "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
               ):
-                  if os.path.exists(path):
-                      return ImageFont.truetype(path, size)
+                  if os.path.exists(p):
+                      return ImageFont.truetype(p, size)
               return ImageFont.load_default()
 
           app_id = os.environ.get("APP_ID", "com.app")
@@ -206,7 +204,7 @@ jobs:
           c1 = parse_rgb(os.environ["ICON_C1"]) if os.environ.get("ICON_C1") else p_c1
           c2 = parse_rgb(os.environ["ICON_C2"]) if os.environ.get("ICON_C2") else p_c2
           accent = parse_rgb(os.environ["ICON_ACCENT"]) if os.environ.get("ICON_ACCENT") else p_acc
-          badge = (os.environ.get("ICON_BADGE") or "".join(w[0] for w in app_name.split()[:2])).upper()[:3]
+          badge = (os.environ.get("ICON_BADGE") or "AP").upper()[:3]
           label = (os.environ.get("ICON_LABEL") or app_name).upper()
 
           size = 1024
@@ -215,21 +213,21 @@ jobs:
 
           for y in range(size):
               t = y / (size - 1)
-              r = int(c1[0] * (1 - t) + c2[0] * t)
-              g = int(c1[1] * (1 - t) + c2[1] * t)
-              b = int(c1[2] * (1 - t) + c2[2] * t)
-              draw.line([(0, y), (size, y)], fill=(r, g, b, 255))
+              col = (
+                  int(c1[0] * (1 - t) + c2[0] * t),
+                  int(c1[1] * (1 - t) + c2[1] * t),
+                  int(c1[2] * (1 - t) + c2[2] * t),
+                  255,
+              )
+              draw.line([(0, y), (size, y)], fill=col)
 
           if frame == "round":
               draw.ellipse([54, 54, size - 54, size - 54], outline=(255, 255, 255, 135), width=16)
-              draw.ellipse([110, 110, size - 110, size - 110], outline=accent, width=6)
           elif frame == "hex":
-              cx, cy, rad = 512, 512, 446
-              pts = [(cx + rad * math.cos(math.radians(60 * i - 30)), cy + rad * math.sin(math.radians(60 * i - 30))) for i in range(6)]
+              pts = [(512 + 446 * math.cos(math.radians(60 * i - 30)), 512 + 446 * math.sin(math.radians(60 * i - 30))) for i in range(6)]
               draw.polygon(pts, outline=(255, 255, 255, 145), width=16)
           elif frame == "diamond":
-              pts = [(512, 42), (982, 512), (512, 982), (42, 512)]
-              draw.polygon(pts, outline=(255, 255, 255, 145), width=16)
+              draw.polygon([(512, 42), (982, 512), (512, 982), (42, 512)], outline=(255, 255, 255, 145), width=16)
           else:
               draw.rounded_rectangle([58, 58, size - 58, size - 58], radius=220, outline=(255, 255, 255, 135), width=16)
 
@@ -243,13 +241,8 @@ jobs:
                   draw.rounded_rectangle([mid + 48, top + off, right - 64, top + off + 24], radius=12, fill=(100, 116, 139, 255))
           elif theme == "chart":
               draw.rounded_rectangle([left, top + 40, right, bottom - 25], radius=56, fill=(255, 255, 255, 248))
-              bars = [
-                  (left + 96, bottom - 210, 112, c1),
-                  (left + 256, bottom - 335, 112, c2),
-                  (left + 416, bottom - 445, 112, accent),
-              ]
-              for x0, y0, w, col in bars:
-                  draw.rounded_rectangle([x0, y0, x0 + w, bottom - 85], radius=22, fill=col)
+              for x0, y0, col in [(left + 96, bottom - 210, c1), (left + 256, bottom - 335, c2), (left + 416, bottom - 445, accent)]:
+                  draw.rounded_rectangle([x0, y0, x0 + 112, bottom - 85], radius=22, fill=col)
           elif theme == "wallet":
               draw.rounded_rectangle([left, top + 95, right, bottom - 45], radius=64, fill=(255, 255, 255, 248))
               draw.rounded_rectangle([right - 225, top + 215, right + 20, top + 375], radius=44, fill=accent, outline=(15, 23, 42, 255), width=10)
@@ -257,89 +250,72 @@ jobs:
           elif theme == "cap":
               draw.polygon([(512, top + 40), (right + 15, top + 235), (512, top + 425), (left - 15, top + 235)], fill=(255, 255, 255, 248))
               draw.rounded_rectangle([left + 135, top + 320, right - 135, bottom - 55], radius=42, fill=(255, 255, 255, 235))
-              draw.line([(right - 35, top + 245), (right - 35, bottom - 30)], fill=accent, width=18)
           elif theme == "scan":
               draw.rounded_rectangle([left + 25, top + 30, right - 25, bottom - 30], radius=54, fill=(15, 23, 42, 180), outline=(255, 255, 255, 245), width=12)
               draw.line([(left + 75, 425), (right - 75, 425)], fill=accent, width=16)
-              for r_i in range(3):
-                  for c_i in range(3):
-                      qx = left + 125 + c_i * 145
-                      qy = top + 120 + r_i * 105
-                      col = accent if (r_i + c_i) % 2 == 0 else (255, 255, 255, 230)
-                      draw.rounded_rectangle([qx, qy, qx + 76, qy + 56], radius=12, fill=col)
           else:
               pts = [(512, top + 20), (right - 15, top + 145), (right - 85, bottom - 140), (512, bottom - 10), (left + 85, bottom - 140), (left + 15, top + 145)]
               draw.polygon(pts, fill=(255, 255, 255, 248), outline=accent)
-              draw.ellipse([392, 330, 632, 570], fill=c2)
 
           draw.rounded_rectangle([120, 725, 904, 888], radius=48, fill=(15, 23, 42, 230), outline=accent, width=10)
-          label_font = load_font(74 if len(label) <= 8 else 58)
-          lb = draw.textbbox((0, 0), label, font=label_font)
-          draw.text((512 - (lb[2] - lb[0]) / 2, 806 - (lb[3] - lb[1]) / 2 - 6), label, fill=(255, 255, 255, 255), font=label_font)
+          lf = load_font(74 if len(label) <= 8 else 58)
+          lb = draw.textbbox((0, 0), label, font=lf)
+          draw.text((512 - (lb[2] - lb[0]) / 2, 806 - (lb[3] - lb[1]) / 2 - 6), label, fill=(255, 255, 255, 255), font=lf)
 
           bx, by, br = right - 10, top + 30, 108
           draw.ellipse([bx - br, by - br, bx + br, by + br], fill=accent, outline=(255, 255, 255, 255), width=12)
-          badge_font = load_font(64 if len(badge) >= 3 else 78)
-          bb = draw.textbbox((0, 0), badge, font=badge_font)
-          draw.text((bx - (bb[2] - bb[0]) / 2, by - (bb[3] - bb[1]) / 2 - 6), badge, fill=(15, 23, 42, 255), font=badge_font)
+          bf = load_font(64 if len(badge) >= 3 else 78)
+          bb = draw.textbbox((0, 0), badge, font=bf)
+          draw.text((bx - (bb[2] - bb[0]) / 2, by - (bb[3] - bb[1]) / 2 - 6), badge, fill=(15, 23, 42, 255), font=bf)
 
           img.save("assets/icon.png")
           PY
-            APP_ID="${{ matrix.app.id }}" \
-            APP_NAME="${{ matrix.app.name }}" \
-            ICON_C1="${{ matrix.app.c1 }}" \
-            ICON_C2="${{ matrix.app.c2 }}" \
-            ICON_ACCENT="${{ matrix.app.accent }}" \
-            ICON_THEME="${{ matrix.app.theme }}" \
-            ICON_FRAME="${{ matrix.app.frame }}" \
-            ICON_BADGE="${{ matrix.app.badge }}" \
-            ICON_LABEL="${{ matrix.app.label }}" \
-            python3 /tmp/make_icon.py
           fi
           cp assets/icon.png assets/splash.png
           npx capacitor-assets generate --android || true
 
-      - name: 6. Update Nama, versionCode & Semua Izin (Kamera, Suara, Upload)
+      - name: 6. Update Nama, versionCode & Izin AndroidManifest.xml
+        env:
+          APP_NAME: ${{ matrix.app.name }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
-          cat <<'PY' > /tmp/update_manifest.py
-          import os
-          import re
-          import xml.etree.ElementTree as ET
+          python3 - <<'PY'
+          import os, re, xml.etree.ElementTree as ET
           from pathlib import Path
 
           app_name = os.environ["APP_NAME"]
           run_num = int(os.environ.get("RUN_NUMBER", "1"))
-          android_ns = "http://schemas.android.com/apk/res/android"
-          ET.register_namespace("android", android_ns)
+          ns_uri = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", ns_uri)
+          ns = f"{{{ns_uri}}}"
 
           strings_path = Path("android/app/src/main/res/values/strings.xml")
           if strings_path.exists():
-              s_tree = ET.parse(strings_path)
-              s_root = s_tree.getroot()
+              tree = ET.parse(strings_path)
+              root = tree.getroot()
               found = False
-              for item in s_root.findall("string"):
-                  if item.attrib.get("name") in ("app_name", "title_activity_main"):
-                      item.text = app_name
+              for el in root.findall("string"):
+                  if el.attrib.get("name") in ("app_name", "title_activity_main"):
+                      el.text = app_name
                       found = True
               if not found:
                   el = ET.Element("string", {"name": "app_name"})
                   el.text = app_name
-                  s_root.append(el)
-              s_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
+                  root.append(el)
+              tree.write(strings_path, encoding="utf-8", xml_declaration=True)
 
           gradle_path = Path("android/app/build.gradle")
           if gradle_path.exists():
-              text = gradle_path.read_text(encoding="utf-8")
-              text = re.sub(r"versionCode\s+\d+", f"versionCode {run_num}", text)
-              text = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.0.{run_num}"', text)
-              gradle_path.write_text(text, encoding="utf-8")
+              txt = gradle_path.read_text(encoding="utf-8")
+              txt = re.sub(r"versionCode\s+\d+", f"versionCode {run_num}", txt)
+              txt = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.0.{run_num}"', txt)
+              gradle_path.write_text(txt, encoding="utf-8")
 
           manifest_path = Path("android/app/src/main/AndroidManifest.xml")
           tree = ET.parse(manifest_path)
           root = tree.getroot()
-          ns = f"{{{android_ns}}}"
 
-          permissions = [
+          perms = [
               "android.permission.INTERNET",
               "android.permission.ACCESS_NETWORK_STATE",
               "android.permission.CAMERA",
@@ -350,44 +326,35 @@ jobs:
               "android.permission.POST_NOTIFICATIONS",
               "android.permission.VIBRATE",
           ]
-          existing_perms = {el.attrib.get(f"{ns}name") for el in root.findall("uses-permission")}
-          for perm in permissions:
-              if perm not in existing_perms:
-                  root.insert(0, ET.Element("uses-permission", {f"{ns}name": perm}))
-
-          for perm, max_sdk in [
-              ("android.permission.READ_EXTERNAL_STORAGE", "32"),
-              ("android.permission.WRITE_EXTERNAL_STORAGE", "32"),
-          ]:
-              if perm not in existing_perms:
-                  root.insert(0, ET.Element("uses-permission", {
-                      f"{ns}name": perm,
-                      f"{ns}maxSdkVersion": max_sdk,
-                  }))
-
-          existing_features = {el.attrib.get(f"{ns}name") for el in root.findall("uses-feature")}
-          if "android.hardware.camera" not in existing_features:
-              root.append(ET.Element("uses-feature", {
-                  f"{ns}name": "android.hardware.camera",
-                  f"{ns}required": "false",
-              }))
+          existing = {el.attrib.get(f"{ns}name") for el in root.findall("uses-permission")}
+          for p in perms:
+              if p not in existing:
+                  root.insert(0, ET.Element("uses-permission", {f"{ns}name": p}))
+          for p, sdk in [("android.permission.READ_EXTERNAL_STORAGE", "32"), ("android.permission.WRITE_EXTERNAL_STORAGE", "32")]:
+              if p not in existing:
+                  root.insert(0, ET.Element("uses-permission", {f"{ns}name": p, f"{ns}maxSdkVersion": sdk}))
 
           app = root.find("application")
           if app is not None:
               app.set(f"{ns}usesCleartextTraffic", "true")
               app.set(f"{ns}label", "@string/app_name")
               app.set(f"{ns}requestLegacyExternalStorage", "true")
-
           tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
           PY
-          APP_NAME="${{ matrix.app.name }}" RUN_NUMBER="${{ github.run_number }}" python3 /tmp/update_manifest.py
 
-      - name: 7. Runtime Permission, WebView Media & File Chooser Aman
+      - name: 7. Runtime Permission & WebView File Chooser
+        env:
+          APP_ID: ${{ matrix.app.id }}
         run: |
-          MAIN_ACTIVITY="android/app/src/main/java/$(echo "${{ matrix.app.id }}" | tr '.' '/')/MainActivity.java"
-          mkdir -p "$(dirname "$MAIN_ACTIVITY")"
-          cat <<EOF > "$MAIN_ACTIVITY"
-          package ${{ matrix.app.id }};
+          PKG_DIR="android/app/src/main/java/$(echo "$APP_ID" | tr '.' '/')"
+          mkdir -p "$PKG_DIR"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          app_id = os.environ["APP_ID"]
+          out_path = Path("android/app/src/main/java") / Path(*app_id.split(".")) / "MainActivity.java"
+          code = f"""package {app_id};
 
           import android.Manifest;
           import android.app.Activity;
@@ -401,7 +368,6 @@ jobs:
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
-          import androidx.annotation.NonNull;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
@@ -409,106 +375,93 @@ jobs:
           import java.util.ArrayList;
           import java.util.List;
 
-          public class MainActivity extends BridgeActivity {
+          public class MainActivity extends BridgeActivity {{
             private static final int PERMISSION_REQUEST_CODE = 1001;
             private static final int FILE_CHOOSER_REQUEST_CODE = 1002;
             private ValueCallback<Uri[]> filePathCallback;
 
             @Override
-            public void onCreate(Bundle savedInstanceState) {
+            public void onCreate(Bundle savedInstanceState) {{
               super.onCreate(savedInstanceState);
-
-              if (this.bridge != null && this.bridge.getWebView() != null) {
-                WebView webView = this.bridge.getWebView();
-                WebSettings settings = webView.getSettings();
-                settings.setMediaPlaybackRequiresUserGesture(false);
-                settings.setJavaScriptEnabled(true);
-                settings.setDomStorageEnabled(true);
-                settings.setAllowFileAccess(true);
-                settings.setAllowContentAccess(true);
-
-                webView.setWebChromeClient(new BridgeWebChromeClient(this.bridge) {
+              if (this.bridge != null && this.bridge.getWebView() != null) {{
+                WebView wv = this.bridge.getWebView();
+                WebSettings s = wv.getSettings();
+                s.setMediaPlaybackRequiresUserGesture(false);
+                s.setJavaScriptEnabled(true);
+                s.setDomStorageEnabled(true);
+                s.setAllowFileAccess(true);
+                s.setAllowContentAccess(true);
+                wv.setWebChromeClient(new BridgeWebChromeClient(this.bridge) {{
                   @Override
-                  public boolean onShowFileChooser(
-                      WebView view,
-                      ValueCallback<Uri[]> callback,
-                      WebChromeClient.FileChooserParams params) {
-                    if (filePathCallback != null) {
-                      filePathCallback.onReceiveValue(null);
-                      filePathCallback = null;
-                    }
-                    filePathCallback = callback;
-
-                    Intent galleryIntent = new Intent(Intent.ACTION_GET_CONTENT);
-                    galleryIntent.addCategory(Intent.CATEGORY_OPENABLE);
-                    galleryIntent.setType("image/*");
-
-                    Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                    Intent chooser = Intent.createChooser(galleryIntent, "Pilih Foto Selfie");
-                    if (cameraIntent.resolveActivity(getPackageManager()) != null) {
-                      chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{ cameraIntent });
-                    }
-
-                    try {
+                  public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, WebChromeClient.FileChooserParams params) {{
+                    if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                    filePathCallback = cb;
+                    Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                    pick.addCategory(Intent.CATEGORY_OPENABLE);
+                    pick.setType("image/*");
+                    Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    Intent chooser = Intent.createChooser(pick, "Pilih Foto Selfie");
+                    if (cam.resolveActivity(getPackageManager()) != null) {{
+                      chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{{ cam }});
+                    }}
+                    try {{
                       startActivityForResult(chooser, FILE_CHOOSER_REQUEST_CODE);
-                    } catch (Exception e) {
+                    }} catch (Exception e) {{
                       filePathCallback.onReceiveValue(null);
                       filePathCallback = null;
                       return false;
-                    }
+                    }}
                     return true;
-                  }
-                });
-              }
-
+                  }}
+                }});
+              }}
               requestDevicePermissions();
-            }
+            }}
 
             @Override
-            public void onActivityResult(int requestCode, int resultCode, Intent data) {
+            public void onActivityResult(int requestCode, int resultCode, Intent data) {{
               super.onActivityResult(requestCode, resultCode, data);
-              if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
-                if (filePathCallback == null) return;
+              if (requestCode == FILE_CHOOSER_REQUEST_CODE && filePathCallback != null) {{
                 Uri[] results = null;
-                if (resultCode == Activity.RESULT_OK && data != null) {
-                  if (data.getClipData() != null) {
+                if (resultCode == Activity.RESULT_OK && data != null) {{
+                  if (data.getClipData() != null) {{
                     int n = data.getClipData().getItemCount();
                     results = new Uri[n];
-                    for (int i = 0; i < n; i++) {
-                      results[i] = data.getClipData().getItemAt(i).getUri();
-                    }
-                  } else if (data.getData() != null) {
-                    results = new Uri[]{ data.getData() };
-                  }
-                }
+                    for (int i = 0; i < n; i++) results[i] = data.getClipData().getItemAt(i).getUri();
+                  }} else if (data.getData() != null) {{
+                    results = new Uri[]{{ data.getData() }};
+                  }}
+                }}
                 filePathCallback.onReceiveValue(results);
                 filePathCallback = null;
-              }
-            }
+              }}
+            }}
 
-            private boolean hasPermission(String permission) {
-              return ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED;
-            }
+            private boolean hasPerm(String p) {{
+              return ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED;
+            }}
 
-            private void requestDevicePermissions() {
+            private void requestDevicePermissions() {{
               List<String> needed = new ArrayList<>();
-              if (!hasPermission(Manifest.permission.CAMERA)) needed.add(Manifest.permission.CAMERA);
-              if (!hasPermission(Manifest.permission.RECORD_AUDIO)) needed.add(Manifest.permission.RECORD_AUDIO);
-              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                if (!hasPermission(Manifest.permission.POST_NOTIFICATIONS)) needed.add(Manifest.permission.POST_NOTIFICATIONS);
-                if (!hasPermission(Manifest.permission.READ_MEDIA_IMAGES)) needed.add(Manifest.permission.READ_MEDIA_IMAGES);
-                if (!hasPermission(Manifest.permission.READ_MEDIA_AUDIO)) needed.add(Manifest.permission.READ_MEDIA_AUDIO);
-              } else {
-                if (!hasPermission(Manifest.permission.READ_EXTERNAL_STORAGE)) needed.add(Manifest.permission.READ_EXTERNAL_STORAGE);
-              }
-              if (!needed.isEmpty()) {
+              if (!hasPerm(Manifest.permission.CAMERA)) needed.add(Manifest.permission.CAMERA);
+              if (!hasPerm(Manifest.permission.RECORD_AUDIO)) needed.add(Manifest.permission.RECORD_AUDIO);
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {{
+                if (!hasPerm(Manifest.permission.POST_NOTIFICATIONS)) needed.add(Manifest.permission.POST_NOTIFICATIONS);
+                if (!hasPerm(Manifest.permission.READ_MEDIA_IMAGES)) needed.add(Manifest.permission.READ_MEDIA_IMAGES);
+                if (!hasPerm(Manifest.permission.READ_MEDIA_AUDIO)) needed.add(Manifest.permission.READ_MEDIA_AUDIO);
+              }} else if (!hasPerm(Manifest.permission.READ_EXTERNAL_STORAGE)) {{
+                needed.add(Manifest.permission.READ_EXTERNAL_STORAGE);
+              }}
+              if (!needed.isEmpty()) {{
                 ActivityCompat.requestPermissions(this, needed.toArray(new String[0]), PERMISSION_REQUEST_CODE);
-              }
-            }
-          }
-          EOF
+              }}
+            }}
+          }}
+          """
+          out_path.write_text(code, encoding="utf-8")
+          PY
 
-      - name: 8. Sync & Build APK Debug (Dengan Retry Anti-429)
+      - name: 8. Sync & Build APK Debug (Retry Anti-429)
         env:
           GRADLE_OPTS: "-Dorg.gradle.workers.max=2 -Xmx3g"
         run: |
@@ -516,16 +469,13 @@ jobs:
           cd android
           chmod +x gradlew
           ATTEMPT=1
-          MAX_ATTEMPTS=4
           until ./gradlew assembleDebug --no-daemon --max-workers=2 --stacktrace; do
-            if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
-              exit 1
-            fi
+            if [ "$ATTEMPT" -ge 4 ]; then exit 1; fi
             sleep $((ATTEMPT * 25))
             ATTEMPT=$((ATTEMPT + 1))
           done
 
-      - name: 9. Siapkan File APK Hasil Build
+      - name: 9. Siapkan File APK
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk "dist/${{ matrix.app.apk }}"

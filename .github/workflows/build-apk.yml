@@ -1,4 +1,4 @@
-name: Build Multi-App APK (Stabil, Ikon Unik & Izin Lengkap)
+name: Build Multi-App APK (Komplit: Kamera, Suara, Upload & Ikon Unik)
 
 on:
   push:
@@ -382,7 +382,7 @@ jobs:
           PY
           APP_NAME="${{ matrix.app.name }}" RUN_NUMBER="${{ github.run_number }}" python3 /tmp/update_manifest.py
 
-      - name: 7. Runtime Permission & WebView Settings Aman
+      - name: 7. Runtime Permission, WebView Media & File Chooser Aman
         run: |
           MAIN_ACTIVITY="android/app/src/main/java/$(echo "${{ matrix.app.id }}" | tr '.' '/')/MainActivity.java"
           mkdir -p "$(dirname "$MAIN_ACTIVITY")"
@@ -390,32 +390,100 @@ jobs:
           package ${{ matrix.app.id }};
 
           import android.Manifest;
+          import android.app.Activity;
+          import android.content.Intent;
           import android.content.pm.PackageManager;
+          import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
+          import android.provider.MediaStore;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import androidx.annotation.NonNull;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
+          import com.getcapacitor.BridgeWebChromeClient;
           import java.util.ArrayList;
           import java.util.List;
 
           public class MainActivity extends BridgeActivity {
             private static final int PERMISSION_REQUEST_CODE = 1001;
+            private static final int FILE_CHOOSER_REQUEST_CODE = 1002;
+            private ValueCallback<Uri[]> filePathCallback;
 
             @Override
             public void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
 
               if (this.bridge != null && this.bridge.getWebView() != null) {
-                WebSettings settings = this.bridge.getWebView().getSettings();
+                WebView webView = this.bridge.getWebView();
+                WebSettings settings = webView.getSettings();
                 settings.setMediaPlaybackRequiresUserGesture(false);
                 settings.setJavaScriptEnabled(true);
                 settings.setDomStorageEnabled(true);
                 settings.setAllowFileAccess(true);
                 settings.setAllowContentAccess(true);
+
+                webView.setWebChromeClient(new BridgeWebChromeClient(this.bridge) {
+                  @Override
+                  public boolean onShowFileChooser(
+                      WebView view,
+                      ValueCallback<Uri[]> callback,
+                      WebChromeClient.FileChooserParams params) {
+                    if (filePathCallback != null) {
+                      filePathCallback.onReceiveValue(null);
+                      filePathCallback = null;
+                    }
+                    filePathCallback = callback;
+
+                    Intent galleryIntent = new Intent(Intent.ACTION_GET_CONTENT);
+                    galleryIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                    galleryIntent.setType("image/*");
+
+                    Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    Intent chooser = Intent.createChooser(galleryIntent, "Pilih Foto Selfie");
+                    if (cameraIntent.resolveActivity(getPackageManager()) != null) {
+                      chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{ cameraIntent });
+                    }
+
+                    try {
+                      startActivityForResult(chooser, FILE_CHOOSER_REQUEST_CODE);
+                    } catch (Exception e) {
+                      filePathCallback.onReceiveValue(null);
+                      filePathCallback = null;
+                      return false;
+                    }
+                    return true;
+                  }
+                });
               }
+
               requestDevicePermissions();
+            }
+
+            @Override
+            public void onActivityResult(int requestCode, int resultCode, Intent data) {
+              super.onActivityResult(requestCode, resultCode, data);
+              if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+                if (filePathCallback == null) return;
+                Uri[] results = null;
+                if (resultCode == Activity.RESULT_OK && data != null) {
+                  if (data.getClipData() != null) {
+                    int n = data.getClipData().getItemCount();
+                    results = new Uri[n];
+                    for (int i = 0; i < n; i++) {
+                      results[i] = data.getClipData().getItemAt(i).getUri();
+                    }
+                  } else if (data.getData() != null) {
+                    results = new Uri[]{ data.getData() };
+                  }
+                }
+                filePathCallback.onReceiveValue(results);
+                filePathCallback = null;
+              }
             }
 
             private boolean hasPermission(String permission) {

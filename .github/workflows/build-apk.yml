@@ -1,4 +1,4 @@
-name: Build Multi-App APK (Kamera, Suara, Upload & Ikon Unik)
+name: Build Multi-App APK (Kamera Plugin, Upload & Ikon Unik)
 
 on:
   push:
@@ -116,10 +116,10 @@ jobs:
         with:
           cache-read-only: false
 
-      - name: 3. Install Capacitor & Asset Generator
+      - name: 3. Install Capacitor, Camera Plugin & Asset Generator
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/camera
           npm install -D @capacitor/assets
           pip install pillow
 
@@ -151,6 +151,11 @@ jobs:
             "server": {
               "androidScheme": "https",
               "allowMixedContent": true
+            },
+            "plugins": {
+              "Camera": {
+                "presentationStyle": "fullscreen"
+              }
             }
           }
           EOF
@@ -378,7 +383,7 @@ jobs:
           PY
           APP_NAME="${{ matrix.app.name }}" RUN_NUMBER="${{ github.run_number }}" python3 /tmp/update_manifest.py
 
-      - name: 7. Aktifkan Izin Kamera, Suara & File Chooser (Upload Ikon/Foto)
+      - name: 7. Runtime Permission & File Chooser Aman (Tanpa Menimpa BridgeWebChromeClient)
         run: |
           MAIN_ACTIVITY="android/app/src/main/java/$(echo "${{ matrix.app.id }}" | tr '.' '/')/MainActivity.java"
           mkdir -p "$(dirname "$MAIN_ACTIVITY")"
@@ -392,23 +397,18 @@ jobs:
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
-          import android.webkit.PermissionRequest;
           import android.webkit.ValueCallback;
-          import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
-          import android.webkit.WebView;
           import androidx.annotation.NonNull;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
-          import com.getcapacitor.BridgeWebChromeClient;
           import java.util.ArrayList;
           import java.util.List;
 
           public class MainActivity extends BridgeActivity {
             private static final int PERMISSION_REQUEST_CODE = 1001;
             private static final int FILE_CHOOSER_REQUEST_CODE = 1002;
-            private PermissionRequest pendingWebPermissionRequest;
             private ValueCallback<Uri[]> pendingFilePathCallback;
 
             @Override
@@ -423,83 +423,24 @@ jobs:
               settings.setAllowContentAccess(true);
 
               requestDevicePermissions();
-
-              this.bridge.getWebView().setWebChromeClient(new BridgeWebChromeClient(this.bridge) {
-                @Override
-                public void onPermissionRequest(final PermissionRequest request) {
-                  runOnUiThread(() -> {
-                    List<String> missingAndroidPerms = new ArrayList<>();
-                    for (String res : request.getResources()) {
-                      if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)
-                          && !hasPermission(Manifest.permission.CAMERA)) {
-                        missingAndroidPerms.add(Manifest.permission.CAMERA);
-                      } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)
-                          && !hasPermission(Manifest.permission.RECORD_AUDIO)) {
-                        missingAndroidPerms.add(Manifest.permission.RECORD_AUDIO);
-                      }
-                    }
-
-                    if (!missingAndroidPerms.isEmpty()) {
-                      pendingWebPermissionRequest = request;
-                      ActivityCompat.requestPermissions(
-                        MainActivity.this,
-                        missingAndroidPerms.toArray(new String[0]),
-                        PERMISSION_REQUEST_CODE
-                      );
-                    } else {
-                      grantRequestedResources(request);
-                    }
-                  });
-                }
-
-                @Override
-                public boolean onShowFileChooser(
-                    WebView webView,
-                    ValueCallback<Uri[]> filePathCallback,
-                    WebChromeClient.FileChooserParams fileChooserParams) {
-                  if (pendingFilePathCallback != null) {
-                    pendingFilePathCallback.onReceiveValue(null);
-                  }
-                  pendingFilePathCallback = filePathCallback;
-
-                  Intent intent = fileChooserParams.createIntent();
-                  intent.addCategory(Intent.CATEGORY_OPENABLE);
-                  try {
-                    startActivityForResult(intent, FILE_CHOOSER_REQUEST_CODE);
-                  } catch (Exception e) {
-                    Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
-                    fallback.addCategory(Intent.CATEGORY_OPENABLE);
-                    fallback.setType("*/*");
-                    startActivityForResult(
-                      Intent.createChooser(fallback, "Pilih File / Ikon"),
-                      FILE_CHOOSER_REQUEST_CODE
-                    );
-                  }
-                  return true;
-                }
-              });
             }
 
-            private void grantRequestedResources(PermissionRequest request) {
-              List<String> granted = new ArrayList<>();
-              for (String res : request.getResources()) {
-                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
-                  if (hasPermission(Manifest.permission.CAMERA)) {
-                    granted.add(res);
-                  }
-                } else if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) {
-                  if (hasPermission(Manifest.permission.RECORD_AUDIO)) {
-                    granted.add(res);
-                  }
-                } else {
-                  granted.add(res);
-                }
+            public void openSelfieChooser(ValueCallback<Uri[]> callback) {
+              if (pendingFilePathCallback != null) {
+                pendingFilePathCallback.onReceiveValue(null);
               }
-              if (granted.isEmpty()) {
-                request.deny();
-              } else {
-                request.grant(granted.toArray(new String[0]));
+              pendingFilePathCallback = callback;
+
+              Intent pickIntent = new Intent(Intent.ACTION_GET_CONTENT);
+              pickIntent.addCategory(Intent.CATEGORY_OPENABLE);
+              pickIntent.setType("image/*");
+
+              Intent cameraIntent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+              Intent chooser = Intent.createChooser(pickIntent, "Pilih atau Ambil Foto Selfie");
+              if (cameraIntent.resolveActivity(getPackageManager()) != null) {
+                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{ cameraIntent });
               }
+              startActivityForResult(chooser, FILE_CHOOSER_REQUEST_CODE);
             }
 
             @Override
@@ -529,11 +470,6 @@ jobs:
                 @NonNull String[] permissions,
                 @NonNull int[] grantResults) {
               super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-              if (requestCode == PERMISSION_REQUEST_CODE && pendingWebPermissionRequest != null) {
-                PermissionRequest req = pendingWebPermissionRequest;
-                pendingWebPermissionRequest = null;
-                runOnUiThread(() -> grantRequestedResources(req));
-              }
             }
 
             private boolean hasPermission(String permission) {

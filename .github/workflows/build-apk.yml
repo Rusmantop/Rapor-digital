@@ -1,4 +1,4 @@
-name: Build Multi-App APK (Kamera Aktif & Ikon Nama+Gambar)
+name: Build Multi-App APK (Kamera, Suara, Upload & Ikon Unik)
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       app_key:
-        description: "Pilih aplikasi (all, rapor, simkeu, bos, sekolah)"
+        description: "Pilih aplikasi (all, rapor, simkeu, bos, sekolah, sipena, ljk)"
         required: true
         default: "all"
         type: choice
@@ -16,6 +16,8 @@ on:
           - simkeu
           - bos
           - sekolah
+          - sipena
+          - ljk
 
 jobs:
   build-android:
@@ -31,11 +33,12 @@ jobs:
             id: "com.rapor.digital.app"
             apk: "Rapor-Digital.apk"
             badge: "RD"
-            label: "RAPOR"
+            label: "RAPOR SD"
             theme: "book"
+            frame: "squircle"
             c1: "14,165,233"
             c2: "79,70,229"
-            accent: "16,185,129"
+            accent: "52,211,153"
           - key: simkeu
             name: "SIMKEU Sekolah"
             id: "com.simkeu.sekolah.app"
@@ -43,9 +46,10 @@ jobs:
             badge: "SK"
             label: "SIMKEU"
             theme: "chart"
-            c1: "16,185,129"
-            c2: "6,95,70"
-            accent: "245,158,11"
+            frame: "round"
+            c1: "5,150,105"
+            c2: "15,118,110"
+            accent: "251,191,36"
           - key: bos
             name: "Aku Lapor Bos"
             id: "com.akulapor.bos.app"
@@ -53,9 +57,10 @@ jobs:
             badge: "BOS"
             label: "LAPOR BOS"
             theme: "wallet"
-            c1: "249,115,22"
-            c2: "185,28,28"
-            accent: "250,204,21"
+            frame: "hex"
+            c1: "234,88,12"
+            c2: "190,18,60"
+            accent: "253,224,71"
           - key: sekolah
             name: "Sekolah Digital"
             id: "com.sekolah.digital.app"
@@ -63,9 +68,32 @@ jobs:
             badge: "SD"
             label: "SEKOLAH"
             theme: "shield"
-            c1: "236,72,153"
-            c2: "124,58,237"
-            accent: "34,211,238"
+            frame: "diamond"
+            c1: "219,39,119"
+            c2: "109,40,217"
+            accent: "56,189,248"
+          - key: sipena
+            name: "SI PENA MUTU"
+            id: "com.sipena.mutu.app"
+            apk: "SI-PENA-MUTU.apk"
+            badge: "PM"
+            label: "PENA MUTU"
+            theme: "cap"
+            frame: "round"
+            c1: "37,99,235"
+            c2: "13,148,136"
+            accent: "244,114,182"
+          - key: ljk
+            name: "LJK Scan"
+            id: "com.ljk.scan.app"
+            apk: "LJK-Scan.apk"
+            badge: "LJ"
+            label: "LJK SCAN"
+            theme: "scan"
+            frame: "squircle"
+            c1: "124,58,237"
+            c2: "2,132,199"
+            accent: "163,230,53"
 
     steps:
       - name: 1. Checkout Repository
@@ -127,13 +155,15 @@ jobs:
           }
           EOF
 
-      - name: 5. Generate Ikon Campuran Gambar + Nama Aplikasi (1024x1024)
+      - name: 5. Generate Ikon Berbeda Total (Gambar, Bingkai, Tulisan & Warna)
         run: |
           mkdir -p assets
           if [ -f "apps/${{ matrix.app.key }}/icon.png" ]; then
             cp "apps/${{ matrix.app.key }}/icon.png" assets/icon.png
           else
             cat <<'PY' > /tmp/make_icon.py
+          import hashlib
+          import math
           import os
           from PIL import Image, ImageDraw, ImageFont
 
@@ -149,12 +179,30 @@ jobs:
                       return ImageFont.truetype(path, size)
               return ImageFont.load_default()
 
-          c1 = parse_rgb(os.environ["ICON_C1"])
-          c2 = parse_rgb(os.environ["ICON_C2"])
-          accent = parse_rgb(os.environ["ICON_ACCENT"])
-          theme = os.environ["ICON_THEME"]
-          badge = os.environ["ICON_BADGE"]
-          label = os.environ["ICON_LABEL"]
+          app_id = os.environ.get("APP_ID", "com.app")
+          app_name = os.environ.get("APP_NAME", "App")
+          digest = hashlib.sha256(f"{app_id}|{app_name}".encode("utf-8")).digest()
+
+          themes = ["book", "chart", "wallet", "shield", "cap", "scan"]
+          frames = ["squircle", "round", "hex", "diamond"]
+          palette_bank = [
+              ((14, 165, 233), (79, 70, 229), (52, 211, 153)),
+              ((5, 150, 105), (15, 118, 110), (251, 191, 36)),
+              ((234, 88, 12), (190, 18, 60), (253, 224, 71)),
+              ((219, 39, 119), (109, 40, 217), (56, 189, 248)),
+              ((37, 99, 235), (13, 148, 136), (244, 114, 182)),
+              ((124, 58, 237), (2, 132, 199), (163, 230, 53)),
+          ]
+
+          theme = os.environ.get("ICON_THEME") or themes[digest[0] % len(themes)]
+          frame = os.environ.get("ICON_FRAME") or frames[digest[1] % len(frames)]
+          p_c1, p_c2, p_acc = palette_bank[digest[2] % len(palette_bank)]
+
+          c1 = parse_rgb(os.environ["ICON_C1"]) if os.environ.get("ICON_C1") else p_c1
+          c2 = parse_rgb(os.environ["ICON_C2"]) if os.environ.get("ICON_C2") else p_c2
+          accent = parse_rgb(os.environ["ICON_ACCENT"]) if os.environ.get("ICON_ACCENT") else p_acc
+          badge = (os.environ.get("ICON_BADGE") or "".join(w[0] for w in app_name.split()[:2])).upper()[:3]
+          label = (os.environ.get("ICON_LABEL") or app_name).upper()
 
           size = 1024
           img = Image.new("RGBA", (size, size), (15, 23, 42, 255))
@@ -167,62 +215,78 @@ jobs:
               b = int(c1[2] * (1 - t) + c2[2] * t)
               draw.line([(0, y), (size, y)], fill=(r, g, b, 255))
 
-          pad = 64
-          draw.rounded_rectangle([pad, pad, size - pad, size - pad], radius=210, outline=(255, 255, 255, 120), width=12)
+          if frame == "round":
+              draw.ellipse([54, 54, size - 54, size - 54], outline=(255, 255, 255, 135), width=16)
+              draw.ellipse([110, 110, size - 110, size - 110], outline=accent, width=6)
+          elif frame == "hex":
+              cx, cy, rad = 512, 512, 446
+              pts = [(cx + rad * math.cos(math.radians(60 * i - 30)), cy + rad * math.sin(math.radians(60 * i - 30))) for i in range(6)]
+              draw.polygon(pts, outline=(255, 255, 255, 145), width=16)
+          elif frame == "diamond":
+              pts = [(512, 42), (982, 512), (512, 982), (42, 512)]
+              draw.polygon(pts, outline=(255, 255, 255, 145), width=16)
+          else:
+              draw.rounded_rectangle([58, 58, size - 58, size - 58], radius=220, outline=(255, 255, 255, 135), width=16)
 
-          left, top, right, bottom = 190, 175, 834, 675
+          left, top, right, bottom = 200, 180, 824, 665
           if theme == "book":
               mid = (left + right) // 2
-              draw.rounded_rectangle([left, top + 65, right, bottom - 30], radius=52, fill=(255, 255, 255, 248))
-              draw.line([(mid, top + 98), (mid, bottom - 62)], fill=c2, width=16)
-              for off in (155, 225, 295):
-                  draw.rounded_rectangle([left + 64, top + off, mid - 50, top + off + 24], radius=12, fill=(148, 163, 184, 255))
-                  draw.rounded_rectangle([mid + 50, top + off, right - 64, top + off + 24], radius=12, fill=(148, 163, 184, 255))
+              draw.rounded_rectangle([left, top + 60, right, bottom - 20], radius=52, fill=(255, 255, 255, 248))
+              draw.line([(mid, top + 92), (mid, bottom - 52)], fill=c2, width=16)
+              for off in (150, 220, 290):
+                  draw.rounded_rectangle([left + 64, top + off, mid - 48, top + off + 24], radius=12, fill=(100, 116, 139, 255))
+                  draw.rounded_rectangle([mid + 48, top + off, right - 64, top + off + 24], radius=12, fill=(100, 116, 139, 255))
           elif theme == "chart":
-              draw.rounded_rectangle([left, top + 45, right, bottom - 35], radius=56, fill=(255, 255, 255, 248))
+              draw.rounded_rectangle([left, top + 40, right, bottom - 25], radius=56, fill=(255, 255, 255, 248))
               bars = [
-                  (left + 100, bottom - 220, 108, c1),
-                  (left + 258, bottom - 335, 108, c2),
-                  (left + 416, bottom - 445, 108, accent),
+                  (left + 96, bottom - 210, 112, c1),
+                  (left + 256, bottom - 335, 112, c2),
+                  (left + 416, bottom - 445, 112, accent),
               ]
               for x0, y0, w, col in bars:
-                  draw.rounded_rectangle([x0, y0, x0 + w, bottom - 95], radius=22, fill=col)
+                  draw.rounded_rectangle([x0, y0, x0 + w, bottom - 85], radius=22, fill=col)
           elif theme == "wallet":
-              draw.rounded_rectangle([left, top + 95, right, bottom - 55], radius=64, fill=(255, 255, 255, 248))
-              draw.rounded_rectangle([right - 220, top + 215, right + 20, top + 375], radius=44, fill=accent, outline=(15, 23, 42, 255), width=10)
-              draw.ellipse([right - 150, top + 268, right - 98, top + 320], fill=(255, 255, 255, 255))
+              draw.rounded_rectangle([left, top + 95, right, bottom - 45], radius=64, fill=(255, 255, 255, 248))
+              draw.rounded_rectangle([right - 225, top + 215, right + 20, top + 375], radius=44, fill=accent, outline=(15, 23, 42, 255), width=10)
+              draw.ellipse([right - 155, top + 268, right - 103, top + 320], fill=(255, 255, 255, 255))
+          elif theme == "cap":
+              draw.polygon([(512, top + 40), (right + 15, top + 235), (512, top + 425), (left - 15, top + 235)], fill=(255, 255, 255, 248))
+              draw.rounded_rectangle([left + 135, top + 320, right - 135, bottom - 55], radius=42, fill=(255, 255, 255, 235))
+              draw.line([(right - 35, top + 245), (right - 35, bottom - 30)], fill=accent, width=18)
+          elif theme == "scan":
+              draw.rounded_rectangle([left + 25, top + 30, right - 25, bottom - 30], radius=54, fill=(15, 23, 42, 180), outline=(255, 255, 255, 245), width=12)
+              draw.line([(left + 75, 425), (right - 75, 425)], fill=accent, width=16)
+              for r_i in range(3):
+                  for c_i in range(3):
+                      qx = left + 125 + c_i * 145
+                      qy = top + 120 + r_i * 105
+                      col = accent if (r_i + c_i) % 2 == 0 else (255, 255, 255, 230)
+                      draw.rounded_rectangle([qx, qy, qx + 76, qy + 56], radius=12, fill=col)
           else:
-              pts = [
-                  (512, top + 25),
-                  (right - 25, top + 145),
-                  (right - 95, bottom - 150),
-                  (512, bottom - 15),
-                  (left + 95, bottom - 150),
-                  (left + 25, top + 145),
-              ]
+              pts = [(512, top + 20), (right - 15, top + 145), (right - 85, bottom - 140), (512, bottom - 10), (left + 85, bottom - 140), (left + 15, top + 145)]
               draw.polygon(pts, fill=(255, 255, 255, 248), outline=accent)
-              draw.ellipse([392, 345, 632, 585], fill=c2)
+              draw.ellipse([392, 330, 632, 570], fill=c2)
 
-          banner_rect = [125, 725, 899, 885]
-          draw.rounded_rectangle(banner_rect, radius=46, fill=(15, 23, 42, 225), outline=accent, width=8)
-          label_font = load_font(78 if len(label) <= 7 else 64)
+          draw.rounded_rectangle([120, 725, 904, 888], radius=48, fill=(15, 23, 42, 230), outline=accent, width=10)
+          label_font = load_font(74 if len(label) <= 8 else 58)
           lb = draw.textbbox((0, 0), label, font=label_font)
-          lw, lh = lb[2] - lb[0], lb[3] - lb[1]
-          draw.text((512 - lw / 2, 805 - lh / 2 - 6), label, fill=(255, 255, 255, 255), font=label_font)
+          draw.text((512 - (lb[2] - lb[0]) / 2, 806 - (lb[3] - lb[1]) / 2 - 6), label, fill=(255, 255, 255, 255), font=label_font)
 
-          bx, by, br = right - 10, top + 35, 108
+          bx, by, br = right - 10, top + 30, 108
           draw.ellipse([bx - br, by - br, bx + br, by + br], fill=accent, outline=(255, 255, 255, 255), width=12)
-          badge_font = load_font(66 if len(badge) >= 3 else 78)
+          badge_font = load_font(64 if len(badge) >= 3 else 78)
           bb = draw.textbbox((0, 0), badge, font=badge_font)
-          bw, bh = bb[2] - bb[0], bb[3] - bb[1]
-          draw.text((bx - bw / 2, by - bh / 2 - 6), badge, fill=(15, 23, 42, 255), font=badge_font)
+          draw.text((bx - (bb[2] - bb[0]) / 2, by - (bb[3] - bb[1]) / 2 - 6), badge, fill=(15, 23, 42, 255), font=badge_font)
 
           img.save("assets/icon.png")
           PY
+            APP_ID="${{ matrix.app.id }}" \
+            APP_NAME="${{ matrix.app.name }}" \
             ICON_C1="${{ matrix.app.c1 }}" \
             ICON_C2="${{ matrix.app.c2 }}" \
             ICON_ACCENT="${{ matrix.app.accent }}" \
             ICON_THEME="${{ matrix.app.theme }}" \
+            ICON_FRAME="${{ matrix.app.frame }}" \
             ICON_BADGE="${{ matrix.app.badge }}" \
             ICON_LABEL="${{ matrix.app.label }}" \
             python3 /tmp/make_icon.py
@@ -230,14 +294,16 @@ jobs:
           cp assets/icon.png assets/splash.png
           npx capacitor-assets generate --android || true
 
-      - name: 6. Update Nama Aplikasi & Izin Kamera di AndroidManifest.xml
+      - name: 6. Update Nama, versionCode & Semua Izin (Kamera, Suara, Upload)
         run: |
           cat <<'PY' > /tmp/update_manifest.py
           import os
+          import re
           import xml.etree.ElementTree as ET
           from pathlib import Path
 
           app_name = os.environ["APP_NAME"]
+          run_num = int(os.environ.get("RUN_NUMBER", "1"))
           android_ns = "http://schemas.android.com/apk/res/android"
           ET.register_namespace("android", android_ns)
 
@@ -256,6 +322,13 @@ jobs:
                   s_root.append(el)
               s_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
 
+          gradle_path = Path("android/app/build.gradle")
+          if gradle_path.exists():
+              text = gradle_path.read_text(encoding="utf-8")
+              text = re.sub(r"versionCode\s+\d+", f"versionCode {run_num}", text)
+              text = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.0.{run_num}"', text)
+              gradle_path.write_text(text, encoding="utf-8")
+
           manifest_path = Path("android/app/src/main/AndroidManifest.xml")
           tree = ET.parse(manifest_path)
           root = tree.getroot()
@@ -267,6 +340,8 @@ jobs:
               "android.permission.CAMERA",
               "android.permission.RECORD_AUDIO",
               "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.READ_MEDIA_IMAGES",
+              "android.permission.READ_MEDIA_AUDIO",
               "android.permission.POST_NOTIFICATIONS",
               "android.permission.VIBRATE",
           ]
@@ -274,6 +349,17 @@ jobs:
           for perm in permissions:
               if perm not in existing_perms:
                   root.insert(0, ET.Element("uses-permission", {f"{ns}name": perm}))
+
+          legacy_perms = [
+              ("android.permission.READ_EXTERNAL_STORAGE", "32"),
+              ("android.permission.WRITE_EXTERNAL_STORAGE", "32"),
+          ]
+          for perm, max_sdk in legacy_perms:
+              if perm not in existing_perms:
+                  root.insert(0, ET.Element("uses-permission", {
+                      f"{ns}name": perm,
+                      f"{ns}maxSdkVersion": max_sdk,
+                  }))
 
           existing_features = {el.attrib.get(f"{ns}name") for el in root.findall("uses-feature")}
           if "android.hardware.camera" not in existing_features:
@@ -286,12 +372,13 @@ jobs:
           if app is not None:
               app.set(f"{ns}usesCleartextTraffic", "true")
               app.set(f"{ns}label", "@string/app_name")
+              app.set(f"{ns}requestLegacyExternalStorage", "true")
 
           tree.write(manifest_path, encoding="utf-8", xml_declaration=True)
           PY
-          APP_NAME="${{ matrix.app.name }}" python3 /tmp/update_manifest.py
+          APP_NAME="${{ matrix.app.name }}" RUN_NUMBER="${{ github.run_number }}" python3 /tmp/update_manifest.py
 
-      - name: 7. Aktifkan Runtime Permission & Izin Kamera WebView Otomatis
+      - name: 7. Aktifkan Izin Kamera, Suara & File Chooser (Upload Ikon/Foto)
         run: |
           MAIN_ACTIVITY="android/app/src/main/java/$(echo "${{ matrix.app.id }}" | tr '.' '/')/MainActivity.java"
           mkdir -p "$(dirname "$MAIN_ACTIVITY")"
@@ -299,11 +386,17 @@ jobs:
           package ${{ matrix.app.id }};
 
           import android.Manifest;
+          import android.app.Activity;
+          import android.content.Intent;
           import android.content.pm.PackageManager;
+          import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
           import android.webkit.PermissionRequest;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
+          import android.webkit.WebView;
           import androidx.annotation.NonNull;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
@@ -314,7 +407,9 @@ jobs:
 
           public class MainActivity extends BridgeActivity {
             private static final int PERMISSION_REQUEST_CODE = 1001;
+            private static final int FILE_CHOOSER_REQUEST_CODE = 1002;
             private PermissionRequest pendingWebPermissionRequest;
+            private ValueCallback<Uri[]> pendingFilePathCallback;
 
             @Override
             public void onCreate(Bundle savedInstanceState) {
@@ -324,6 +419,8 @@ jobs:
               settings.setMediaPlaybackRequiresUserGesture(false);
               settings.setJavaScriptEnabled(true);
               settings.setDomStorageEnabled(true);
+              settings.setAllowFileAccess(true);
+              settings.setAllowContentAccess(true);
 
               requestDevicePermissions();
 
@@ -354,6 +451,32 @@ jobs:
                     }
                   });
                 }
+
+                @Override
+                public boolean onShowFileChooser(
+                    WebView webView,
+                    ValueCallback<Uri[]> filePathCallback,
+                    WebChromeClient.FileChooserParams fileChooserParams) {
+                  if (pendingFilePathCallback != null) {
+                    pendingFilePathCallback.onReceiveValue(null);
+                  }
+                  pendingFilePathCallback = filePathCallback;
+
+                  Intent intent = fileChooserParams.createIntent();
+                  intent.addCategory(Intent.CATEGORY_OPENABLE);
+                  try {
+                    startActivityForResult(intent, FILE_CHOOSER_REQUEST_CODE);
+                  } catch (Exception e) {
+                    Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+                    fallback.addCategory(Intent.CATEGORY_OPENABLE);
+                    fallback.setType("*/*");
+                    startActivityForResult(
+                      Intent.createChooser(fallback, "Pilih File / Ikon"),
+                      FILE_CHOOSER_REQUEST_CODE
+                    );
+                  }
+                  return true;
+                }
               });
             }
 
@@ -376,6 +499,27 @@ jobs:
                 request.deny();
               } else {
                 request.grant(granted.toArray(new String[0]));
+              }
+            }
+
+            @Override
+            public void onActivityResult(int requestCode, int resultCode, Intent data) {
+              super.onActivityResult(requestCode, resultCode, data);
+              if (requestCode == FILE_CHOOSER_REQUEST_CODE && pendingFilePathCallback != null) {
+                Uri[] results = null;
+                if (resultCode == Activity.RESULT_OK && data != null) {
+                  if (data.getClipData() != null) {
+                    int count = data.getClipData().getItemCount();
+                    results = new Uri[count];
+                    for (int i = 0; i < count; i++) {
+                      results[i] = data.getClipData().getItemAt(i).getUri();
+                    }
+                  } else if (data.getData() != null) {
+                    results = new Uri[]{ data.getData() };
+                  }
+                }
+                pendingFilePathCallback.onReceiveValue(results);
+                pendingFilePathCallback = null;
               }
             }
 
@@ -404,9 +548,20 @@ jobs:
               if (!hasPermission(Manifest.permission.RECORD_AUDIO)) {
                 needed.add(Manifest.permission.RECORD_AUDIO);
               }
-              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                  && !hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
-                needed.add(Manifest.permission.POST_NOTIFICATIONS);
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (!hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
+                  needed.add(Manifest.permission.POST_NOTIFICATIONS);
+                }
+                if (!hasPermission(Manifest.permission.READ_MEDIA_IMAGES)) {
+                  needed.add(Manifest.permission.READ_MEDIA_IMAGES);
+                }
+                if (!hasPermission(Manifest.permission.READ_MEDIA_AUDIO)) {
+                  needed.add(Manifest.permission.READ_MEDIA_AUDIO);
+                }
+              } else {
+                if (!hasPermission(Manifest.permission.READ_EXTERNAL_STORAGE)) {
+                  needed.add(Manifest.permission.READ_EXTERNAL_STORAGE);
+                }
               }
               if (!needed.isEmpty()) {
                 ActivityCompat.requestPermissions(

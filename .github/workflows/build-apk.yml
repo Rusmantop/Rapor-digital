@@ -1,4 +1,4 @@
-name: Build Multi-App APK (Kamera Plugin, Upload & Ikon Unik)
+name: Build Multi-App APK (Stabil, Ikon Unik & Izin Lengkap)
 
 on:
   push:
@@ -111,15 +111,20 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: 2b. Cache Gradle & Android Dependencies
-        uses: gradle/actions/setup-gradle@v4
+      - name: 2b. Cache Gradle (Terpisah per App)
+        uses: actions/cache@v4
         with:
-          cache-read-only: false
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-jdk21-${{ matrix.app.key }}-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-jdk21-
 
-      - name: 3. Install Capacitor, Camera Plugin & Asset Generator
+      - name: 3. Install Capacitor & Asset Generator
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/camera
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npm install -D @capacitor/assets
           pip install pillow
 
@@ -151,11 +156,6 @@ jobs:
             "server": {
               "androidScheme": "https",
               "allowMixedContent": true
-            },
-            "plugins": {
-              "Camera": {
-                "presentationStyle": "fullscreen"
-              }
             }
           }
           EOF
@@ -355,11 +355,10 @@ jobs:
               if perm not in existing_perms:
                   root.insert(0, ET.Element("uses-permission", {f"{ns}name": perm}))
 
-          legacy_perms = [
+          for perm, max_sdk in [
               ("android.permission.READ_EXTERNAL_STORAGE", "32"),
               ("android.permission.WRITE_EXTERNAL_STORAGE", "32"),
-          ]
-          for perm, max_sdk in legacy_perms:
+          ]:
               if perm not in existing_perms:
                   root.insert(0, ET.Element("uses-permission", {
                       f"{ns}name": perm,
@@ -383,7 +382,7 @@ jobs:
           PY
           APP_NAME="${{ matrix.app.name }}" RUN_NUMBER="${{ github.run_number }}" python3 /tmp/update_manifest.py
 
-      - name: 7. Runtime Permission & File Chooser Aman (Tanpa Menimpa BridgeWebChromeClient)
+      - name: 7. Runtime Permission & WebView Settings Aman
         run: |
           MAIN_ACTIVITY="android/app/src/main/java/$(echo "${{ matrix.app.id }}" | tr '.' '/')/MainActivity.java"
           mkdir -p "$(dirname "$MAIN_ACTIVITY")"
@@ -391,15 +390,10 @@ jobs:
           package ${{ matrix.app.id }};
 
           import android.Manifest;
-          import android.app.Activity;
-          import android.content.Intent;
           import android.content.pm.PackageManager;
-          import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
-          import android.webkit.ValueCallback;
           import android.webkit.WebSettings;
-          import androidx.annotation.NonNull;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
@@ -408,68 +402,20 @@ jobs:
 
           public class MainActivity extends BridgeActivity {
             private static final int PERMISSION_REQUEST_CODE = 1001;
-            private static final int FILE_CHOOSER_REQUEST_CODE = 1002;
-            private ValueCallback<Uri[]> pendingFilePathCallback;
 
             @Override
             public void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
 
-              WebSettings settings = this.bridge.getWebView().getSettings();
-              settings.setMediaPlaybackRequiresUserGesture(false);
-              settings.setJavaScriptEnabled(true);
-              settings.setDomStorageEnabled(true);
-              settings.setAllowFileAccess(true);
-              settings.setAllowContentAccess(true);
-
+              if (this.bridge != null && this.bridge.getWebView() != null) {
+                WebSettings settings = this.bridge.getWebView().getSettings();
+                settings.setMediaPlaybackRequiresUserGesture(false);
+                settings.setJavaScriptEnabled(true);
+                settings.setDomStorageEnabled(true);
+                settings.setAllowFileAccess(true);
+                settings.setAllowContentAccess(true);
+              }
               requestDevicePermissions();
-            }
-
-            public void openSelfieChooser(ValueCallback<Uri[]> callback) {
-              if (pendingFilePathCallback != null) {
-                pendingFilePathCallback.onReceiveValue(null);
-              }
-              pendingFilePathCallback = callback;
-
-              Intent pickIntent = new Intent(Intent.ACTION_GET_CONTENT);
-              pickIntent.addCategory(Intent.CATEGORY_OPENABLE);
-              pickIntent.setType("image/*");
-
-              Intent cameraIntent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
-              Intent chooser = Intent.createChooser(pickIntent, "Pilih atau Ambil Foto Selfie");
-              if (cameraIntent.resolveActivity(getPackageManager()) != null) {
-                chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{ cameraIntent });
-              }
-              startActivityForResult(chooser, FILE_CHOOSER_REQUEST_CODE);
-            }
-
-            @Override
-            public void onActivityResult(int requestCode, int resultCode, Intent data) {
-              super.onActivityResult(requestCode, resultCode, data);
-              if (requestCode == FILE_CHOOSER_REQUEST_CODE && pendingFilePathCallback != null) {
-                Uri[] results = null;
-                if (resultCode == Activity.RESULT_OK && data != null) {
-                  if (data.getClipData() != null) {
-                    int count = data.getClipData().getItemCount();
-                    results = new Uri[count];
-                    for (int i = 0; i < count; i++) {
-                      results[i] = data.getClipData().getItemAt(i).getUri();
-                    }
-                  } else if (data.getData() != null) {
-                    results = new Uri[]{ data.getData() };
-                  }
-                }
-                pendingFilePathCallback.onReceiveValue(results);
-                pendingFilePathCallback = null;
-              }
-            }
-
-            @Override
-            public void onRequestPermissionsResult(
-                int requestCode,
-                @NonNull String[] permissions,
-                @NonNull int[] grantResults) {
-              super.onRequestPermissionsResult(requestCode, permissions, grantResults);
             }
 
             private boolean hasPermission(String permission) {
@@ -478,33 +424,17 @@ jobs:
 
             private void requestDevicePermissions() {
               List<String> needed = new ArrayList<>();
-              if (!hasPermission(Manifest.permission.CAMERA)) {
-                needed.add(Manifest.permission.CAMERA);
-              }
-              if (!hasPermission(Manifest.permission.RECORD_AUDIO)) {
-                needed.add(Manifest.permission.RECORD_AUDIO);
-              }
+              if (!hasPermission(Manifest.permission.CAMERA)) needed.add(Manifest.permission.CAMERA);
+              if (!hasPermission(Manifest.permission.RECORD_AUDIO)) needed.add(Manifest.permission.RECORD_AUDIO);
               if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                if (!hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
-                  needed.add(Manifest.permission.POST_NOTIFICATIONS);
-                }
-                if (!hasPermission(Manifest.permission.READ_MEDIA_IMAGES)) {
-                  needed.add(Manifest.permission.READ_MEDIA_IMAGES);
-                }
-                if (!hasPermission(Manifest.permission.READ_MEDIA_AUDIO)) {
-                  needed.add(Manifest.permission.READ_MEDIA_AUDIO);
-                }
+                if (!hasPermission(Manifest.permission.POST_NOTIFICATIONS)) needed.add(Manifest.permission.POST_NOTIFICATIONS);
+                if (!hasPermission(Manifest.permission.READ_MEDIA_IMAGES)) needed.add(Manifest.permission.READ_MEDIA_IMAGES);
+                if (!hasPermission(Manifest.permission.READ_MEDIA_AUDIO)) needed.add(Manifest.permission.READ_MEDIA_AUDIO);
               } else {
-                if (!hasPermission(Manifest.permission.READ_EXTERNAL_STORAGE)) {
-                  needed.add(Manifest.permission.READ_EXTERNAL_STORAGE);
-                }
+                if (!hasPermission(Manifest.permission.READ_EXTERNAL_STORAGE)) needed.add(Manifest.permission.READ_EXTERNAL_STORAGE);
               }
               if (!needed.isEmpty()) {
-                ActivityCompat.requestPermissions(
-                  this,
-                  needed.toArray(new String[0]),
-                  PERMISSION_REQUEST_CODE
-                );
+                ActivityCompat.requestPermissions(this, needed.toArray(new String[0]), PERMISSION_REQUEST_CODE);
               }
             }
           }
@@ -512,14 +442,14 @@ jobs:
 
       - name: 8. Sync & Build APK Debug (Dengan Retry Anti-429)
         env:
-          GRADLE_OPTS: "-Dorg.gradle.workers.max=2"
+          GRADLE_OPTS: "-Dorg.gradle.workers.max=2 -Xmx3g"
         run: |
           npx cap sync android
           cd android
           chmod +x gradlew
           ATTEMPT=1
           MAX_ATTEMPTS=4
-          until ./gradlew assembleDebug --no-daemon --max-workers=2; do
+          until ./gradlew assembleDebug --no-daemon --max-workers=2 --stacktrace; do
             if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
               exit 1
             fi

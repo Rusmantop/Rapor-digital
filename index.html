@@ -25,16 +25,59 @@
   </script>
   <style>
     /* =========================================================================
-       BASE & FULL-PAGE OVERLAY STYLES (AMAN UNTUK BLOGGER & STANDALONE)
+       NEON ELEGAN MEWAH & SIMPLE THEME (TIDAK MEMPENGARUHI CETAK A4)
        ========================================================================= */
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      font-family: 'Inter', system-ui, sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
-      overflow-x: hidden;
+    body {
+      background: #f4f7fb;
+    }
+    html.dark, html.dark body {
+      background: radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.08), transparent 38%),
+                  radial-gradient(circle at 88% 85%, rgba(168, 85, 247, 0.08), transparent 40%),
+                  #060913;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(14, 165, 233, 0.18);
+      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(45, 212, 191, 0.10);
+      backdrop-filter: blur(12px);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .card:hover {
+      border-color: rgba(45, 212, 191, 0.42);
+      box-shadow: 0 8px 28px rgba(6, 182, 212, 0.12), 0 0 18px rgba(45, 212, 191, 0.12);
+    }
+    html.dark .card {
+      background: linear-gradient(155deg, rgba(13, 19, 36, 0.92), rgba(9, 13, 25, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), 0 0 18px rgba(14, 165, 233, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+      border: 1px solid rgba(94, 234, 212, 0.35);
+      box-shadow: 0 0 16px rgba(20, 184, 166, 0.32), 0 4px 12px rgba(2, 132, 199, 0.22);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.55), 0 6px 16px rgba(20, 184, 166, 0.36);
+    }
+    .btn-indigo {
+      background: linear-gradient(135deg, #4f46e5 0%, #9333ea 100%);
+      border: 1px solid rgba(196, 181, 253, 0.35);
+      box-shadow: 0 0 16px rgba(129, 140, 248, 0.32), 0 4px 12px rgba(147, 51, 234, 0.22);
+    }
+    .btn-indigo:hover {
+      box-shadow: 0 0 24px rgba(192, 132, 252, 0.55), 0 6px 16px rgba(99, 102, 241, 0.36);
+    }
+    #appTopHeader {
+      box-shadow: 0 4px 22px rgba(6, 182, 212, 0.10);
+    }
+    html.dark #appTopHeader {
+      box-shadow: 0 4px 24px rgba(56, 189, 248, 0.14);
+    }
+    #bottomNav {
+      display: none !important;
+    }
+    #mainContentShell {
+      padding-bottom: 1.75rem !important;
     }
     html.dark, html.dark body {
       background-color: #090d16;
@@ -263,6 +306,42 @@
     }
     .btn-danger:hover { background: #b91c1c; }
 
+    /* =========================================================================
+       NEON ELEGAN ACCENT THEME (TIDAK MEMPENGARUHI CETAK A4)
+       ========================================================================= */
+    .card {
+      box-shadow: 0 2px 14px rgba(13, 148, 136, 0.08), 0 0 0 1px rgba(20, 184, 166, 0.14);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .card:hover {
+      box-shadow: 0 4px 20px rgba(6, 182, 212, 0.14), 0 0 0 1px rgba(45, 212, 191, 0.35);
+    }
+    html.dark .card {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.94), rgba(17, 24, 39, 0.96));
+      border-color: rgba(45, 212, 191, 0.28);
+      box-shadow: 0 0 18px rgba(20, 184, 166, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0d9488, #06b6d4);
+      box-shadow: 0 0 14px rgba(20, 184, 166, 0.38), 0 2px 8px rgba(6, 182, 212, 0.28);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 0 20px rgba(45, 212, 191, 0.58), 0 4px 12px rgba(6, 182, 212, 0.4);
+    }
+    .btn-indigo {
+      background: linear-gradient(135deg, #4f46e5, #a855f7);
+      box-shadow: 0 0 14px rgba(129, 140, 248, 0.38), 0 2px 8px rgba(168, 85, 247, 0.28);
+    }
+    .btn-indigo:hover {
+      box-shadow: 0 0 20px rgba(167, 139, 250, 0.58), 0 4px 12px rgba(192, 132, 252, 0.4);
+    }
+    #appTopHeader {
+      box-shadow: 0 2px 16px rgba(6, 182, 212, 0.12);
+    }
+    html.dark #appTopHeader {
+      box-shadow: 0 2px 18px rgba(45, 212, 191, 0.18);
+    }
+
     .input-field {
       width: 100%;
       border-radius: 0.75rem;
@@ -438,26 +517,7 @@
       }
     }
   </style>
-    <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#0f766e" />
 </head>
-
-  <!-- ... tag lain milikmu ... -->
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#000000" />
-
-<body>
-  <!-- ... konten html kamu ... -->
-
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
-    }
-  </script>
-</body>
-
 <body>
   <div id="printMountArea"></div>
 
@@ -629,13 +689,13 @@
         </aside>
 
         <!-- MAIN WORKSPACE -->
-        <div id="mainContentShell" class="flex-1 lg:pl-[17rem] pb-24 transition-all duration-200 w-full min-w-0">
+        <div id="mainContentShell" class="flex-1 lg:pl-[17rem] pb-8 transition-all duration-200 w-full min-w-0">
           <main id="main" class="max-w-7xl mx-auto p-3 sm:p-5 space-y-5"></main>
         </div>
       </div>
 
-      <!-- BOTTOM NAVIGATION BAR (DYNAMIC PER ROLE) -->
-      <nav id="bottomNav" class="fixed bottom-0 left-0 right-0 lg:left-[17rem] z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 grid grid-cols-6 lg:grid-cols-5 py-1.5 px-1 text-[10px] sm:text-[11px] 2xl:text-xs font-bold transition-all duration-200 no-print"></nav>
+      <!-- BOTTOM NAVIGATION BAR (DYNAMIC PER ROLE - DISEMBUNYIKAN VIA CSS) -->
+      <nav id="bottomNav" class="hidden"></nav>
     </div>
 
     <!-- =====================================================================
@@ -853,24 +913,7 @@
     <div id="liveToastContainer" class="fixed bottom-16 lg:bottom-5 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none no-print"></div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-    import {
-      getAuth,
-      signInWithEmailAndPassword,
-      signInAnonymously,
-      signOut
-    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-    import {
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      deleteDoc,
-      onSnapshot,
-      serverTimestamp
-    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
-
+  <script>
     // =========================================================================
     // 0. KONFIGURASI DUAL-MODE (PREVIEW & PRODUKSI FIREBASE)
     // =========================================================================
@@ -888,15 +931,39 @@
     let fbApp = null;
     let fbAuth = null;
     let fbDb = null;
+    let signInWithEmailAndPassword = async () => { throw new Error('Firebase belum dikonfigurasi.'); };
+    let signInAnonymously = async () => {};
+    let signOut = async () => {};
+    let collection = null;
+    let doc = null;
+    let setDoc = async () => {};
+    let deleteDoc = async () => {};
+    let onSnapshot = () => {};
+    let serverTimestamp = () => new Date().toISOString();
 
-    try {
-      if (firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId) {
-        fbApp = initializeApp(firebaseConfig);
-        fbAuth = getAuth(fbApp);
-        fbDb = getFirestore(fbApp);
+    // Muat Firebase secara dinamis hanya jika apiKey sudah diisi agar tidak memblokir tombol Login
+    async function initFirebaseSafely() {
+      if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) return;
+      try {
+        const appMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+        const authMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+        const fsMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+        fbApp = appMod.initializeApp(firebaseConfig);
+        fbAuth = authMod.getAuth(fbApp);
+        fbDb = fsMod.getFirestore(fbApp);
+        signInWithEmailAndPassword = authMod.signInWithEmailAndPassword;
+        signInAnonymously = authMod.signInAnonymously;
+        signOut = authMod.signOut;
+        collection = fsMod.collection;
+        doc = fsMod.doc;
+        setDoc = fsMod.setDoc;
+        deleteDoc = fsMod.deleteDoc;
+        onSnapshot = fsMod.onSnapshot;
+        serverTimestamp = fsMod.serverTimestamp;
+        setupRealtimeListeners();
+      } catch (err) {
+        console.warn('Firebase berjalan dalam mode lokal/offline:', err.message);
       }
-    } catch (err) {
-      console.warn('Firebase berjalan dalam mode lokal/offline:', err.message);
     }
 
     // =========================================================================
@@ -1235,6 +1302,8 @@
       selectedBukuIndukStudentId: '',
       selectedPiagamRank: 1,
       selectedPiagamDesign: 1,
+      piagamCustomWinnersMap: {},
+      piagamCustomDesignMap: {},
       expandedAdminSchoolId: 'sdn-kecipir-01',
       openVerifSchoolIds: ['sdn-kecipir-01'],
       schools: JSON.parse(JSON.stringify(DEFAULT_SCHOOLS)),
@@ -1242,6 +1311,7 @@
       students: [],
       archives: [],
       tpMap: {},
+      tpDocsMap: {},
       manualDescMap: {},
       gradesMap: {},
       penerimaanMap: {},
@@ -1540,12 +1610,69 @@
         state.notifications = [
           {
             id: 'notif-1',
-            title: 'Sistem Rapor 7 KAIH Siap',
-            message: 'Tampilan Admin & Guru telah disesuaikan per peran. Menu verifikasi dikelompokkan per Satpendik.',
+            title: 'Sistem Siap Digunakan',
+            message: 'Rapor Digital SD Kurikulum Merdeka aktif dalam mode offline/online.',
             time: 'Baru saja'
           }
         ];
       }
+    }
+
+    function getActiveSchool() {
+      return state.schools.find(s => s.id === state.activeSchoolId) || state.schools[0] || DEFAULT_SCHOOLS[0];
+    }
+
+    function getStudentsForActiveClass() {
+      const list = state.students.filter(
+        s => s.schoolId === state.activeSchoolId && s.kelas === state.activeKelas
+      );
+      if (state.studentSortOrder === 'alpha_desc') {
+        return [...list].sort((a, b) => String(b.nama || '').localeCompare(String(a.nama || ''), 'id'));
+      }
+      return [...list].sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
+    }
+
+    function getActiveTeacherForClass() {
+      return (
+        state.staffList.find(
+          g => g.schoolId === state.activeSchoolId && g.kelas === state.activeKelas && g.approved
+        ) ||
+        state.staffList.find(g => g.schoolId === state.activeSchoolId && g.approved) ||
+        state.user ||
+        { name: 'Wali Kelas', nip: '-' }
+      );
+    }
+
+    window.setStudentSortOrder = function(order) {
+      state.studentSortOrder = order === 'alpha_desc' ? 'alpha_desc' : 'alpha_asc';
+      persistStateLocally();
+      renderActivePage();
+    };
+
+    window.spinSelectStudent = function(stateKey, delta) {
+      const students = getStudentsForActiveClass();
+      if (students.length === 0) return;
+      const curId = state[stateKey];
+      let idx = students.findIndex(s => s.id === curId);
+      if (idx < 0) idx = 0;
+      idx = (idx + delta + students.length) % students.length;
+      state[stateKey] = students[idx].id;
+      renderActivePage();
+    };
+
+    function buildStudentSpinSelectorHtml(students, selectedId, stateKey, withSpinIcon = true) {
+      return `
+        <div class="spin-nav-group flex-1 sm:flex-initial">
+          ${withSpinIcon ? `<span class="menu-spin-icon px-1.5 text-teal-600 dark:text-cyan-400 text-sm" title="Pindah siswa cepat">🔄</span>` : ''}
+          <select onchange="state['${stateKey}']=this.value; renderActivePage();" class="input-field py-1.5 px-2.5 text-xs font-bold min-w-[180px] sm:min-w-[230px]">
+            ${students.map(s => `<option value="${s.id}" ${s.id === selectedId ? 'selected' : ''}>${s.nama} (${s.nis || '-'})</option>`).join('')}
+          </select>
+          <div class="spin-btn-pair">
+            <button type="button" class="spin-btn-item" onclick="spinSelectStudent('${stateKey}', -1)" title="Siswa Sebelumnya">▲</button>
+            <button type="button" class="spin-btn-item" onclick="spinSelectStudent('${stateKey}', 1)" title="Siswa Berikutnya">▼</button>
+          </div>
+        </div>
+      `;
     }
 
     function loadStateFromLocalStorage() {
@@ -1559,7 +1686,10 @@
             if (Array.isArray(parsed.students)) state.students = parsed.students;
             if (Array.isArray(parsed.archives)) state.archives = parsed.archives;
             if (parsed.tpMap) state.tpMap = parsed.tpMap;
+            if (parsed.tpDocsMap) state.tpDocsMap = parsed.tpDocsMap;
             if (parsed.manualDescMap) state.manualDescMap = parsed.manualDescMap;
+            if (parsed.piagamCustomWinnersMap) state.piagamCustomWinnersMap = parsed.piagamCustomWinnersMap;
+            if (parsed.piagamCustomDesignMap) state.piagamCustomDesignMap = parsed.piagamCustomDesignMap;
             if (parsed.gradesMap) state.gradesMap = parsed.gradesMap;
             if (parsed.penerimaanMap) state.penerimaanMap = parsed.penerimaanMap;
             if (parsed.pengembalianMap) state.pengembalianMap = parsed.pengembalianMap;
@@ -1630,7 +1760,10 @@
           students: state.students,
           archives: state.archives,
           tpMap: state.tpMap,
+          tpDocsMap: state.tpDocsMap,
           manualDescMap: state.manualDescMap,
+          piagamCustomWinnersMap: state.piagamCustomWinnersMap,
+          piagamCustomDesignMap: state.piagamCustomDesignMap,
           gradesMap: state.gradesMap,
           penerimaanMap: state.penerimaanMap,
           pengembalianMap: state.pengembalianMap
@@ -1643,61 +1776,24 @@
     }
 
     // =========================================================================
-    // 3. HELPER FUNCTIONS (DATA ACCESS, 5 TP PER MAPEL, SORTING, NOTIFIKASI)
+    // 5A. TAMPILAN KHUSUS ADMINISTRATOR (TANPA AKSI CEPAT, NEON ELEGAN)
     // =========================================================================
-    function getActiveSchool() {
-      return state.schools.find(s => s.id === state.activeSchoolId) || state.schools[0] || DEFAULT_SCHOOLS[0];
-    }
+    function renderAdminSatpendikDashboard() {
+      const totalSatpendik = state.schools.length;
+      const totalGuruAktif = state.staffList.filter(g => g.role === 'guru' && g.approved).length;
+      const pendingGuru = state.staffList.filter(g => !g.approved);
+      const totalSiswaSemua = state.students.length;
 
-    function getActiveTeacherForClass(schoolId = state.activeSchoolId, kelas = state.activeKelas) {
-      return state.staffList.find(g => g.schoolId === schoolId && g.kelas === kelas && g.approved)
-        || (state.user && state.user.role === 'guru' ? state.user : null)
-        || { name: 'Wali Kelas ' + kelas, nip: '-' };
-    }
-
-    function getStudentsForActiveClass() {
-      const list = state.students.filter(
-        s => s.schoolId === state.activeSchoolId && s.kelas === state.activeKelas
-      );
-      const copy = [...list];
-      if (state.studentSortOrder === 'alpha_asc') {
-        copy.sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
-      } else if (state.studentSortOrder === 'alpha_desc') {
-        copy.sort((a, b) => String(b.nama || '').localeCompare(String(a.nama || ''), 'id'));
-      }
-      return copy;
-    }
-
-    window.setStudentSortOrder = function(order) {
-      state.studentSortOrder = order;
-      persistStateLocally();
-      renderActivePage();
-      showToast(order === 'alpha_asc' ? 'Daftar diurutkan Abjad A → Z' : 'Daftar diurutkan Abjad Z → A');
-    };
-
-    window.cycleSelectedStudent = function(targetStateKey, delta) {
-      const students = getStudentsForActiveClass();
-      if (students.length === 0) return;
-      const currentId = state[targetStateKey];
-      let idx = students.findIndex(s => s.id === currentId);
-      if (idx < 0) idx = 0;
-      idx = (idx + delta + students.length) % students.length;
-      state[targetStateKey] = students[idx].id;
-      renderActivePage();
-    };
-
-    function buildStudentSpinSelectorHtml(students, selectedId, targetStateKey, extraInfo = false) {
-      const idx = Math.max(0, students.findIndex(s => s.id === selectedId));
       return `
-        <div class="spin-nav-group flex-1 max-w-md">
-          <span class="menu-spin-icon text-sm pl-1.5 shrink-0" title="Navigasi Siswa">🔄</span>
-          <select onchange="state.${targetStateKey}=this.value; renderActivePage()" class="input-field border-0 bg-transparent py-1.5 px-2 text-xs sm:text-sm font-bold flex-1 min-w-0 focus:ring-0">
-            ${students.map(x => `<option value="${x.id}" ${x.id === selectedId ? 'selected' : ''}>${x.nama}${extraInfo ? ` (${x.nis || '-'})` : ''}</option>`).join('')}
-          </select>
-          <span class="text-[10px] font-extrabold text-slate-500 dark:text-slate-400 px-1 shrink-0">${idx + 1}/${students.length}</span>
-          <div class="spin-btn-pair shrink-0">
-            <button type="button" onclick="cycleSelectedStudent('${targetStateKey}', -1)" class="spin-btn-item" title="Siswa Sebelumnya (Atas)">▲</button>
-            <button type="button" onclick="cycleSelectedStudent('${targetStateKey}', 1)" class="spin-btn-item" title="Siswa Berikutnya (Bawah)">▼</button>
+        <div class="rounded-3xl p-5 sm:p-7 bg-gradient-to-r from-slate-900 via-indigo-950 to-purple-950 border border-cyan-400/25 text-white shadow-[0_0_28px_rgba(99,102,241,0.22)]">
+          <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-cyan-300/30 text-xs font-bold text-cyan-200">
+              <span>🛡️ Panel Kontrol Administrator</span>
+              <span>•</span>
+              <span>${totalSatpendik} Satuan Pendidikan</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Manajemen Satpendik, Guru &amp; Verifikasi</h2>
+            <p class="text-xs sm:text-sm text-slate-300">Pantau daftar Satuan Pendidikan, guru aktif, dan jumlah peserta didik. Seluruh menu pengelolaan tersedia di panel navigasi samping (☰).</p>
           </div>
         </div>
       `;
@@ -2650,44 +2746,21 @@
       const topStudent = ranked[0];
       const activeJadwal = school.waktuPembagianRapor || (state.activeSemester === '1' ? school.tanggalRaporSem1 : school.tanggalRaporSem2);
 
-      const guruMenus = [
-        { page: 'sekolah', icon: '🏫', title: 'Perubahan Data', desc: 'Ubah data sekolah, kepala sekolah, wali kelas & logo', color: 'from-sky-500 to-blue-600' },
-        { page: 'siswa', icon: '👨‍🎓', title: 'Data & Identitas Siswa', desc: `${students.length} peserta didik aktif Kelas ${state.activeKelas}`, color: 'from-emerald-500 to-teal-600' },
-        { page: 'nilai', icon: '📝', title: 'Input Nilai & 7 KAIH', desc: 'Nilai akhir 10 mapel, kokurikuler 7 KAIH & kehadiran', color: 'from-amber-500 to-orange-600' },
-        { page: 'rapor', icon: '🖨️', title: 'Cetak Rapor (A4)', desc: 'Format 3 Halaman Resmi (Cover + Hal 1–3)', color: 'from-indigo-500 to-purple-600' },
-        { page: 'rekap', icon: '📊', title: 'Rekap & Peringkat', desc: 'Leger nilai otomatis & peringkat kelas', color: 'from-rose-500 to-pink-600' },
-        { page: 'piagam', icon: '🏆', title: 'Piagam Peringkat 1–3', desc: 'Piagam Desain Klasik & Merdeka + Logo Satpendik', color: 'from-yellow-500 to-amber-600' },
-        { page: 'penerimaan', icon: '📥', title: 'Penerimaan Rapor', desc: 'Daftar tanda terima penyerahan rapor ke orang tua', color: 'from-cyan-500 to-teal-600' },
-        { page: 'pengembalian', icon: '📤', title: 'Pengembalian Rapor', desc: 'Daftar tanda terima pengembalian rapor ke sekolah', color: 'from-violet-500 to-indigo-600' },
-        { page: 'bukuinduk', icon: '📚', title: 'Buku Induk Siswa', desc: 'Arsip lembar buku induk per peserta didik (A4)', color: 'from-fuchsia-500 to-purple-600' },
-        { page: 'arsip', icon: '🗄️', title: 'Arsip Data & Nilai', desc: 'Simpan & buka kembali arsip data siswa dan nilai', color: 'from-slate-600 to-teal-700' }
-      ];
-
       return `
-        <div class="rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-teal-700 via-emerald-700 to-cyan-700 text-white shadow-lg space-y-4">
-          <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div class="space-y-1">
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-bold">
-                <span>👩‍🏫 Wali Kelas ${state.activeKelas}</span>
-                <span>•</span>
-                <span>Semester ${state.activeSemester} (${state.activeSemester === '1' ? 'Ganjil' : 'Genap'})</span>
-              </div>
-              <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">${school.namaSekolah}</h2>
-              <p class="text-xs sm:text-sm text-teal-100">${school.alamat} • Tahun Ajaran ${school.tahunAjaran}</p>
+        <div class="rounded-3xl p-5 sm:p-7 bg-gradient-to-r from-slate-900 via-teal-950 to-cyan-950 border border-teal-400/30 text-white shadow-[0_0_28px_rgba(20,184,166,0.2)] space-y-4">
+          <div class="space-y-1.5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-teal-300/30 text-xs font-bold text-teal-200">
+              <span>👩‍🏫 Wali Kelas ${state.activeKelas}</span>
+              <span>•</span>
+              <span>Semester ${state.activeSemester} (${state.activeSemester === '1' ? 'Ganjil' : 'Genap'})</span>
             </div>
-            <div class="flex flex-wrap gap-2 shrink-0">
-              <button type="button" onclick="navigateTo('nilai')" class="px-4 py-2.5 rounded-xl bg-white text-teal-900 font-extrabold text-xs shadow hover:bg-slate-100 transition">
-                📝 Input Nilai
-              </button>
-              <button type="button" onclick="navigateTo('rapor')" class="px-4 py-2.5 rounded-xl bg-slate-950/30 border border-white/30 text-white font-extrabold text-xs hover:bg-slate-950/45 transition">
-                🖨️ Cetak Rapor
-              </button>
-            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">${school.namaSekolah}</h2>
+            <p class="text-xs sm:text-sm text-slate-300">${school.alamat} • Tahun Ajaran ${school.tahunAjaran}</p>
           </div>
 
-          <div class="p-3.5 rounded-2xl bg-slate-950/25 border border-white/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="p-3.5 rounded-2xl bg-slate-950/40 border border-cyan-300/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center text-xl shrink-0 shadow">📅</div>
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 flex items-center justify-center text-xl shrink-0 shadow-[0_0_14px_rgba(251,191,36,0.45)]">📅</div>
               <div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Waktu Pembagian Rapor Aktif</div>
                 <div class="text-sm sm:text-base font-extrabold text-white">${activeJadwal}</div>
@@ -2705,376 +2778,23 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div class="card p-4">
             <div class="text-xs font-bold text-slate-500">Siswa Kelas ${state.activeKelas}</div>
-            <div class="text-2xl font-extrabold text-teal-700 dark:text-teal-400 mt-1">${students.length}</div>
+            <div class="text-2xl font-extrabold text-teal-600 dark:text-cyan-300 mt-1">${students.length}</div>
             <div class="text-[11px] text-slate-400 mt-0.5">Peserta Didik Aktif</div>
           </div>
           <div class="card p-4">
             <div class="text-xs font-bold text-slate-500">Mata Pelajaran</div>
-            <div class="text-2xl font-extrabold text-indigo-700 dark:text-indigo-400 mt-1">${SUBJECTS_LIST.length} Mapel</div>
+            <div class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-300 mt-1">${SUBJECTS_LIST.length} Mapel</div>
             <div class="text-[11px] text-slate-400 mt-0.5">Termasuk Koding &amp; KA (5 TP)</div>
           </div>
           <div class="card p-4">
             <div class="text-xs font-bold text-slate-500">Peringkat 1 Kelas</div>
-            <div class="text-sm sm:text-base font-extrabold text-amber-600 dark:text-amber-400 mt-1 truncate">${topStudent && topStudent.count > 0 ? topStudent.student.nama : '-'}</div>
+            <div class="text-sm sm:text-base font-extrabold text-amber-600 dark:text-amber-300 mt-1 truncate">${topStudent && topStudent.count > 0 ? topStudent.student.nama : '-'}</div>
             <div class="text-[11px] text-slate-400 mt-0.5">${topStudent && topStudent.count > 0 ? 'Rata-rata: ' + topStudent.avg.toFixed(1) : 'Belum ada nilai'}</div>
           </div>
           <div class="card p-4">
             <div class="text-xs font-bold text-slate-500">Kokurikuler Aktif</div>
-            <div class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400 mt-1">7 KAIH</div>
+            <div class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-300 mt-1">7 KAIH</div>
             <div class="text-[11px] text-slate-400 mt-0.5">7 Kebiasaan Anak Indonesia Hebat</div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-          ${guruMenus.map(c => `
-            <button type="button" onclick="navigateTo('${c.page}')" class="card p-4 text-left hover:shadow-md transition group flex items-start gap-3.5">
-              <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${c.color} text-white flex items-center justify-center text-xl shrink-0 shadow-sm group-hover:scale-105 transition">
-                ${c.icon}
-              </div>
-              <div class="min-w-0">
-                <div class="font-extrabold text-sm text-slate-900 dark:text-white group-hover:text-teal-600 transition">${c.title}</div>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${c.desc}</p>
-              </div>
-            </button>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    function renderSekolahPage() {
-      const s = getActiveSchool();
-      const teacher = getActiveTeacherForClass();
-      return `
-        <div class="card p-4 sm:p-6 space-y-5">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-            <div>
-              <h3 class="font-extrabold text-base sm:text-lg">Perubahan Data Satuan Pendidikan, Jadwal Rapor &amp; Wali Kelas</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Data dan logo ini otomatis tampil di Cover Rapor, Halaman 1–3 Rapor, Buku Induk, dan Piagam Penghargaan.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-4">
-              <div class="flex items-center gap-2.5 p-2 rounded-2xl bg-sky-50/70 dark:bg-slate-800/70 border border-sky-200 dark:border-slate-700">
-                <img src="${getEffectiveTutWuriSrc()}" alt="Logo Tut Wuri" class="w-12 h-12 rounded-xl object-contain border border-slate-200 p-1 bg-white shrink-0" />
-                <div class="flex flex-col gap-1">
-                  <label class="btn btn-outline py-1 px-2.5 text-[11px] cursor-pointer">
-                    🇮🇩 Upload Logo Tut Wuri
-                    <input type="file" accept="image/*" onchange="handleTutWuriLogoUpload(event)" class="hidden" />
-                  </label>
-                  ${state.customTutWuriDataUrl
-                    ? `<button type="button" onclick="resetTutWuriLogo()" class="text-[10px] font-bold text-rose-600 hover:underline text-left">Reset ke Bawaan</button>`
-                    : `<span class="text-[10px] text-slate-400">Logo Tut Wuri Aktif</span>`}
-                </div>
-              </div>
-
-              <div class="flex items-center gap-2.5 p-2 rounded-2xl bg-teal-50/70 dark:bg-slate-800/70 border border-teal-200 dark:border-slate-700">
-                ${s.logoDataUrl
-                  ? `<img src="${s.logoDataUrl}" alt="Logo Satpendik" class="w-12 h-12 rounded-xl object-contain border border-slate-200 p-1 bg-white shrink-0" />`
-                  : `<div class="w-12 h-12 rounded-xl border border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-400 text-center shrink-0">No Logo</div>`}
-                <div class="flex flex-col gap-1">
-                  <label class="btn btn-outline py-1 px-2.5 text-[11px] cursor-pointer">
-                    🏫 Upload Logo Satpendik
-                    <input type="file" accept="image/*" onchange="handleSchoolLogoUpload(event)" class="hidden" />
-                  </label>
-                  ${s.logoDataUrl
-                    ? `<button type="button" onclick="removeSchoolLogo()" class="text-[10px] font-bold text-rose-600 hover:underline text-left">Hapus Logo</button>`
-                    : `<span class="text-[10px] text-slate-400">Logo Sekolah (Piagam)</span>`}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <form id="sekolahProfileForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs sm:text-sm">
-            <div>
-              <label class="block font-bold mb-1">Nama Sekolah</label>
-              <input type="text" id="schNama" value="${s.namaSekolah || ''}" required class="input-field font-bold" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">NPSN</label>
-              <input type="text" id="schNpsn" value="${s.npsn || ''}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">NSS / NIS</label>
-              <input type="text" id="schNss" value="${s.nss || ''}" class="input-field" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block font-bold mb-1">Alamat Lengkap Sekolah</label>
-              <input type="text" id="schAlamat" value="${s.alamat || ''}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">Kode Pos</label>
-              <input type="text" id="schKodePos" value="${s.kodePos || ''}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">Desa / Kelurahan</label>
-              <input type="text" id="schKelurahan" value="${s.kelurahan || ''}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">Kecamatan</label>
-              <input type="text" id="schKecamatan" value="${s.kecamatan || ''}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">Kabupaten / Kota</label>
-              <input type="text" id="schKabupaten" value="${s.kabupaten || ''}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">Provinsi</label>
-              <input type="text" id="schProvinsi" value="${s.provinsi || ''}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">Website</label>
-              <input type="text" id="schWebsite" value="${s.website || ''}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">Email Sekolah</label>
-              <input type="text" id="schEmail" value="${s.email || ''}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">Nama Kepala Sekolah</label>
-              <input type="text" id="schKepsek" value="${s.kepalaSekolah || ''}" class="input-field font-bold" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">NIP Kepala Sekolah</label>
-              <input type="text" id="schNipKepsek" value="${s.nipKepsek || ''}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">Tahun Ajaran</label>
-              <input type="text" id="schTahunAjaran" value="${s.tahunAjaran || '2026 / 2027'}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">Tempat Tanda Tangan</label>
-              <input type="text" id="schTempatTtd" value="${s.tempatTtd || 'Losari'}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">Tanggal Rapor Semester 1</label>
-              <input type="text" id="schTglSem1" value="${s.tanggalRaporSem1 || '20 Desember 2026'}" class="input-field" />
-            </div>
-            <div>
-              <label class="block font-bold mb-1">Tanggal Rapor Semester 2</label>
-              <input type="text" id="schTglSem2" value="${s.tanggalRaporSem2 || '20 Juni 2027'}" class="input-field" />
-            </div>
-            <div class="sm:col-span-2 lg:col-span-3">
-              <label class="block font-bold mb-1 text-teal-700 dark:text-teal-300">Waktu Pembagian Rapor Aktif</label>
-              <input type="text" id="schWaktuRapor" value="${s.waktuPembagianRapor || 'Sabtu, 20 Desember 2026 • Pukul 08.00 – 11.30 WIB'}" class="input-field font-bold" />
-            </div>
-
-            <div class="sm:col-span-2 lg:col-span-3 pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-2xl">
-              <div>
-                <label class="block font-bold mb-1">Nama Wali Kelas ${state.activeKelas}</label>
-                <input type="text" id="schWaliNama" value="${teacher?.name || ''}" class="input-field font-bold" />
-              </div>
-              <div>
-                <label class="block font-bold mb-1">NIP Wali Kelas ${state.activeKelas}</label>
-                <input type="text" id="schWaliNip" value="${teacher?.nip || ''}" class="input-field" />
-              </div>
-            </div>
-
-            <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
-              <button type="submit" class="btn btn-primary">💾 Simpan Perubahan Data</button>
-            </div>
-          </form>
-        </div>
-      `;
-    }
-
-    function bindSekolahFormEvent() {
-      const form = document.getElementById('sekolahProfileForm');
-      if (!form) return;
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const s = getActiveSchool();
-        s.namaSekolah = document.getElementById('schNama').value.trim().toUpperCase();
-        s.npsn = document.getElementById('schNpsn').value.trim();
-        s.nss = document.getElementById('schNss').value.trim();
-        s.alamat = document.getElementById('schAlamat').value.trim();
-        s.kodePos = document.getElementById('schKodePos').value.trim();
-        s.kelurahan = document.getElementById('schKelurahan').value.trim();
-        s.kecamatan = document.getElementById('schKecamatan').value.trim();
-        s.kabupaten = document.getElementById('schKabupaten').value.trim();
-        s.provinsi = document.getElementById('schProvinsi').value.trim();
-        s.website = document.getElementById('schWebsite').value.trim();
-        s.email = document.getElementById('schEmail').value.trim();
-        s.kepalaSekolah = document.getElementById('schKepsek').value.trim();
-        s.nipKepsek = document.getElementById('schNipKepsek').value.trim();
-        s.tahunAjaran = document.getElementById('schTahunAjaran').value.trim();
-        s.tempatTtd = document.getElementById('schTempatTtd').value.trim();
-        s.tanggalRaporSem1 = document.getElementById('schTglSem1').value.trim();
-        s.tanggalRaporSem2 = document.getElementById('schTglSem2').value.trim();
-        s.waktuPembagianRapor = document.getElementById('schWaktuRapor').value.trim();
-
-        const waliNama = document.getElementById('schWaliNama').value.trim();
-        const waliNip = document.getElementById('schWaliNip').value.trim();
-        let staff = state.staffList.find(g => g.schoolId === s.id && g.kelas === state.activeKelas && g.approved);
-        if (staff) {
-          staff.name = waliNama;
-          staff.nip = waliNip;
-        } else {
-          staff = {
-            id: `guru-${s.id}-${state.activeKelas.replace(/\s+/g, '')}`,
-            schoolId: s.id,
-            name: waliNama,
-            nip: waliNip,
-            kelas: state.activeKelas,
-            email: `wali.${state.activeKelas.toLowerCase().replace(/\s+/g, '')}@sekolah.sch.id`,
-            password: '123',
-            role: 'guru',
-            approved: true
-          };
-          state.staffList.push(staff);
-        }
-        if (state.user && state.user.role === 'guru') {
-          state.user.name = waliNama;
-          state.user.nip = waliNip;
-        }
-
-        await syncDocToFirestore('rapor_schools', s.id, s);
-        await syncDocToFirestore('rapor_staff', staff.id, staff);
-        populateSchoolDropdowns();
-        updateHeaderUserContext();
-        showToast('Perubahan data sekolah & wali kelas berhasil disimpan!');
-      });
-    }
-
-    window.handleSchoolLogoUpload = function(event, targetSchoolId = state.activeSchoolId) {
-      const file = event.target?.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-        const sch = state.schools.find(x => x.id === targetSchoolId);
-        if (sch) {
-          sch.logoDataUrl = ev.target.result;
-          await syncDocToFirestore('rapor_schools', sch.id, sch);
-          renderActivePage();
-          showToast(`Logo ${sch.namaSekolah} berhasil diperbarui!`);
-        }
-      };
-      reader.readAsDataURL(file);
-    };
-
-    window.removeSchoolLogo = async function(targetSchoolId = state.activeSchoolId) {
-      const sch = state.schools.find(x => x.id === targetSchoolId);
-      if (sch) {
-        sch.logoDataUrl = '';
-        await syncDocToFirestore('rapor_schools', sch.id, sch);
-        renderActivePage();
-        showToast('Logo Satpendik dihapus.');
-      }
-    };
-
-    window.handleTutWuriLogoUpload = function(event) {
-      const file = event.target?.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-        state.customTutWuriDataUrl = ev.target.result;
-        persistStateLocally();
-        await syncDocToFirestore('rapor_settings', 'global_emblem', {
-          customTutWuriDataUrl: state.customTutWuriDataUrl
-        });
-        renderActivePage();
-        showToast('Logo Tut Wuri Handayani berhasil diunggah & diterapkan!');
-      };
-      reader.readAsDataURL(file);
-    };
-
-    window.resetTutWuriLogo = async function() {
-      state.customTutWuriDataUrl = '';
-      persistStateLocally();
-      await syncDocToFirestore('rapor_settings', 'global_emblem', {
-        customTutWuriDataUrl: ''
-      });
-      renderActivePage();
-      showToast('Logo Tut Wuri dikembalikan ke logo bawaan.');
-    };
-
-    window.previewNewSatLogo = function(event) {
-      const file = event.target?.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        tempNewSatLogoDataUrl = ev.target.result;
-        const img = document.getElementById('newSatLogoPreviewImg');
-        if (img) {
-          img.src = tempNewSatLogoDataUrl;
-          img.classList.remove('hidden');
-        }
-      };
-      reader.readAsDataURL(file);
-    };
-
-    function renderSatpendikPage() {
-      return `
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div class="card p-5 space-y-4">
-            <h3 class="font-extrabold text-base">➕ Tambah Satuan Pendidikan Baru</h3>
-            <form id="addSatpendikForm" class="space-y-3 text-xs sm:text-sm">
-              <div>
-                <label class="block font-bold mb-1">Nama Satuan Pendidikan *</label>
-                <input type="text" id="newSatNama" required placeholder="Contoh: SD NEGERI KECIPIR 02" class="input-field font-bold" />
-              </div>
-              <div>
-                <label class="block font-bold mb-1">NPSN *</label>
-                <input type="text" id="newSatNpsn" required placeholder="20327xxx" class="input-field" />
-              </div>
-              <div>
-                <label class="block font-bold mb-1">Alamat Sekolah *</label>
-                <input type="text" id="newSatAlamat" required placeholder="Jl. Raya Desa..." class="input-field" />
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block font-bold mb-1">Nama Kepala Sekolah *</label>
-                  <input type="text" id="newSatKepsek" required class="input-field" />
-                </div>
-                <div>
-                  <label class="block font-bold mb-1">NIP Kepala Sekolah</label>
-                  <input type="text" id="newSatNipKepsek" class="input-field" />
-                </div>
-              </div>
-              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-                <div>
-                  <div class="font-bold text-xs">Logo Satpendik (Untuk Piagam Penghargaan)</div>
-                  <div class="text-[11px] text-slate-500">Opsional, format PNG/JPG transparan</div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <img id="newSatLogoPreviewImg" alt="Preview Logo" class="hidden w-10 h-10 object-contain rounded-lg bg-white border p-0.5" />
-                  <label class="btn btn-outline py-1.5 px-3 text-xs cursor-pointer">
-                    🖼️ Pilih Logo
-                    <input type="file" accept="image/*" onchange="previewNewSatLogo(event)" class="hidden" />
-                  </label>
-                </div>
-              </div>
-              <button type="submit" class="btn btn-indigo w-full">Simpan &amp; Aktifkan Satpendik</button>
-            </form>
-          </div>
-
-          <div class="card p-5 space-y-3">
-            <h3 class="font-extrabold text-base">Daftar Satpendik Terdaftar (${state.schools.length})</h3>
-            <div class="space-y-2.5 max-h-[520px] overflow-y-auto">
-              ${state.schools.map(sch => {
-                const guruCount = state.staffList.filter(g => g.schoolId === sch.id && g.role === 'guru' && g.approved).length;
-                const siswaCount = state.students.filter(st => st.schoolId === sch.id).length;
-                return `
-                  <div class="p-3.5 rounded-2xl border ${sch.id === state.activeSchoolId ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/30' : 'border-slate-200 dark:border-slate-800'} flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
-                      ${sch.logoDataUrl
-                        ? `<img src="${sch.logoDataUrl}" alt="Logo" class="w-11 h-11 rounded-xl object-contain bg-white border p-1 shrink-0" />`
-                        : `<div class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg shrink-0">🏫</div>`}
-                      <div class="min-w-0">
-                        <div class="font-extrabold text-xs sm:text-sm truncate">${sch.namaSekolah}</div>
-                        <div class="text-[11px] text-slate-500 truncate">NPSN: ${sch.npsn} • ${guruCount} Guru • ${siswaCount} Siswa</div>
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                      <label class="btn btn-outline py-1 px-2 text-[11px] cursor-pointer" title="Upload Logo Piagam">
-                        🖼️ Logo
-                        <input type="file" accept="image/*" onchange="handleSchoolLogoUpload(event, '${sch.id}')" class="hidden" />
-                      </label>
-                      <button type="button" onclick="switchActiveSchool('${sch.id}')" class="btn ${sch.id === state.activeSchoolId ? 'btn-indigo' : 'btn-outline'} py-1 px-2.5 text-[11px]">
-                        ${sch.id === state.activeSchoolId ? 'Aktif' : 'Pilih'}
-                      </button>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
           </div>
         </div>
       `;
@@ -3206,8 +2926,12 @@
     }
 
     function renderTpPage() {
+      const docKey = `${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}`;
+      if (!state.tpDocsMap) state.tpDocsMap = {};
+      const uploadedDocs = Array.isArray(state.tpDocsMap[docKey]) ? state.tpDocsMap[docKey] : [];
+
       return `
-        <div class="card p-4 sm:p-6 space-y-4">
+        <div class="card p-4 sm:p-6 space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
             <div>
               <h3 class="font-extrabold text-base sm:text-lg">Tujuan Pembelajaran (5 TP per Mapel) — Kelas ${state.activeKelas} (Semester ${state.activeSemester})</h3>
@@ -3217,6 +2941,46 @@
               <button type="button" onclick="resetAllTpTo5Defaults()" class="btn btn-outline text-xs">🔄 Reset ke 5 TP Baku</button>
               <button type="button" onclick="saveAllTpNow()" class="btn btn-primary text-xs">💾 Simpan Semua TP</button>
             </div>
+          </div>
+
+          <!-- PANEL UPLOAD DOKUMEN TP YANG BISA DI-GENERATE & DIHAPUS -->
+          <div class="p-4 rounded-2xl border border-cyan-300/70 dark:border-cyan-700/60 bg-gradient-to-r from-cyan-50/80 via-teal-50/60 to-indigo-50/70 dark:from-slate-800/80 dark:via-teal-950/30 dark:to-indigo-950/30 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-xs sm:text-sm text-teal-900 dark:text-cyan-200">📄 Upload Dokumen Tujuan Pembelajaran (Auto-Generate ke Deskripsi Rapor)</div>
+                <p class="text-[11px] text-slate-600 dark:text-slate-300">Unggah file <strong>.TXT / .CSV / .XLSX / .XLS</strong> berisi daftar TP. Sistem akan otomatis men-generate TP ke mata pelajaran yang dipilih dan langsung terhubung ke deskripsi rapor (muncul saat nilai sudah diisi).</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <select id="tpUploadTargetSubject" class="input-field py-1.5 px-2.5 text-xs font-bold w-auto">
+                  ${SUBJECTS_LIST.map(s => `<option value="${s.id}">${s.no}. ${s.shortName}</option>`).join('')}
+                </select>
+                <label class="btn btn-indigo py-1.5 px-3 text-xs cursor-pointer">
+                  📤 Upload &amp; Generate TP
+                  <input type="file" accept=".txt,.csv,.xlsx,.xls,.json" onchange="handleTpDocumentUpload(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            ${uploadedDocs.length > 0 ? `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
+                ${uploadedDocs.map(docItem => {
+                  const subjObj = SUBJECTS_LIST.find(s => s.id === docItem.subjectId);
+                  return `
+                    <div class="p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-cyan-200 dark:border-cyan-800 flex items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0">
+                        <div class="font-extrabold text-slate-800 dark:text-white truncate">📎 ${docItem.fileName}</div>
+                        <div class="text-[10px] text-teal-700 dark:text-cyan-300">${subjObj ? subjObj.shortName : docItem.subjectId} • ${docItem.count} TP ter-generate • ${docItem.uploadedAt}</div>
+                      </div>
+                      <button type="button" onclick="deleteTpDocument('${docItem.id}')" class="btn btn-danger py-1 px-2.5 text-[11px] shrink-0" title="Hapus dokumen ini">
+                        🗑️ Hapus
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : `
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 italic">Belum ada dokumen TP yang diunggah untuk Kelas ${state.activeKelas} Semester ${state.activeSemester}.</div>
+            `}
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -3424,14 +3188,11 @@
 
       const renderSubjectRows = (list) => list.map(subj => {
         const rawScore = rec.scores?.[subj.id];
-        const hasScore = rawScore !== undefined && rawScore !== '';
+        const hasScore = rawScore !== undefined && rawScore !== '' && rawScore !== null;
         const scoreDisplay = hasScore ? rawScore : '-';
         const cap = hasScore
           ? buildAutoCapaian(st.nama, subj.id, rawScore, rec)
-          : {
-              topDesc: `Ananda ${st.nama} menunjukkan penguasaan yang baik dalam ${sanitizeTpText(getTpList(subj.id)[0])}.`,
-              lowDesc: `Ananda ${st.nama} terus mengembangkan pemahaman dalam ${sanitizeTpText(getTpList(subj.id)[1] || getTpList(subj.id)[0])}.`
-            };
+          : { topDesc: '', lowDesc: '' };
 
         return `
           <tr>
@@ -3720,51 +3481,279 @@
       renderActivePage();
     };
 
+    function getPiagamKey() {
+      return `${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}`;
+    }
+
+    window.handlePiagamDocUpload = function(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const ext = String(file.name || '').split('.').pop().toLowerCase();
+
+      const applyWinners = (rawRows) => {
+        const parsedList = rawRows
+          .map((item, idx) => {
+            if (!item) return null;
+            if (typeof item === 'string') {
+              const clean = item.replace(/^(\d+[\.\)\-\s]+)/, '').trim();
+              if (!clean) return null;
+              const parts = clean.split(/[|,;:\t]+/).map(p => p.trim());
+              const nama = (parts[0] || '').toUpperCase();
+              const avgVal = parts[1] ? parseFloat(parts[1].replace(',', '.')) : 0;
+              return nama ? { nama, avg: isNaN(avgVal) ? 0 : avgVal, rank: idx + 1 } : null;
+            }
+            const nama = String(item.Nama || item.nama || item.Nama_Lengkap || item.name || Object.values(item)[0] || '').trim().toUpperCase();
+            const rawAvg = item.Rata2 ?? item.avg ?? item.Nilai ?? item.nilai ?? item['Rata-rata'] ?? Object.values(item)[1] ?? 0;
+            const avgVal = parseFloat(String(rawAvg).replace(',', '.'));
+            const rankVal = parseInt(item.Rank ?? item.rank ?? item.Peringkat ?? item.peringkat ?? '', 10);
+            return nama ? { nama, avg: isNaN(avgVal) ? 0 : avgVal, rank: !isNaN(rankVal) && rankVal > 0 ? rankVal : 0 } : null;
+          })
+          .filter(Boolean);
+
+        if (parsedList.length === 0) {
+          showToast('Tidak ditemukan data nama/peringkat yang valid dalam dokumen.', 'warning');
+          return;
+        }
+
+        const hasExplicitRank = parsedList.some(x => x.rank > 0);
+        if (hasExplicitRank) {
+          parsedList.sort((a, b) => (a.rank || 999) - (b.rank || 999));
+        } else if (parsedList.some(x => x.avg > 0)) {
+          parsedList.sort((a, b) => b.avg - a.avg);
+        }
+
+        const top3 = parsedList.slice(0, 3).map((w, i) => ({
+          student: { nama: w.nama, nisn: '-' },
+          avg: w.avg || 0,
+          rank: w.rank > 0 ? w.rank : i + 1
+        }));
+
+        if (!state.piagamCustomWinnersMap) state.piagamCustomWinnersMap = {};
+        state.piagamCustomWinnersMap[getPiagamKey()] = {
+          fileName: file.name,
+          uploadedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+          winners: top3
+        };
+        persistStateLocally();
+        renderActivePage();
+        showToast(`Berhasil generate Peringkat 1–${top3.length} Piagam dari "${file.name}"!`);
+      };
+
+      if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX !== 'undefined') {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const wb = XLSX.read(data, { type: 'array' });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet);
+            applyWinners(rows);
+          } catch (err) {
+            showToast('Gagal membaca file Excel Piagam: ' + err.message, 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const text = String(e.target?.result || '');
+          if (ext === 'json') {
+            try {
+              const parsed = JSON.parse(text);
+              applyWinners(Array.isArray(parsed) ? parsed : Object.values(parsed));
+            } catch (err) {
+              showToast('Format JSON tidak valid.', 'error');
+            }
+          } else {
+            applyWinners(text.split(/\r?\n/).filter(l => l.trim().length > 0));
+          }
+        };
+        reader.readAsText(file);
+      }
+      event.target.value = '';
+    };
+
+    window.clearPiagamCustomWinners = function() {
+      const key = getPiagamKey();
+      if (state.piagamCustomWinnersMap && state.piagamCustomWinnersMap[key]) {
+        delete state.piagamCustomWinnersMap[key];
+      }
+      persistStateLocally();
+      renderActivePage();
+      showToast('Data dokumen peringkat dihapus. Piagam kembali menggunakan peringkat otomatis dari nilai rapor.');
+    };
+
+    window.handlePiagamDesignUpload = function(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const ext = String(file.name || '').split('.').pop().toLowerCase();
+      const key = getPiagamKey();
+      if (!state.piagamCustomDesignMap) state.piagamCustomDesignMap = {};
+
+      if (['png', 'jpg', 'jpeg', 'webp', 'svg'].includes(ext)) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          state.piagamCustomDesignMap[key] = {
+            type: 'image',
+            fileName: file.name,
+            dataUrl: e.target.result,
+            uploadedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+          };
+          state.selectedPiagamDesign = 3;
+          persistStateLocally();
+          renderActivePage();
+          showToast(`Desain piagam "${file.name}" berhasil di-generate!`);
+        };
+        reader.readAsDataURL(file);
+      } else if (['html', 'htm', 'txt'].includes(ext)) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          state.piagamCustomDesignMap[key] = {
+            type: 'html',
+            fileName: file.name,
+            htmlContent: String(e.target?.result || ''),
+            uploadedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+          };
+          state.selectedPiagamDesign = 3;
+          persistStateLocally();
+          renderActivePage();
+          showToast(`Template desain piagam "${file.name}" berhasil di-generate!`);
+        };
+        reader.readAsText(file);
+      } else {
+        showToast('Format desain tidak didukung. Gunakan PNG, JPG, WEBP, SVG, atau HTML.', 'warning');
+      }
+      event.target.value = '';
+    };
+
+    window.clearPiagamCustomDesign = function() {
+      const key = getPiagamKey();
+      if (state.piagamCustomDesignMap && state.piagamCustomDesignMap[key]) {
+        delete state.piagamCustomDesignMap[key];
+      }
+      if (Number(state.selectedPiagamDesign) === 3) {
+        state.selectedPiagamDesign = 1;
+      }
+      persistStateLocally();
+      renderActivePage();
+      showToast('Desain piagam kustom berhasil dihapus.');
+    };
+
     function renderPiagamPage() {
+      const piagamKey = getPiagamKey();
+      const customDesign = state.piagamCustomDesignMap && state.piagamCustomDesignMap[piagamKey];
       const ranked = getRankedStudents();
       const school = getActiveSchool();
       const teacher = getActiveTeacherForClass();
       const rankIdx = Math.max(0, Math.min(2, (state.selectedPiagamRank || 1) - 1));
       const winner = ranked[rankIdx] || { student: { nama: 'NAMA PESERTA DIDIK', nisn: '-' }, avg: 0, rank: rankIdx + 1 };
-      const isDesign2 = Number(state.selectedPiagamDesign) === 2;
+      const selectedDesignNum = Number(state.selectedPiagamDesign) || 1;
+      const isDesign2 = selectedDesignNum === 2;
+      const isDesign3 = selectedDesignNum === 3 && Boolean(customDesign);
       const tglRapor = state.activeSemester === '1' ? school.tanggalRaporSem1 : school.tanggalRaporSem2;
 
+      const design3Html = (() => {
+        if (!customDesign) return '';
+        if (customDesign.type === 'html') {
+          const filledHtml = String(customDesign.htmlContent || '')
+            .replace(/\{nama\}/gi, winner.student.nama)
+            .replace(/\{peringkat\}/gi, String(winner.rank))
+            .replace(/\{kelas\}/gi, state.activeKelas)
+            .replace(/\{semester\}/gi, `${state.activeSemester} (${state.activeSemester === '1' ? 'Ganjil' : 'Genap'})`)
+            .replace(/\{rata2\}/gi, winner.avg > 0 ? winner.avg.toFixed(2) : '-')
+            .replace(/\{sekolah\}/gi, school.namaSekolah)
+            .replace(/\{kepsek\}/gi, school.kepalaSekolah)
+            .replace(/\{nip_kepsek\}/gi, school.nipKepsek || '-')
+            .replace(/\{wali_kelas\}/gi, teacher?.name || '-')
+            .replace(/\{nip_wali\}/gi, teacher?.nip || '-')
+            .replace(/\{tanggal\}/gi, `${school.tempatTtd || 'Losari'}, ${tglRapor}`);
+          return `<div class="piagam-sheet" style="padding:0; background:#ffffff !important;">${filledHtml}</div>`;
+        }
+        return `
+          <div class="piagam-sheet" style="padding:12mm 16mm; background:#ffffff url('${customDesign.dataUrl}') center/cover no-repeat !important; position:relative;">
+            <div style="position:absolute; inset:0; background:rgba(255,255,255,0.22); pointer-events:none;"></div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; position:relative; z-index:1;">
+              <div style="width:26mm; text-align:center;">
+                ${buildTutWuriImgHtml('width:22mm;height:22mm;object-fit:contain;margin:0 auto;')}
+              </div>
+              <div style="text-align:center; flex:1;">
+                <div style="font-size:11.5pt; font-weight:bold; letter-spacing:1.2px; color:#0f172a; text-shadow:0 1px 2px rgba(255,255,255,0.9);">PEMERINTAH KABUPATEN ${String(school.kabupaten || 'BREBES').toUpperCase()}</div>
+                <div style="font-size:15pt; font-weight:800; color:#0f172a; text-shadow:0 1px 2px rgba(255,255,255,0.9);">${school.namaSekolah}</div>
+                <div style="font-size:9.5pt; color:#334155; text-shadow:0 1px 2px rgba(255,255,255,0.9);">${school.alamat}</div>
+              </div>
+              <div style="width:26mm; text-align:center;">
+                ${school.logoDataUrl
+                  ? `<img src="${school.logoDataUrl}" alt="Logo Satpendik" style="width:22mm;height:22mm;object-fit:contain;margin:0 auto;" />`
+                  : buildGarudaImgHtml('width:21mm;height:21mm;object-fit:contain;margin:0 auto;')}
+              </div>
+            </div>
+
+            <div style="text-align:center; margin:3mm 0; position:relative; z-index:1;">
+              <div style="font-family:'Playfair Display',Georgia,serif; font-size:29pt; font-weight:800; letter-spacing:3px; color:#0f172a; text-shadow:0 1px 4px rgba(255,255,255,0.95);">
+                PIAGAM PENGHARGAAN
+              </div>
+              <div style="font-size:11pt; color:#1e293b; font-weight:700; text-shadow:0 1px 2px rgba(255,255,255,0.9);">Nomor: 421.2 / 0${winner.rank} / ${new Date().getFullYear()}</div>
+              <div style="margin-top:4mm; font-size:12pt; font-weight:600; text-shadow:0 1px 2px rgba(255,255,255,0.9);">Diberikan dengan bangga kepada:</div>
+              <div style="font-family:'Playfair Display',Georgia,serif; font-size:23pt; font-weight:800; color:#0f172a; text-decoration:underline; margin:2mm 0; text-shadow:0 1px 4px rgba(255,255,255,0.95);">
+                ${winner.student.nama}
+              </div>
+              <div style="font-size:12pt; line-height:1.5; max-width:220mm; margin:2mm auto; font-weight:600; text-shadow:0 1px 3px rgba(255,255,255,0.95);">
+                Atas prestasi gemilang meraih <strong>PERINGKAT ${winner.rank} (KE-${winner.rank === 1 ? 'SATU' : winner.rank === 2 ? 'DUA' : 'TIGA'})</strong><br/>
+                di Kelas <strong>${state.activeKelas}</strong> pada Semester <strong>${state.activeSemester} (${state.activeSemester === '1' ? 'Ganjil' : 'Genap'})</strong> Tahun Ajaran <strong>${school.tahunAjaran}</strong><br/>
+                dengan nilai rata-rata <strong>${winner.avg > 0 ? winner.avg.toFixed(2) : '-'}</strong>.
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; font-size:11.5pt; padding:0 8mm; position:relative; z-index:1; text-shadow:0 1px 2px rgba(255,255,255,0.95);">
+              <div style="text-align:center;">
+                Mengetahui,<br/>Kepala Sekolah,<br/><br/><br/>
+                <strong style="text-decoration:underline;">${school.kepalaSekolah}</strong><br/>
+                NIP. ${school.nipKepsek || '-'}
+              </div>
+              <div style="text-align:center;">
+                ${school.tempatTtd || 'Losari'}, ${tglRapor}<br/>
+                Wali Kelas ${state.activeKelas},<br/><br/><br/>
+                <strong style="text-decoration:underline;">${teacher?.name || '-'}</strong><br/>
+                NIP. ${teacher?.nip || '-'}
+              </div>
+            </div>
+          </div>
+        `;
+      })();
+
       const design1Html = `
-        <div class="piagam-sheet" style="padding:11mm 15mm; border:14px double #b45309; background:radial-gradient(circle at center, #ffffff 55%, #fef3c7 100%) !important;">
-          <div style="position:absolute; inset:5mm; border:1.5px solid #d97706; pointer-events:none;"></div>
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; position:relative; z-index:1;">
+        <div class="piagam-sheet" style="padding:10mm 14mm; border:4px double #b45309; background:linear-gradient(135deg,#fffdf5 0%,#fef9e7 50%,#fffdf5 100%) !important;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:2px solid #b45309; padding-bottom:4mm;">
             <div style="width:26mm; text-align:center;">
-              ${buildTutWuriImgHtml('width:22mm;height:22mm;object-fit:contain;margin:0 auto;')}
+              ${buildTutWuriImgHtml('width:21mm;height:21mm;object-fit:contain;margin:0 auto;')}
             </div>
             <div style="text-align:center; flex:1;">
-              <div style="font-size:11.5pt; font-weight:bold; letter-spacing:1.2px; color:#78350f;">PEMERINTAH KABUPATEN ${String(school.kabupaten || 'BREBES').toUpperCase()}</div>
-              <div style="font-size:15pt; font-weight:800; color:#0f172a;">${school.namaSekolah}</div>
-              <div style="font-size:9.5pt; color:#475569;">${school.alamat}</div>
+              <div style="font-size:11pt; font-weight:bold; letter-spacing:1.2px; color:#78350f;">PEMERINTAH KABUPATEN ${String(school.kabupaten || 'BREBES').toUpperCase()}</div>
+              <div style="font-size:15pt; font-weight:800; color:#451a03;">${school.namaSekolah}</div>
+              <div style="font-size:9.5pt; color:#78350f;">${school.alamat}</div>
             </div>
             <div style="width:26mm; text-align:center;">
               ${school.logoDataUrl
-                ? `<img src="${school.logoDataUrl}" alt="Logo Satpendik" style="width:22mm;height:22mm;object-fit:contain;margin:0 auto;" />`
-                : buildGarudaImgHtml('width:21mm;height:21mm;object-fit:contain;margin:0 auto;')}
+                ? `<img src="${school.logoDataUrl}" alt="Logo Satpendik" style="width:21mm;height:21mm;object-fit:contain;margin:0 auto;" />`
+                : buildGarudaImgHtml('width:20mm;height:20mm;object-fit:contain;margin:0 auto;')}
             </div>
           </div>
 
-          <div style="text-align:center; margin:3mm 0; position:relative; z-index:1;">
-            <div style="font-family:'Playfair Display',Georgia,serif; font-size:29pt; font-weight:800; letter-spacing:3px; color:#92400e;">
-              PIAGAM PENGHARGAAN
-            </div>
-            <div style="font-size:11pt; color:#78350f; font-weight:600;">Nomor: 421.2 / 0${winner.rank} / ${new Date().getFullYear()}</div>
-            <div style="margin-top:4mm; font-size:12pt;">Diberikan dengan bangga kepada:</div>
-            <div style="font-family:'Playfair Display',Georgia,serif; font-size:23pt; font-weight:800; color:#0f172a; text-decoration:underline; margin:2mm 0;">
+          <div style="text-align:center; margin:3mm 0;">
+            <div style="font-family:'Playfair Display',Georgia,serif; font-size:28pt; font-weight:800; letter-spacing:3px; color:#92400e;">PIAGAM PENGHARGAAN</div>
+            <div style="font-size:10.5pt; color:#78350f; font-weight:700;">Nomor: 421.2 / 0${winner.rank} / ${new Date().getFullYear()}</div>
+            <div style="margin-top:4mm; font-size:12pt; color:#1f2937;">Diberikan dengan bangga kepada:</div>
+            <div style="font-family:'Playfair Display',Georgia,serif; font-size:23pt; font-weight:800; color:#451a03; text-decoration:underline; margin:2.5mm 0;">
               ${winner.student.nama}
             </div>
-            <div style="font-size:12pt; line-height:1.5; max-width:220mm; margin:2mm auto;">
+            <div style="font-size:12pt; line-height:1.5; max-width:225mm; margin:2mm auto; color:#1f2937;">
               Atas prestasi gemilang meraih <strong>PERINGKAT ${winner.rank} (KE-${winner.rank === 1 ? 'SATU' : winner.rank === 2 ? 'DUA' : 'TIGA'})</strong><br/>
               di Kelas <strong>${state.activeKelas}</strong> pada Semester <strong>${state.activeSemester} (${state.activeSemester === '1' ? 'Ganjil' : 'Genap'})</strong> Tahun Ajaran <strong>${school.tahunAjaran}</strong><br/>
               dengan nilai rata-rata <strong>${winner.avg > 0 ? winner.avg.toFixed(2) : '-'}</strong>.
             </div>
           </div>
 
-          <div style="display:flex; justify-content:space-between; align-items:flex-end; font-size:11.5pt; padding:0 8mm; position:relative; z-index:1;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-end; font-size:11.5pt; padding:0 8mm;">
             <div style="text-align:center;">
               Mengetahui,<br/>Kepala Sekolah,<br/><br/><br/>
               <strong style="text-decoration:underline;">${school.kepalaSekolah}</strong><br/>
@@ -3781,38 +3770,37 @@
       `;
 
       const design2Html = `
-        <div class="piagam-sheet" style="padding:11mm 15mm; border:10px solid #0f766e; background:linear-gradient(135deg,#ecfdf5 0%,#ffffff 48%,#e0f2fe 100%) !important;">
-          <div style="position:absolute; top:0; left:0; right:0; height:5mm; background:linear-gradient(90deg,#0f766e,#0284c7,#f59e0b);"></div>
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:2mm;">
+        <div class="piagam-sheet" style="padding:10mm 14mm; border:4px solid #0f766e; background:linear-gradient(135deg,#f0fdfa 0%,#ecfeff 50%,#f0fdf4 100%) !important;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:2px solid #0d9488; padding-bottom:4mm;">
             <div style="width:26mm; text-align:center;">
-              ${buildTutWuriImgHtml('width:22mm;height:22mm;object-fit:contain;margin:0 auto;')}
+              ${buildTutWuriImgHtml('width:21mm;height:21mm;object-fit:contain;margin:0 auto;')}
             </div>
             <div style="text-align:center; flex:1;">
-              <div style="display:inline-block; padding:2px 12px; border-radius:999px; background:#0f766e; color:#ffffff; font-size:9.5pt; font-weight:700; letter-spacing:1px; margin-bottom:2px;">
-                KURIKULUM MERDEKA • ${school.namaSekolah}
-              </div>
-              <div style="font-size:10pt; color:#334155;">${school.alamat}</div>
+              <div style="font-size:10.5pt; font-weight:bold; letter-spacing:1.2px; color:#0f766e;">KURIKULUM MERDEKA • ${String(school.kabupaten || 'BREBES').toUpperCase()}</div>
+              <div style="font-size:15pt; font-weight:800; color:#115e59;">${school.namaSekolah}</div>
+              <div style="font-size:9.5pt; color:#0f766e;">${school.alamat}</div>
             </div>
             <div style="width:26mm; text-align:center;">
               ${school.logoDataUrl
-                ? `<img src="${school.logoDataUrl}" alt="Logo Satpendik" style="width:22mm;height:22mm;object-fit:contain;margin:0 auto;" />`
-                : buildGarudaImgHtml('width:21mm;height:21mm;object-fit:contain;margin:0 auto;')}
+                ? `<img src="${school.logoDataUrl}" alt="Logo Satpendik" style="width:21mm;height:21mm;object-fit:contain;margin:0 auto;" />`
+                : buildGarudaImgHtml('width:20mm;height:20mm;object-fit:contain;margin:0 auto;')}
             </div>
           </div>
 
-          <div style="text-align:center; margin:2mm 0;">
-            <div style="font-family:'Playfair Display',Georgia,serif; font-size:28pt; font-weight:800; letter-spacing:2.5px; color:#0f766e;">
-              SERTIFIKAT &amp; PIAGAM PRESTASI
+          <div style="text-align:center; margin:3mm 0;">
+            <div style="display:inline-block; padding:4px 16px; border-radius:999px; background:#0f766e; color:#ffffff; font-size:10pt; font-weight:700; letter-spacing:1px; margin-bottom:2mm;">
+              APRESIASI PRESTASI PESERTA DIDIK
             </div>
-            <div style="font-size:10.5pt; color:#0369a1; font-weight:700;">Nomor: 421.2 / 0${winner.rank} / KM / ${new Date().getFullYear()}</div>
-            <div style="margin-top:3.5mm; font-size:11.5pt; color:#334155;">Penghargaan setinggi-tingginya diberikan kepada:</div>
-            <div style="display:inline-block; padding:4px 24px; border-bottom:2.5px solid #0f766e; font-family:'Playfair Display',Georgia,serif; font-size:22pt; font-weight:800; color:#0f172a; margin:2mm 0;">
+            <div style="font-family:'Playfair Display',Georgia,serif; font-size:28pt; font-weight:800; letter-spacing:2px; color:#134e4a;">PIAGAM PENGHARGAAN</div>
+            <div style="font-size:10.5pt; color:#0f766e; font-weight:700;">Nomor: 421.2 / 0${winner.rank} / ${new Date().getFullYear()}</div>
+            <div style="margin-top:4mm; font-size:12pt; color:#1f2937;">Dengan penuh kebanggaan diberikan kepada:</div>
+            <div style="font-family:'Playfair Display',Georgia,serif; font-size:23pt; font-weight:800; color:#0f766e; text-decoration:underline; margin:2.5mm 0;">
               ${winner.student.nama}
             </div>
-            <div style="font-size:11.5pt; line-height:1.5; max-width:225mm; margin:2mm auto; color:#1e293b;">
-              Sebagai <strong>PERINGKAT ${winner.rank} TERBAIK</strong> di Kelas <strong>${state.activeKelas}</strong><br/>
-              Semester <strong>${state.activeSemester} (${state.activeSemester === '1' ? 'Ganjil' : 'Genap'})</strong> Tahun Ajaran <strong>${school.tahunAjaran}</strong><br/>
-              dengan capaian nilai rata-rata <strong>${winner.avg > 0 ? winner.avg.toFixed(2) : '-'}</strong> serta keteladanan <em>7 Kebiasaan Anak Indonesia Hebat</em>.
+            <div style="font-size:12pt; line-height:1.5; max-width:225mm; margin:2mm auto; color:#1f2937;">
+              Telah berhasil meraih <strong>PERINGKAT ${winner.rank}</strong> di Kelas <strong>${state.activeKelas}</strong><br/>
+              pada Semester <strong>${state.activeSemester} (${state.activeSemester === '1' ? 'Ganjil' : 'Genap'})</strong> Tahun Ajaran <strong>${school.tahunAjaran}</strong><br/>
+              dengan perolehan nilai rata-rata <strong>${winner.avg > 0 ? winner.avg.toFixed(2) : '-'}</strong>.
             </div>
           </div>
 
@@ -3836,22 +3824,24 @@
         <div class="card p-4 space-y-3 no-print">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-extrabold">Pilih Peringkat:</span>
-              ${[1, 2, 3].map(rk => `
-                <button type="button" onclick="selectPiagamRank(${rk})" class="btn ${state.selectedPiagamRank === rk ? 'btn-primary' : 'btn-outline'} py-1.5 px-3 text-xs">
-                  🥇 Peringkat ${rk}
-                </button>
-              `).join('')}
+              <span class="text-xs font-extrabold">Peringkat:</span>
+              <button type="button" onclick="selectPiagamRank(1)" class="btn ${rankIdx === 0 ? 'btn-primary' : 'btn-outline'} py-1.5 px-3 text-xs">🥇 Peringkat 1</button>
+              <button type="button" onclick="selectPiagamRank(2)" class="btn ${rankIdx === 1 ? 'btn-primary' : 'btn-outline'} py-1.5 px-3 text-xs">🥈 Peringkat 2</button>
+              <button type="button" onclick="selectPiagamRank(3)" class="btn ${rankIdx === 2 ? 'btn-primary' : 'btn-outline'} py-1.5 px-3 text-xs">🥉 Peringkat 3</button>
             </div>
-
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-xs font-extrabold">Desain Piagam:</span>
-              <button type="button" onclick="selectPiagamDesign(1)" class="btn ${!isDesign2 ? 'btn-primary' : 'btn-outline'} py-1.5 px-3 text-xs">
+              <button type="button" onclick="selectPiagamDesign(1)" class="btn ${!isDesign2 && !isDesign3 ? 'btn-primary' : 'btn-outline'} py-1.5 px-3 text-xs">
                 📜 Desain 1 (Klasik Resmi)
               </button>
               <button type="button" onclick="selectPiagamDesign(2)" class="btn ${isDesign2 ? 'btn-primary' : 'btn-outline'} py-1.5 px-3 text-xs">
                 🌿 Desain 2 (Kurikulum Merdeka)
               </button>
+              ${customDesign ? `
+                <button type="button" onclick="selectPiagamDesign(3)" class="btn ${isDesign3 ? 'btn-indigo' : 'btn-outline'} py-1.5 px-3 text-xs">
+                  🎨 Desain 3 (Upload Kustom)
+                </button>
+              ` : ''}
               <label class="btn btn-outline py-1.5 px-3 text-xs cursor-pointer" title="Upload Logo Tut Wuri Handayani">
                 🇮🇩 Logo Tut Wuri
                 <input type="file" accept="image/*" onchange="handleTutWuriLogoUpload(event)" class="hidden" />
@@ -3865,10 +3855,32 @@
               </button>
             </div>
           </div>
+
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="text-xs">
+              <div class="font-extrabold text-indigo-700 dark:text-indigo-300">🎨 Upload Dokumen Desain Piagam (Auto-Generate Desain 3)</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                ${customDesign
+                  ? `Aktif: <strong class="text-emerald-600 dark:text-emerald-400">${customDesign.fileName}</strong> (${customDesign.type.toUpperCase()} • ${customDesign.uploadedAt})`
+                  : 'Unggah gambar bingkai/background (<strong>.PNG / .JPG / .WEBP / .SVG</strong>) atau template <strong>.HTML</strong> untuk otomatis di-generate menjadi Desain 3.'}
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <label class="btn btn-indigo py-1.5 px-3 text-xs cursor-pointer">
+                📤 Upload &amp; Generate Desain
+                <input type="file" accept=".png,.jpg,.jpeg,.webp,.svg,.html,.htm,.txt" onchange="handlePiagamDesignUpload(event)" class="hidden" />
+              </label>
+              ${customDesign ? `
+                <button type="button" onclick="clearPiagamCustomDesign()" class="btn btn-danger py-1.5 px-3 text-xs">
+                  🗑️ Hapus Desain
+                </button>
+              ` : ''}
+            </div>
+          </div>
         </div>
 
         <div id="piagamPrintContainer" class="rapor-sheet-wrapper">
-          ${isDesign2 ? design2Html : design1Html}
+          ${isDesign3 ? design3Html : (isDesign2 ? design2Html : design1Html)}
         </div>
       `;
     }
@@ -4293,7 +4305,7 @@
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
                                   ${g.facePhotoDataUrl ? `<button type="button" onclick="inspectGuruFacePhoto('${g.id}')" class="btn btn-outline py-1.5 px-3 text-xs">🔍 Cek Wajah</button>` : ''}
-                                  <button type="button" onclick="approveGuruAccount('${g.id}')" class="btn btn-indigo py-1.5 px-3 text-xs">✓ Setujui Akun</button>
+                                  <button type="button" onclick="approveGuruAccount('${g.id}')" class="btn btn-primary py-1.5 px-3 text-xs">✓ Setujui Akun</button>
                                   <button type="button" onclick="rejectGuruAccount('${g.id}')" class="btn btn-danger py-1.5 px-3 text-xs">✕ Tolak</button>
                                 </div>
                               </div>
@@ -4372,22 +4384,295 @@
         window.print();
         return;
       }
-      mount.innerHTML = source.innerHTML;
+      // Clone konten dan pastikan tidak membawa kelas hidden
+      const cloned = source.innerHTML;
+      mount.innerHTML = cloned;
+      mount.style.display = 'block';
+
       if (isLandscape) {
         document.body.classList.add('print-landscape-mode');
       } else {
         document.body.classList.remove('print-landscape-mode');
       }
+
+      // Beri waktu singkat agar browser merender ulang gambar/font sebelum dialog cetak dibuka
       setTimeout(() => {
-        window.print();
-      }, 150);
+        try {
+          window.focus();
+          window.print();
+        } catch (err) {
+          console.warn('Print fallback:', err);
+        }
+      }, 220);
     };
 
     window.addEventListener('afterprint', () => {
       const mount = document.getElementById('printMountArea');
-      if (mount) mount.innerHTML = '';
+      if (mount) {
+        mount.innerHTML = '';
+        mount.style.display = '';
+      }
       document.body.classList.remove('print-landscape-mode');
     });
+
+    // =========================================================================
+    // 6. HALAMAN PERUBAHAN DATA SEKOLAH, LOGO TUT WURI & TAMBAH SATPENDIK
+    // =========================================================================
+    window.handleSchoolLogoUpload = function(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const s = getActiveSchool();
+        s.logoDataUrl = e.target.result;
+        await syncDocToFirestore('rapor_schools', s.id, s);
+        renderActivePage();
+        showToast('Logo Satpendik berhasil diunggah!');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.handleTutWuriLogoUpload = function(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.customTutWuriDataUrl = e.target.result;
+        persistStateLocally();
+        document.querySelectorAll('img.tutwuri-official-logo').forEach(el => {
+          el.src = state.customTutWuriDataUrl;
+        });
+        renderActivePage();
+        showToast('Logo Tut Wuri Handayani kustom berhasil diunggah!');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.resetTutWuriLogo = function() {
+      state.customTutWuriDataUrl = '';
+      persistStateLocally();
+      renderActivePage();
+      showToast('Logo Tut Wuri Handayani dikembalikan ke bawaan.');
+    };
+
+    window.handleNewSatLogoUpload = function(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        tempNewSatLogoDataUrl = e.target.result;
+        const preview = document.getElementById('newSatLogoPreview');
+        if (preview) {
+          preview.src = tempNewSatLogoDataUrl;
+          preview.classList.remove('hidden');
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+
+    function renderSekolahPage() {
+      const s = getActiveSchool();
+      const t = getActiveTeacherForClass();
+      return `
+        <div class="space-y-4">
+          <div class="card p-4 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+              <div>
+                <h3 class="font-extrabold text-base sm:text-lg">🏫 Perubahan Data Sekolah &amp; Wali Kelas</h3>
+                <p class="text-xs text-slate-500">Ubah identitas sekolah, Kepala Sekolah, tanggal/waktu pembagian rapor, Wali Kelas, serta unggah Logo Tut Wuri &amp; Satpendik.</p>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-200 self-start sm:self-auto">
+                NPSN: ${s.npsn || '-'}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-white border border-slate-200 p-1.5 flex items-center justify-center shrink-0">
+                  ${buildTutWuriImgHtml('width:100%;height:100%;object-fit:contain;')}
+                </div>
+                <div class="space-y-1.5">
+                  <div class="font-extrabold text-xs">Logo Tut Wuri Handayani</div>
+                  <div class="flex flex-wrap gap-2">
+                    <label class="btn btn-outline py-1 px-2.5 text-[11px] cursor-pointer">
+                      📤 Upload Tut Wuri
+                      <input type="file" accept="image/*" onchange="handleTutWuriLogoUpload(event)" class="hidden" />
+                    </label>
+                    ${state.customTutWuriDataUrl ? `<button type="button" onclick="resetTutWuriLogo()" class="btn btn-danger py-1 px-2.5 text-[11px]">Reset</button>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-white border border-slate-200 p-1.5 flex items-center justify-center shrink-0">
+                  ${s.logoDataUrl
+                    ? `<img src="${s.logoDataUrl}" alt="Logo Satpendik" class="w-full h-full object-contain" />`
+                    : `<span class="text-2xl">🏫</span>`}
+                </div>
+                <div class="space-y-1.5">
+                  <div class="font-extrabold text-xs">Logo Satuan Pendidikan (Piagam &amp; Profil)</div>
+                  <label class="btn btn-outline py-1 px-2.5 text-[11px] cursor-pointer inline-flex">
+                    📤 Upload Logo Sekolah
+                    <input type="file" accept="image/*" onchange="handleSchoolLogoUpload(event)" class="hidden" />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <form id="sekolahDataForm" class="space-y-4 text-xs sm:text-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block font-bold mb-1">Nama Sekolah *</label>
+                  <input type="text" id="schNama" required value="${s.namaSekolah || ''}" class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">NPSN *</label>
+                  <input type="text" id="schNpsn" required value="${s.npsn || ''}" class="input-field" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block font-bold mb-1">Alamat Sekolah</label>
+                  <input type="text" id="schAlamat" value="${s.alamat || ''}" class="input-field" />
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Kecamatan / Kabupaten</label>
+                  <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="schKecamatan" value="${s.kecamatan || 'Losari'}" placeholder="Kecamatan" class="input-field" />
+                    <input type="text" id="schKabupaten" value="${s.kabupaten || 'Brebes'}" placeholder="Kabupaten" class="input-field" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Tahun Ajaran</label>
+                  <input type="text" id="schTahunAjaran" value="${s.tahunAjaran || '2026 / 2027'}" class="input-field" />
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Nama Kepala Sekolah</label>
+                  <input type="text" id="schKepsek" value="${s.kepalaSekolah || ''}" class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">NIP Kepala Sekolah</label>
+                  <input type="text" id="schNipKepsek" value="${s.nipKepsek || ''}" class="input-field" />
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Tempat Tanda Tangan</label>
+                  <input type="text" id="schTempatTtd" value="${s.tempatTtd || 'Losari'}" class="input-field" />
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Waktu Pembagian Rapor Aktif</label>
+                  <input type="text" id="schWaktuRapor" value="${s.waktuPembagianRapor || ''}" placeholder="Sabtu, 20 Desember 2026 • 08.00 WIB" class="input-field" />
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Tanggal Rapor Semester 1 (Ganjil)</label>
+                  <input type="text" id="schTglSem1" value="${s.tanggalRaporSem1 || '20 Desember 2026'}" class="input-field" />
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Tanggal Rapor Semester 2 (Genap)</label>
+                  <input type="text" id="schTglSem2" value="${s.tanggalRaporSem2 || '20 Juni 2027'}" class="input-field" />
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">Nama Wali Kelas ${state.activeKelas}</label>
+                  <input type="text" id="schGuruNama" value="${t?.name || ''}" class="input-field font-bold" />
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">NIP Wali Kelas ${state.activeKelas}</label>
+                  <input type="text" id="schGuruNip" value="${t?.nip || ''}" class="input-field" />
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button type="submit" class="btn btn-primary text-xs sm:text-sm px-6 py-2.5">
+                  💾 Simpan Perubahan Data Sekolah
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function bindSekolahFormEvent() {
+      const form = document.getElementById('sekolahDataForm');
+      if (!form) return;
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const s = getActiveSchool();
+        s.namaSekolah = document.getElementById('schNama').value.trim().toUpperCase();
+        s.npsn = document.getElementById('schNpsn').value.trim();
+        s.alamat = document.getElementById('schAlamat').value.trim();
+        s.kecamatan = document.getElementById('schKecamatan').value.trim();
+        s.kabupaten = document.getElementById('schKabupaten').value.trim();
+        s.tahunAjaran = document.getElementById('schTahunAjaran').value.trim();
+        s.kepalaSekolah = document.getElementById('schKepsek').value.trim();
+        s.nipKepsek = document.getElementById('schNipKepsek').value.trim();
+        s.tempatTtd = document.getElementById('schTempatTtd').value.trim();
+        s.waktuPembagianRapor = document.getElementById('schWaktuRapor').value.trim();
+        s.tanggalRaporSem1 = document.getElementById('schTglSem1').value.trim();
+        s.tanggalRaporSem2 = document.getElementById('schTglSem2').value.trim();
+
+        const guruNama = document.getElementById('schGuruNama').value.trim();
+        const guruNip = document.getElementById('schGuruNip').value.trim();
+        const guruObj = state.staffList.find(g => g.schoolId === s.id && g.kelas === state.activeKelas && g.approved);
+        if (guruObj) {
+          guruObj.name = guruNama || guruObj.name;
+          guruObj.nip = guruNip || guruObj.nip;
+          await syncDocToFirestore('rapor_staff', guruObj.id, guruObj);
+        } else if (state.user && state.user.role === 'guru') {
+          state.user.name = guruNama || state.user.name;
+          state.user.nip = guruNip || state.user.nip;
+        }
+
+        await syncDocToFirestore('rapor_schools', s.id, s);
+        populateSchoolDropdowns();
+        updateHeaderUserContext();
+        addActivityNotification('Data Sekolah Diperbarui', `Profil ${s.namaSekolah} berhasil disimpan.`);
+        showToast('Perubahan data sekolah & wali kelas berhasil disimpan!');
+      });
+    }
+
+    function renderSatpendikPage() {
+      return `
+        <div class="card p-4 sm:p-6 space-y-5 max-w-2xl mx-auto">
+          <div class="border-b border-slate-200 dark:border-slate-800 pb-3">
+            <h3 class="font-extrabold text-base sm:text-lg">➕ Tambah Satuan Pendidikan (Satpendik) Baru</h3>
+            <p class="text-xs text-slate-500">Tambahkan sekolah baru ke dalam jaringan Rapor Digital SD.</p>
+          </div>
+          <form id="addSatpendikForm" class="space-y-3.5 text-xs sm:text-sm">
+            <div>
+              <label class="block font-bold mb-1">Nama Sekolah *</label>
+              <input type="text" id="newSatNama" required placeholder="Contoh: SD NEGERI BOJONGSARI 01" class="input-field" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1">NPSN *</label>
+              <input type="text" id="newSatNpsn" required placeholder="8 digit NPSN" class="input-field" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1">Alamat Lengkap *</label>
+              <input type="text" id="newSatAlamat" required placeholder="Jl. Raya Desa ..." class="input-field" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block font-bold mb-1">Nama Kepala Sekolah *</label>
+                <input type="text" id="newSatKepsek" required class="input-field" />
+              </div>
+              <div>
+                <label class="block font-bold mb-1">NIP Kepala Sekolah</label>
+                <input type="text" id="newSatNipKepsek" class="input-field" />
+              </div>
+            </div>
+            <div class="flex items-center gap-3 pt-1">
+              <img id="newSatLogoPreview" alt="Preview Logo" class="hidden w-12 h-12 rounded-xl object-contain border border-slate-200 bg-white p-1" />
+              <label class="btn btn-outline py-1.5 px-3 text-xs cursor-pointer">
+                🖼️ Upload Logo Satpendik (Opsional)
+                <input type="file" accept="image/*" onchange="handleNewSatLogoUpload(event)" class="hidden" />
+              </label>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <button type="button" onclick="navigateTo('beranda')" class="btn btn-outline text-xs">Batal</button>
+              <button type="submit" class="btn btn-indigo text-xs px-5">➕ Simpan Satpendik Baru</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
 
     function bindSatpendikFormEvent() {
       const form = document.getElementById('addSatpendikForm');
@@ -4575,13 +4860,90 @@
       renderActivePage();
     };
 
-    window.removeTpItem = function(subjectId, idx) {
-      const list = getTpList(subjectId);
-      if (list.length > 5) {
-        list.splice(idx, 1);
+    window.handleTpDocumentUpload = function(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const targetSubject = document.getElementById('tpUploadTargetSubject')?.value || SUBJECTS_LIST[0].id;
+      const ext = String(file.name || '').split('.').pop().toLowerCase();
+
+      const applyGeneratedLines = (lines) => {
+        const cleaned = lines
+          .map(l => sanitizeTpText(String(l || '').replace(/^(\d+[\.\)\-\s]+|tp\s*\d+[:\.\-\s]*)/i, '')))
+          .filter(l => l.length >= 6);
+
+        if (cleaned.length === 0) {
+          showToast('Tidak ditemukan teks Tujuan Pembelajaran yang valid di dalam dokumen.', 'warning');
+          return;
+        }
+
+        const tpKey = `${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}_${targetSubject}`;
+        state.tpMap[tpKey] = cleaned.slice(0, 12);
+
+        const docKey = `${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}`;
+        if (!state.tpDocsMap) state.tpDocsMap = {};
+        if (!Array.isArray(state.tpDocsMap[docKey])) state.tpDocsMap[docKey] = [];
+        state.tpDocsMap[docKey].unshift({
+          id: 'tpdoc-' + Date.now(),
+          fileName: file.name,
+          subjectId: targetSubject,
+          count: state.tpMap[tpKey].length,
+          uploadedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+        });
+
         persistStateLocally();
         renderActivePage();
+        showToast(`Berhasil generate ${state.tpMap[tpKey].length} TP dari "${file.name}" dan terhubung ke Rapor!`);
+      };
+
+      if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX !== 'undefined') {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const wb = XLSX.read(data, { type: 'array' });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+            const lines = [];
+            rows.forEach(r => {
+              if (Array.isArray(r)) {
+                r.forEach(cell => {
+                  const s = String(cell || '').trim();
+                  if (s.length >= 8) lines.push(s);
+                });
+              }
+            });
+            applyGeneratedLines(lines);
+          } catch (err) {
+            showToast('Gagal membaca dokumen Excel TP: ' + err.message, 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const text = String(e.target?.result || '');
+          const lines = ext === 'json'
+            ? (() => { try { const parsed = JSON.parse(text); return Array.isArray(parsed) ? parsed : Object.values(parsed); } catch { return text.split(/\r?\n/); } })()
+            : text.split(/\r?\n|;/);
+          applyGeneratedLines(lines);
+        };
+        reader.readAsText(file);
       }
+      event.target.value = '';
+    };
+
+    window.deleteTpDocument = function(docId) {
+      const docKey = `${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}`;
+      if (!state.tpDocsMap || !Array.isArray(state.tpDocsMap[docKey])) return;
+      const target = state.tpDocsMap[docKey].find(d => d.id === docId);
+      state.tpDocsMap[docKey] = state.tpDocsMap[docKey].filter(d => d.id !== docId);
+      if (target && target.subjectId) {
+        const tpKey = `${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}_${target.subjectId}`;
+        state.tpMap[tpKey] = [...getDefaultTpList(target.subjectId)];
+      }
+      persistStateLocally();
+      renderActivePage();
+      showToast('Dokumen TP berhasil dihapus & daftar TP dikembalikan ke 5 TP baku.');
     };
 
     window.resetAllTpTo5Defaults = function() {
@@ -5167,29 +5529,12 @@
     updateNotificationUI();
     updateDeviceBadge();
     initEventListeners();
-    setupRealtimeListeners();
+    initFirebaseSafely();
 
     if (!IS_PREVIEW) {
       document.getElementById('previewModeBadge')?.classList.add('hidden');
       document.getElementById('previewQuickLoginBox')?.classList.add('hidden');
     }
   </script>
-    <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
-    }
-  </script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/sw.js").catch(() => {});
-      });
-    }
-  </script>
-</body>
-
-
 </body>
 </html>

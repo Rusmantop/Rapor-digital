@@ -3254,8 +3254,8 @@
         ? rec.ekskul
         : [{ nama: 'Pramuka', predikat: 'Baik', keterangan: 'Mengikuti kegiatan pramuka dengan baik.' }];
 
-      const page1Subjects = SUBJECTS_LIST.slice(0, 6);
-      const page2Subjects = SUBJECTS_LIST.slice(6);
+      const page1Subjects = SUBJECTS_LIST.slice(0, 5);
+      const page2Subjects = SUBJECTS_LIST.slice(5);
 
       const isSem2 = state.activeSemester === '2';
       const kelas6Flag = isKelas6(state.activeKelas);
@@ -3274,10 +3274,10 @@
             <td rowspan="2" style="text-align:center; width:7%;">${subj.no}</td>
             <td rowspan="2" style="width:28%;">${subj.name}</td>
             <td rowspan="2" style="text-align:center; font-weight:bold; width:10%;">${scoreDisplay}</td>
-            <td class="capaian-justify" style="width:55%; font-size:11pt;">${cap.topDesc}</td>
+            <td class="capaian-justify" style="width:55%; font-size:11pt; height:16mm; vertical-align:middle;">${cap.topDesc || '&nbsp;'}</td>
           </tr>
           <tr>
-            <td class="capaian-justify" style="width:55%; font-size:11pt;">${cap.lowDesc}</td>
+            <td class="capaian-justify" style="width:55%; font-size:11pt; height:16mm; vertical-align:middle;">${cap.lowDesc || '&nbsp;'}</td>
           </tr>
         `;
       }).join('');

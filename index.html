@@ -3744,10 +3744,10 @@
             .replace(/\{tanggal\}/gi, `${school.tempatTtd || 'Losari'}, ${tglRapor}`);
           return `<div class="piagam-sheet" style="padding:0; background:#ffffff !important;">${filledHtml}</div>`;
         }
-        // Tampilkan gambar desain yang diunggah secara utuh & bersih tanpa menumpuk teks otomatis
+        // Tampilkan gambar desain yang diunggah secara penuh & rapi tanpa bingkai kosong atas-bawah
         return `
-          <div class="piagam-sheet" style="padding:0; background:#ffffff !important; display:flex; align-items:center; justify-content:center; overflow:hidden;">
-            <img src="${customDesign.dataUrl}" alt="Desain Piagam Kustom" style="width:100%; height:100%; object-fit:contain; display:block;" />
+          <div class="piagam-sheet" style="padding:0; background:#ffffff !important; display:block; overflow:hidden;">
+            <img src="${customDesign.dataUrl}" alt="Desain Piagam Kustom" style="width:100%; height:100%; object-fit:cover; object-position:center; display:block;" />
           </div>
         `;
       })();
@@ -4415,6 +4415,17 @@
         window.print();
         return;
       }
+      // Suntikkan aturan @page dinamis agar browser HP & Laptop benar-benar mencetak penuh A4 Landscape / Portrait
+      let dynStyle = document.getElementById('dynamicPrintPageStyle');
+      if (!dynStyle) {
+        dynStyle = document.createElement('style');
+        dynStyle.id = 'dynamicPrintPageStyle';
+        document.head.appendChild(dynStyle);
+      }
+      dynStyle.textContent = isLandscape
+        ? `@media print { @page { size: A4 landscape; margin: 0; } #printMountArea, #printMountArea .piagam-sheet, #printMountArea .a4-landscape { width: 297mm !important; height: 210mm !important; min-height: 210mm !important; max-height: 210mm !important; margin: 0 !important; } }`
+        : `@media print { @page { size: A4 portrait; margin: 0; } }`;
+
       // Clone konten dan pastikan tidak membawa kelas hidden
       const cloned = source.innerHTML;
       mount.innerHTML = cloned;
@@ -4443,6 +4454,8 @@
         mount.innerHTML = '';
         mount.style.display = '';
       }
+      const dynStyle = document.getElementById('dynamicPrintPageStyle');
+      if (dynStyle) dynStyle.textContent = '';
       document.body.classList.remove('print-landscape-mode');
     });
 

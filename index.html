@@ -3744,10 +3744,57 @@
             .replace(/\{tanggal\}/gi, `${school.tempatTtd || 'Losari'}, ${tglRapor}`);
           return `<div class="piagam-sheet" style="padding:0; background:#ffffff !important;">${filledHtml}</div>`;
         }
-        // Tampilkan gambar desain yang diunggah secara penuh & rapi tanpa bingkai kosong atas-bawah
+        // Gunakan gambar yang diunggah sebagai bingkai/background penuh, lalu tutup area teks contoh di tengah dengan panel putih bersih & isi otomatis dari data aplikasi
+        const rankOrdinal = winner.rank === 1 ? 'PERTAMA' : winner.rank === 2 ? 'KEDUA' : 'KETIGA';
+        const semName = state.activeSemester === '1' ? 'Ganjil' : 'Genap';
         return `
-          <div class="piagam-sheet" style="padding:0; background:#ffffff !important; display:block; overflow:hidden;">
-            <img src="${customDesign.dataUrl}" alt="Desain Piagam Kustom" style="width:100%; height:100%; object-fit:cover; object-position:center; display:block;" />
+          <div class="piagam-sheet" style="padding:0; background:#ffffff !important; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;">
+            <img src="${customDesign.dataUrl}" alt="Bingkai Desain Piagam" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; z-index:0;" />
+            <div style="position:relative; z-index:1; width:76%; height:76%; background:rgba(255,255,255,0.97); border-radius:14px; padding:6mm 10mm; display:flex; flex-direction:column; justify-content:space-between; text-align:center; box-sizing:border-box;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <div style="width:20mm; text-align:center;">
+                  ${buildTutWuriImgHtml('width:16mm;height:16mm;object-fit:contain;margin:0 auto;')}
+                </div>
+                <div style="flex:1; text-align:center;">
+                  <div style="font-size:13pt; font-weight:800; letter-spacing:0.6px; color:#0f172a; text-transform:uppercase;">${school.namaSekolah}</div>
+                  <div style="font-size:8.5pt; color:#475569;">${school.alamat}</div>
+                </div>
+                <div style="width:20mm; text-align:center;">
+                  ${school.logoDataUrl
+                    ? `<img src="${school.logoDataUrl}" alt="Logo Satpendik" style="width:16mm;height:16mm;object-fit:contain;margin:0 auto;" />`
+                    : buildGarudaImgHtml('width:15mm;height:15mm;object-fit:contain;margin:0 auto;')}
+                </div>
+              </div>
+
+              <div style="margin:2mm 0;">
+                <div style="font-family:'Playfair Display',Georgia,serif; font-size:25pt; font-weight:800; color:#0f172a; line-height:1.1;">Piagam Penghargaan</div>
+                <div style="font-size:10pt; color:#334155; margin-top:2mm;">Diberikan Kepada</div>
+                <div style="font-family:'Playfair Display',Georgia,serif; font-size:21pt; font-weight:700; font-style:italic; color:#0f172a; margin:1.5mm 0;">${winner.student.nama}</div>
+                <div style="font-size:9.5pt; color:#334155; letter-spacing:1.2px; font-weight:700;">SEBAGAI</div>
+                <div style="font-size:14pt; font-weight:800; color:#0f172a; letter-spacing:0.8px; margin-top:0.5mm;">PERINGKAT ${rankOrdinal}</div>
+                <div style="font-size:9.5pt; color:#1e293b; margin-top:2mm; line-height:1.45;">
+                  Dengan nilai rata-rata <strong>${winner.avg > 0 ? winner.avg.toFixed(2).replace('.', ',') : '-'}</strong> di Kelas <strong>${state.activeKelas}</strong> pada Semester <strong>${semName}</strong> Tahun Ajaran <strong>${school.tahunAjaran}</strong>.<br/>
+                  <em>Semoga prestasi yang diraih menjadi motivasi untuk meraih kesuksesan di masa yang akan datang.</em>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:flex-end; font-size:9.5pt; color:#0f172a; padding:0 4mm;">
+                <div style="text-align:center; width:44%;">
+                  <div>&nbsp;</div>
+                  <div>Kepala Sekolah</div>
+                  <div style="height:14mm;"></div>
+                  <div style="font-weight:800; text-decoration:underline;">${school.kepalaSekolah}</div>
+                  <div>NIP. ${school.nipKepsek || '-'}</div>
+                </div>
+                <div style="text-align:center; width:44%;">
+                  <div>${school.tempatTtd || 'Losari'}, ${tglRapor}</div>
+                  <div>Wali Kelas ${state.activeKelas}</div>
+                  <div style="height:14mm;"></div>
+                  <div style="font-weight:800; text-decoration:underline;">${teacher?.name || '-'}</div>
+                  <div>NIP. ${teacher?.nip || '-'}</div>
+                </div>
+              </div>
+            </div>
           </div>
         `;
       })();

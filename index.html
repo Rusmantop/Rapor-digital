@@ -252,6 +252,14 @@
       border-color: #0f766e;
     }
 
+    @keyframes floatCountdown {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-4px) scale(1.04); }
+    }
+    .countdown-float-box {
+      animation: floatCountdown 2.2s ease-in-out infinite;
+    }
+
     .card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -1775,30 +1783,6 @@
       }
     }
 
-    // =========================================================================
-    // 5A. TAMPILAN KHUSUS ADMINISTRATOR (TANPA AKSI CEPAT, NEON ELEGAN)
-    // =========================================================================
-    function renderAdminSatpendikDashboard() {
-      const totalSatpendik = state.schools.length;
-      const totalGuruAktif = state.staffList.filter(g => g.role === 'guru' && g.approved).length;
-      const pendingGuru = state.staffList.filter(g => !g.approved);
-      const totalSiswaSemua = state.students.length;
-
-      return `
-        <div class="rounded-3xl p-5 sm:p-7 bg-gradient-to-r from-slate-900 via-indigo-950 to-purple-950 border border-cyan-400/25 text-white shadow-[0_0_28px_rgba(99,102,241,0.22)]">
-          <div class="space-y-1.5">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-cyan-300/30 text-xs font-bold text-cyan-200">
-              <span>🛡️ Panel Kontrol Administrator</span>
-              <span>•</span>
-              <span>${totalSatpendik} Satuan Pendidikan</span>
-            </div>
-            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Manajemen Satpendik, Guru &amp; Verifikasi</h2>
-            <p class="text-xs sm:text-sm text-slate-300">Pantau daftar Satuan Pendidikan, guru aktif, dan jumlah peserta didik. Seluruh menu pengelolaan tersedia di panel navigasi samping (☰).</p>
-          </div>
-        </div>
-      `;
-    }
-
     function getGradeKey(studentId, sem = state.activeSemester, kelas = state.activeKelas, schoolId = state.activeSchoolId) {
       return `${schoolId}_${kelas}_${sem}_${studentId}`;
     }
@@ -2069,7 +2053,7 @@
       { page: 'pengembalian', icon: '📤', label: 'Pengembalian Rapor' },
       { page: 'bukuinduk', icon: '📚', label: 'Buku Induk Siswa' },
       { page: 'arsip', icon: '🗄️', label: 'Arsip Data & Nilai' },
-      { page: 'tutorial', icon: '🎬', label: 'Video Tutorial' }
+      { page: 'tutorial', icon: '📖', label: 'Tutorial Penggunaan' }
     ];
 
     const GURU_MENUS = [
@@ -2086,7 +2070,7 @@
       { page: 'pengembalian', icon: '📤', label: 'Pengembalian Rapor' },
       { page: 'bukuinduk', icon: '📚', label: 'Buku Induk Siswa' },
       { page: 'arsip', icon: '🗄️', label: 'Arsip Data & Nilai' },
-      { page: 'tutorial', icon: '🎬', label: 'Video Tutorial' }
+      { page: 'tutorial', icon: '📖', label: 'Tutorial Penggunaan' }
     ];
 
     function buildRoleBasedMenus() {
@@ -2323,7 +2307,7 @@
       arsip: 'Arsip Data & Nilai Siswa',
       verifikasi: 'Verifikasi Akun Guru',
       admin_cetak: 'Cetak Nilai & Data Satpendik',
-      tutorial: 'Video Tutorial'
+      tutorial: 'Tutorial Penggunaan'
     };
 
     function enterAppWithUser(userObj) {
@@ -2731,12 +2715,80 @@
     // =========================================================================
     // 5B. TAMPILAN KHUSUS AKUN GURU
     // =========================================================================
+    function parseIndonesianDate(dateStr) {
+      const s = String(dateStr || '').trim();
+      if (!s) return null;
+      const monthMap = {
+        januari: 0, jan: 0,
+        februari: 1, feb: 1,
+        maret: 2, mar: 2,
+        april: 3, apr: 3,
+        mei: 4, may: 4,
+        juni: 5, jun: 5,
+        juli: 6, jul: 6,
+        agustus: 7, agu: 7, aug: 7,
+        september: 8, sep: 8,
+        oktober: 9, okt: 9, oct: 9,
+        november: 10, nov: 10,
+        desember: 11, des: 11, dec: 11
+      };
+      const match = s.match(/(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})/);
+      if (match) {
+        const day = parseInt(match[1], 10);
+        const mon = monthMap[match[2].toLowerCase()];
+        const year = parseInt(match[3], 10);
+        if (mon !== undefined && !isNaN(day) && !isNaN(year)) {
+          return new Date(year, mon, day, 23, 59, 59);
+        }
+      }
+      const iso = new Date(s);
+      return isNaN(iso.getTime()) ? null : iso;
+    }
+
+    function getActiveRaporTitimangsaInfo() {
+      const school = getActiveSchool();
+      const isSem1 = String(state.activeSemester) === '1';
+      const titimangsa = isSem1
+        ? (school.tanggalRaporSem1 || '20 Desember 2026')
+        : (school.tanggalRaporSem2 || '20 Juni 2027');
+      const targetDate = parseIndonesianDate(titimangsa);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      let diffDays = null;
+      let isExpired = false;
+      if (targetDate) {
+        const tZero = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
+        diffDays = Math.ceil((tZero.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        isExpired = diffDays < 0;
+      }
+      return {
+        isSem1,
+        semLabel: isSem1 ? 'Semester 1 (Ganjil)' : 'Semester 2 (Genap)',
+        titimangsa,
+        diffDays,
+        isExpired
+      };
+    }
+
     window.updateWaktuPembagianRapor = async function(val) {
       const s = getActiveSchool();
-      s.waktuPembagianRapor = val.trim();
+      const trimmed = val.trim();
+      if (String(state.activeSemester) === '1') {
+        s.tanggalRaporSem1 = trimmed;
+      } else {
+        s.tanggalRaporSem2 = trimmed;
+      }
+      s.waktuPembagianRapor = trimmed;
       await syncDocToFirestore('rapor_schools', s.id, s);
+      const info = getActiveRaporTitimangsaInfo();
+      addActivityNotification(
+        `Titimangsa ${info.semLabel} Diperbarui`,
+        `Pembagian rapor aktif: ${info.titimangsa} (${info.isExpired ? 'EXPIRED / Sudah Lewat' : info.diffDays === 0 ? 'Hari Ini' : `${info.diffDays} hari lagi`})`
+      );
       updateHeaderUserContext();
-      showToast('Waktu pembagian rapor aktif berhasil diperbarui!');
+      renderActivePage();
+      showToast(`Titimangsa ${info.semLabel} berhasil diperbarui!`);
     };
 
     function renderGuruBerandaPage() {
@@ -2744,7 +2796,25 @@
       const students = getStudentsForActiveClass();
       const ranked = getRankedStudents();
       const topStudent = ranked[0];
-      const activeJadwal = school.waktuPembagianRapor || (state.activeSemester === '1' ? school.tanggalRaporSem1 : school.tanggalRaporSem2);
+      const info = getActiveRaporTitimangsaInfo();
+
+      const countdownBadgeHtml = info.isExpired
+        ? `<div class="countdown-float-box px-4 py-2.5 rounded-2xl bg-rose-600/90 border border-rose-300/60 text-white text-center shadow-[0_0_18px_rgba(244,63,94,0.45)] shrink-0">
+             <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-100">Status Waktu</div>
+             <div class="text-sm sm:text-base font-black">EXPIRED</div>
+             <div class="text-[10px] text-rose-100">Sudah Lewat ${Math.abs(info.diffDays)} Hari</div>
+           </div>`
+        : info.diffDays === 0
+        ? `<div class="countdown-float-box px-4 py-2.5 rounded-2xl bg-emerald-500/95 border border-emerald-200 text-slate-950 text-center shadow-[0_0_18px_rgba(16,185,129,0.5)] shrink-0">
+             <div class="text-[10px] font-extrabold uppercase tracking-wider">Pembagian</div>
+             <div class="text-sm sm:text-base font-black">HARI INI</div>
+             <div class="text-[10px] font-bold">Siap Dibagikan</div>
+           </div>`
+        : `<div class="countdown-float-box px-4 py-2.5 rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 border border-amber-200 text-slate-950 text-center shadow-[0_0_20px_rgba(251,191,36,0.55)] shrink-0">
+             <div class="text-[10px] font-extrabold uppercase tracking-wider">Sisa Waktu</div>
+             <div class="text-xl sm:text-2xl font-black leading-none">${info.diffDays !== null ? info.diffDays : '-'}</div>
+             <div class="text-[10px] font-extrabold">Hari Lagi</div>
+           </div>`;
 
       return `
         <div class="rounded-3xl p-5 sm:p-7 bg-gradient-to-r from-slate-900 via-teal-950 to-cyan-950 border border-teal-400/30 text-white shadow-[0_0_28px_rgba(20,184,166,0.2)] space-y-4">
@@ -2752,22 +2822,27 @@
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-teal-300/30 text-xs font-bold text-teal-200">
               <span>👩‍🏫 Wali Kelas ${state.activeKelas}</span>
               <span>•</span>
-              <span>Semester ${state.activeSemester} (${state.activeSemester === '1' ? 'Ganjil' : 'Genap'})</span>
+              <span>${info.semLabel}</span>
             </div>
             <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">${school.namaSekolah}</h2>
             <p class="text-xs sm:text-sm text-slate-300">${school.alamat} • Tahun Ajaran ${school.tahunAjaran}</p>
           </div>
 
-          <div class="p-3.5 rounded-2xl bg-slate-950/40 border border-cyan-300/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 flex items-center justify-center text-xl shrink-0 shadow-[0_0_14px_rgba(251,191,36,0.45)]">📅</div>
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-950/45 border border-cyan-300/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+            <div class="flex items-center gap-3.5">
+              ${countdownBadgeHtml}
               <div>
-                <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Waktu Pembagian Rapor Aktif</div>
-                <div class="text-sm sm:text-base font-extrabold text-white">${activeJadwal}</div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Pemberitahuan Titimangsa Rapor Aktif • ${info.semLabel}</div>
+                <div class="text-sm sm:text-base font-extrabold text-white mt-0.5">${school.tempatTtd || 'Losari'}, ${info.titimangsa}</div>
+                <div class="text-[11px] ${info.isExpired ? 'text-rose-300 font-bold' : 'text-teal-200'} mt-0.5">
+                  ${info.isExpired
+                    ? '⚠️ Jadwal pembagian rapor sudah melewati batas waktu (Expired). Silakan perbarui titimangsa jika diperlukan.'
+                    : `🔔 Otomatis menyesuaikan pilihan Semester (${info.semLabel}).`}
+                </div>
               </div>
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto">
-              <input type="text" id="waktuRaporInput" value="${activeJadwal}" placeholder="Contoh: Sabtu, 20 Desember 2026 • 08.00 WIB" class="px-3 py-1.5 rounded-xl bg-white/95 text-slate-900 text-xs font-bold w-full sm:w-64 outline-none" />
+              <input type="text" id="waktuRaporInput" value="${info.titimangsa}" placeholder="Contoh: 20 Desember 2026" class="px-3 py-1.5 rounded-xl bg-white/95 text-slate-900 text-xs font-bold w-full sm:w-52 outline-none" />
               <button type="button" onclick="updateWaktuPembagianRapor(document.getElementById('waktuRaporInput').value)" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs hover:bg-amber-300 shrink-0">
                 Simpan
               </button>
@@ -3669,54 +3744,10 @@
             .replace(/\{tanggal\}/gi, `${school.tempatTtd || 'Losari'}, ${tglRapor}`);
           return `<div class="piagam-sheet" style="padding:0; background:#ffffff !important;">${filledHtml}</div>`;
         }
+        // Tampilkan gambar desain yang diunggah secara utuh & bersih tanpa menumpuk teks otomatis
         return `
-          <div class="piagam-sheet" style="padding:12mm 16mm; background:#ffffff url('${customDesign.dataUrl}') center/cover no-repeat !important; position:relative;">
-            <div style="position:absolute; inset:0; background:rgba(255,255,255,0.22); pointer-events:none;"></div>
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; position:relative; z-index:1;">
-              <div style="width:26mm; text-align:center;">
-                ${buildTutWuriImgHtml('width:22mm;height:22mm;object-fit:contain;margin:0 auto;')}
-              </div>
-              <div style="text-align:center; flex:1;">
-                <div style="font-size:11.5pt; font-weight:bold; letter-spacing:1.2px; color:#0f172a; text-shadow:0 1px 2px rgba(255,255,255,0.9);">PEMERINTAH KABUPATEN ${String(school.kabupaten || 'BREBES').toUpperCase()}</div>
-                <div style="font-size:15pt; font-weight:800; color:#0f172a; text-shadow:0 1px 2px rgba(255,255,255,0.9);">${school.namaSekolah}</div>
-                <div style="font-size:9.5pt; color:#334155; text-shadow:0 1px 2px rgba(255,255,255,0.9);">${school.alamat}</div>
-              </div>
-              <div style="width:26mm; text-align:center;">
-                ${school.logoDataUrl
-                  ? `<img src="${school.logoDataUrl}" alt="Logo Satpendik" style="width:22mm;height:22mm;object-fit:contain;margin:0 auto;" />`
-                  : buildGarudaImgHtml('width:21mm;height:21mm;object-fit:contain;margin:0 auto;')}
-              </div>
-            </div>
-
-            <div style="text-align:center; margin:3mm 0; position:relative; z-index:1;">
-              <div style="font-family:'Playfair Display',Georgia,serif; font-size:29pt; font-weight:800; letter-spacing:3px; color:#0f172a; text-shadow:0 1px 4px rgba(255,255,255,0.95);">
-                PIAGAM PENGHARGAAN
-              </div>
-              <div style="font-size:11pt; color:#1e293b; font-weight:700; text-shadow:0 1px 2px rgba(255,255,255,0.9);">Nomor: 421.2 / 0${winner.rank} / ${new Date().getFullYear()}</div>
-              <div style="margin-top:4mm; font-size:12pt; font-weight:600; text-shadow:0 1px 2px rgba(255,255,255,0.9);">Diberikan dengan bangga kepada:</div>
-              <div style="font-family:'Playfair Display',Georgia,serif; font-size:23pt; font-weight:800; color:#0f172a; text-decoration:underline; margin:2mm 0; text-shadow:0 1px 4px rgba(255,255,255,0.95);">
-                ${winner.student.nama}
-              </div>
-              <div style="font-size:12pt; line-height:1.5; max-width:220mm; margin:2mm auto; font-weight:600; text-shadow:0 1px 3px rgba(255,255,255,0.95);">
-                Atas prestasi gemilang meraih <strong>PERINGKAT ${winner.rank} (KE-${winner.rank === 1 ? 'SATU' : winner.rank === 2 ? 'DUA' : 'TIGA'})</strong><br/>
-                di Kelas <strong>${state.activeKelas}</strong> pada Semester <strong>${state.activeSemester} (${state.activeSemester === '1' ? 'Ganjil' : 'Genap'})</strong> Tahun Ajaran <strong>${school.tahunAjaran}</strong><br/>
-                dengan nilai rata-rata <strong>${winner.avg > 0 ? winner.avg.toFixed(2) : '-'}</strong>.
-              </div>
-            </div>
-
-            <div style="display:flex; justify-content:space-between; align-items:flex-end; font-size:11.5pt; padding:0 8mm; position:relative; z-index:1; text-shadow:0 1px 2px rgba(255,255,255,0.95);">
-              <div style="text-align:center;">
-                Mengetahui,<br/>Kepala Sekolah,<br/><br/><br/>
-                <strong style="text-decoration:underline;">${school.kepalaSekolah}</strong><br/>
-                NIP. ${school.nipKepsek || '-'}
-              </div>
-              <div style="text-align:center;">
-                ${school.tempatTtd || 'Losari'}, ${tglRapor}<br/>
-                Wali Kelas ${state.activeKelas},<br/><br/><br/>
-                <strong style="text-decoration:underline;">${teacher?.name || '-'}</strong><br/>
-                NIP. ${teacher?.nip || '-'}
-              </div>
-            </div>
+          <div class="piagam-sheet" style="padding:0; background:#ffffff !important; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+            <img src="${customDesign.dataUrl}" alt="Desain Piagam Kustom" style="width:100%; height:100%; object-fit:contain; display:block;" />
           </div>
         `;
       })();
@@ -4361,7 +4392,7 @@
       ];
       return `
         <div class="card p-5 space-y-4">
-          <h3 class="font-extrabold text-base sm:text-lg">🎬 Panduan Cepat Penggunaan Rapor Digital SD</h3>
+          <h3 class="font-extrabold text-base sm:text-lg">📖 Tutorial Penggunaan Rapor Digital SD</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             ${steps.map(st => `
               <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-start gap-3">

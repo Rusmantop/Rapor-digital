@@ -4408,14 +4408,34 @@
     }
 
     const VERCEL_UPDATE_URL = 'https://gratisgaess.vercel.app';
+    const CUSTOM_UPDATE_URL_KEY = 'rapor_custom_update_url_v1';
+
+    function getSavedUpdateUrl() {
+      try {
+        const saved = localStorage.getItem(CUSTOM_UPDATE_URL_KEY);
+        return saved && saved.trim() ? saved.trim() : VERCEL_UPDATE_URL;
+      } catch (err) {
+        return VERCEL_UPDATE_URL;
+      }
+    }
+
+    window.saveCustomUpdateUrl = function(val) {
+      const cleaned = String(val || '').trim() || VERCEL_UPDATE_URL;
+      try {
+        localStorage.setItem(CUSTOM_UPDATE_URL_KEY, cleaned);
+      } catch (err) {}
+    };
 
     window.runAutoUpdateApp = function() {
+      const inp = document.getElementById('autoUpdateLinkInput');
+      const targetUrlStr = (inp && inp.value.trim()) ? inp.value.trim() : getSavedUpdateUrl();
+      window.saveCustomUpdateUrl(targetUrlStr);
       persistStateLocally();
       showToast('Memeriksa & menerapkan pembaharuan otomatis...');
       addActivityNotification('Pembaharuan Otomatis', 'Aplikasi berhasil diperbarui ke versi terbaru tanpa menghapus data.');
       setTimeout(() => {
         try {
-          const target = new URL(VERCEL_UPDATE_URL);
+          const target = new URL(targetUrlStr);
           target.searchParams.set('auto_update', '1');
           target.searchParams.set('v', String(Date.now()));
           window.location.href = target.toString();
@@ -4427,28 +4447,15 @@
       }, 900);
     };
 
-    window.copyAutoUpdateLink = function() {
-      const inp = document.getElementById('autoUpdateLinkInput');
-      if (!inp) return;
-      inp.select();
-      inp.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        showToast('Link Vercel Update Otomatis berhasil disalin!');
-      } catch (err) {
-        showToast('Silakan salin link secara manual dari kolom di atas.', 'warning');
-      }
-    };
-
     function renderPembaharuanPage() {
       const lastCheck = new Date().toLocaleString('id-ID');
-      const updateLink = VERCEL_UPDATE_URL;
+      const updateLink = getSavedUpdateUrl();
       return `
         <div class="card p-5 sm:p-6 space-y-5 max-w-2xl mx-auto">
           <div class="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
             <div>
               <h3 class="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">🔄 Pembaharuan Aplikasi</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Salin link Vercel di bawah atau klik tombol untuk memperbarui aplikasi secara otomatis. Seluruh data siswa, nilai, TP, arsip, dan akun guru Anda tetap aman.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Masukkan atau ubah link Vercel di bawah lalu klik tombol untuk memperbarui aplikasi secara otomatis. Seluruh data siswa, nilai, TP, arsip, dan akun guru Anda tetap aman.</p>
             </div>
             <span class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200 shrink-0">
               v4.2 Terbaru
@@ -4464,25 +4471,16 @@
 
             <div class="space-y-1.5">
               <label for="autoUpdateLinkInput" class="block text-[11px] font-bold text-slate-700 dark:text-slate-200">
-                Link Vercel Aplikasi (Klik Salin lalu bagikan / buka untuk update otomatis):
+                Link Vercel Aplikasi (bisa diedit manual):
               </label>
-              <div class="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  id="autoUpdateLinkInput"
-                  readonly
-                  value="${updateLink}"
-                  onclick="this.select()"
-                  class="input-field font-mono text-xs bg-white dark:bg-slate-900 flex-1"
-                />
-                <button
-                  type="button"
-                  onclick="copyAutoUpdateLink()"
-                  class="btn btn-indigo py-2 px-4 text-xs shrink-0"
-                >
-                  📋 Copy Link
-                </button>
-              </div>
+              <input
+                type="url"
+                id="autoUpdateLinkInput"
+                value="${updateLink}"
+                placeholder="https://gratisgaess.vercel.app"
+                oninput="saveCustomUpdateUrl(this.value)"
+                class="input-field font-mono text-xs bg-white dark:bg-slate-900 w-full"
+              />
             </div>
 
             <div class="text-center pt-1">

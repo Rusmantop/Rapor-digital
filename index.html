@@ -4407,8 +4407,11 @@
       `;
     }
 
+    const APP_BUILD_VERSION = 'v4.2';
     const VERCEL_UPDATE_URL = 'https://gratisgaess.vercel.app';
     const CUSTOM_UPDATE_URL_KEY = 'rapor_custom_update_url_v1';
+    let lastUpdateCheckStatus = null; // null | 'checking' | 'available' | 'latest'
+    let pendingRemoteUpdateUrl = '';
 
     function getSavedUpdateUrl() {
       try {
@@ -4426,39 +4429,103 @@
       } catch (err) {}
     };
 
-    window.runAutoUpdateApp = function() {
+    window.proceedConfirmedUpdate = function() {
+      const targetUrlStr = pendingRemoteUpdateUrl || getSavedUpdateUrl();
+      persistStateLocally();
+      showToast('Menerapkan pembaharuan versi terbaru...');
+      try {
+        const target = new URL(targetUrlStr);
+        target.searchParams.set('auto_update', '1');
+        target.searchParams.set('v', String(Date.now()));
+        window.location.href = target.toString();
+      } catch (err) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('v', String(Date.now()));
+        window.location.href = url.toString();
+      }
+    };
+
+    window.runAutoUpdateApp = async function() {
       const inp = document.getElementById('autoUpdateLinkInput');
       const targetUrlStr = (inp && inp.value.trim()) ? inp.value.trim() : getSavedUpdateUrl();
       window.saveCustomUpdateUrl(targetUrlStr);
       persistStateLocally();
-      showToast('Memeriksa & menerapkan pembaharuan otomatis...');
-      addActivityNotification('Pembaharuan Otomatis', 'Aplikasi berhasil diperbarui ke versi terbaru tanpa menghapus data.');
-      setTimeout(() => {
-        try {
-          const target = new URL(targetUrlStr);
-          target.searchParams.set('auto_update', '1');
-          target.searchParams.set('v', String(Date.now()));
-          window.location.href = target.toString();
-        } catch (err) {
-          const url = new URL(window.location.href);
-          url.searchParams.set('v', String(Date.now()));
-          window.location.href = url.toString();
+
+      lastUpdateCheckStatus = 'checking';
+      renderActivePage();
+
+      let hasUpdate = false;
+      try {
+        const checkUrl = new URL(targetUrlStr);
+        checkUrl.searchParams.set('_check_ver', String(Date.now()));
+        const res = await fetch(checkUrl.toString(), { cache: 'no-store' });
+        if (res.ok) {
+          const remoteHtml = await res.text();
+          // Bandingkan penanda versi jarak jauh dengan APP_BUILD_VERSION agar tidak bentrok dengan aplikasi lama
+          const matchVer = remoteHtml.match(/APP_BUILD_VERSION\s*=\s*['"]([^'"]+)['"]/i);
+          const remoteVer = matchVer ? matchVer[1] : null;
+          if (remoteVer && remoteVer !== APP_BUILD_VERSION) {
+            hasUpdate = true;
+            pendingRemoteUpdateUrl = targetUrlStr;
+          } else {
+            hasUpdate = false;
+          }
         }
-      }, 900);
+      } catch (err) {
+        // Jika offline atau dibatasi CORS, anggap belum ada update baru agar tidak bentrok dengan aplikasi aktif
+        hasUpdate = false;
+      }
+
+      if (hasUpdate) {
+        lastUpdateCheckStatus = 'available';
+        showToast('Update tersedia! Lanjutkan update.', 'success');
+        addActivityNotification('Update Tersedia', 'Versi baru ditemukan. Klik tombol "Lanjutkan Update" untuk memperbarui aplikasi.');
+      } else {
+        lastUpdateCheckStatus = 'latest';
+        showToast('Belum tersedia update, mohon bersabar gaeess', 'warning');
+        addActivityNotification('Status Pembaharuan', 'Belum tersedia update, mohon bersabar gaeess.');
+      }
+      renderActivePage();
     };
 
     function renderPembaharuanPage() {
       const lastCheck = new Date().toLocaleString('id-ID');
       const updateLink = getSavedUpdateUrl();
+
+      let statusBannerHtml = '';
+      if (lastUpdateCheckStatus === 'checking') {
+        statusBannerHtml = `
+          <div class="p-3.5 rounded-xl bg-cyan-50 dark:bg-cyan-950/50 border border-cyan-300 dark:border-cyan-700 text-cyan-900 dark:text-cyan-100 text-xs font-bold text-center">
+            ⏳ Memeriksa ketersediaan update dari server secara aman...
+          </div>
+        `;
+      } else if (lastUpdateCheckStatus === 'available') {
+        statusBannerHtml = `
+          <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-400 text-emerald-900 dark:text-emerald-100 text-xs space-y-2.5 text-center">
+            <div class="font-extrabold text-sm">🎉 Update tersedia! Lanjutkan update</div>
+            <p class="text-[11px]">Seluruh data siswa, nilai, TP, arsip, dan akun guru Anda tetap aman tanpa bentrok dengan aplikasi lama.</p>
+            <button type="button" onclick="proceedConfirmedUpdate()" class="btn btn-primary px-5 py-2 text-xs">
+              🚀 Lanjutkan Update Sekarang
+            </button>
+          </div>
+        `;
+      } else if (lastUpdateCheckStatus === 'latest') {
+        statusBannerHtml = `
+          <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100 text-xs font-extrabold text-center">
+            ⏳ Belum tersedia update, mohon bersabar gaeess
+          </div>
+        `;
+      }
+
       return `
         <div class="card p-5 sm:p-6 space-y-5 max-w-2xl mx-auto">
           <div class="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
             <div>
               <h3 class="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">🔄 Pembaharuan Aplikasi</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Masukkan atau ubah link Vercel di bawah lalu klik tombol untuk memperbarui aplikasi secara otomatis. Seluruh data siswa, nilai, TP, arsip, dan akun guru Anda tetap aman.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Masukkan atau ubah link Vercel di bawah lalu klik tombol untuk memeriksa pembaruan secara otomatis dan aman tanpa bentrok dengan aplikasi lama.</p>
             </div>
             <span class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200 shrink-0">
-              v4.2 Terbaru
+              ${APP_BUILD_VERSION} Terbaru
             </span>
           </div>
 
@@ -4483,10 +4550,12 @@
               />
             </div>
 
+            ${statusBannerHtml}
+
             <div class="text-center pt-1">
-              <a href="javascript:void(0)" onclick="runAutoUpdateApp()" class="btn btn-primary w-full sm:w-auto px-6 py-2.5 text-xs sm:text-sm inline-flex">
-                🔄 Klik Di Sini untuk Update Otomatis
-              </a>
+              <button type="button" onclick="runAutoUpdateApp()" class="btn btn-primary w-full sm:w-auto px-6 py-2.5 text-xs sm:text-sm inline-flex">
+                🔄 Cek &amp; Update Otomatis
+              </button>
             </div>
           </div>
         </div>

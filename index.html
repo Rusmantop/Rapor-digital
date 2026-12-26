@@ -4397,6 +4397,38 @@
                           </div>
                         `}
                       </div>
+
+                      <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                          <span>✓</span><span>Guru Aktif / Terverifikasi (${approvedList.length})</span>
+                        </div>
+                        ${approvedList.length === 0 ? `
+                          <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-400">
+                            Belum ada akun guru aktif pada ${sch.namaSekolah}.
+                          </div>
+                        ` : `
+                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            ${approvedList.map(g => `
+                              <div class="p-3.5 rounded-2xl border border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-slate-900 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                  ${g.facePhotoDataUrl
+                                    ? `<img src="${g.facePhotoDataUrl}" onclick="inspectGuruFacePhoto('${g.id}')" alt="Wajah Guru" class="w-12 h-12 rounded-xl object-cover border border-emerald-400 cursor-pointer shrink-0" title="Klik untuk memperbesar foto wajah" />`
+                                    : `<div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-200 flex items-center justify-center text-lg shrink-0">👩‍🏫</div>`}
+                                  <div class="min-w-0">
+                                    <div class="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white truncate">${g.name}</div>
+                                    <div class="text-[11px] text-slate-600 dark:text-slate-300 truncate">Wali Kelas <strong>${g.kelas}</strong> • NIP: ${g.nip || '-'}</div>
+                                    <div class="text-[11px] text-slate-400 truncate">${g.email}</div>
+                                  </div>
+                                </div>
+                                <div class="shrink-0 flex flex-col items-end gap-1">
+                                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">Aktif</span>
+                                  ${g.facePhotoDataUrl ? `<button type="button" onclick="inspectGuruFacePhoto('${g.id}')" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">🔍 Wajah</button>` : ''}
+                                </div>
+                              </div>
+                            `).join('')}
+                          </div>
+                        `}
+                      </div>
                     </div>
                   ` : ''}
                 </div>

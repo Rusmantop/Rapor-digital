@@ -4268,6 +4268,20 @@
       showToast(`Pendaftaran ${removed.name} ditolak/dihapus.`);
     };
 
+    window.deleteApprovedGuruAccount = async function(guruId) {
+      const idx = state.staffList.findIndex(x => x.id === guruId);
+      if (idx < 0) return;
+      const removed = state.staffList[idx];
+      state.staffList.splice(idx, 1);
+      persistStateLocally();
+      if (fbDb) {
+        try { await deleteDoc(doc(fbDb, 'artifacts', appId, 'public', 'data', 'rapor_staff', guruId)); } catch (e) {}
+      }
+      buildRoleBasedMenus();
+      renderActivePage();
+      showToast(`Akun guru ${removed.name} telah dihapus.`);
+    };
+
     window.inspectGuruFacePhoto = function(guruId) {
       const g = state.staffList.find(x => x.id === guruId);
       if (!g || !g.facePhotoDataUrl) {
@@ -4423,6 +4437,7 @@
                                 <div class="shrink-0 flex flex-col items-end gap-1">
                                   <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">Aktif</span>
                                   ${g.facePhotoDataUrl ? `<button type="button" onclick="inspectGuruFacePhoto('${g.id}')" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">🔍 Wajah</button>` : ''}
+                                  <button type="button" onclick="deleteApprovedGuruAccount('${g.id}')" class="text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:underline" title="Hapus akun guru ini">🗑️ Hapus</button>
                                 </div>
                               </div>
                             `).join('')}

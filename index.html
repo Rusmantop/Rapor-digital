@@ -388,6 +388,15 @@
       font-size: 14pt;
       letter-spacing: 0.4px;
     }
+    .sig-checker-bg {
+      background-image: linear-gradient(45deg, #e9d5ff 25%, transparent 25%),
+                        linear-gradient(-45deg, #e9d5ff 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #e9d5ff 75%),
+                        linear-gradient(-45deg, transparent 75%, #e9d5ff 75%);
+      background-size: 14px 14px;
+      background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+      background-color: #faf5ff;
+    }
 
     @media print {
       @page { size: A4 portrait; margin: 0; }
@@ -430,9 +439,6 @@
           </div>
           <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Rapor Digital SD</h1>
           <p class="text-xs sm:text-sm text-purple-100 mt-1">Kurikulum Merdeka • Format Resmi Cetak A4</p>
-          <div id="previewModeBadge" class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-slate-950">
-            <span>⚡</span><span>Mode Preview Aktif (Data Simulasi &amp; Offline Ready)</span>
-          </div>
         </div>
 
         <div class="p-6 sm:p-7 space-y-4">
@@ -556,7 +562,7 @@
           <nav id="sidebarMenuList" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs sm:text-sm"></nav>
 
           <div class="p-3 border-t border-purple-100 dark:border-purple-900/50 text-[11px] text-purple-400 text-center">
-            Kurikulum Merdeka SD • v4.4
+            Kurikulum Merdeka SD • v4.5
           </div>
         </aside>
 
@@ -806,12 +812,12 @@
     const appId = 'rapor-digital-sd-merdeka';
     const firebaseConfig = {
       apiKey: "AIzaSyAOZDqpd5UMED44QFHKo2WrGc6Vp1rJ72M",
-  authDomain: "rapor-digital-1c1df.firebaseapp.com",
-  projectId: "rapor-digital-1c1df",
-  storageBucket: "rapor-digital-1c1df.firebasestorage.app",
-  messagingSenderId: "690372048248",
-  appId: "1:690372048248:web:7cc710dd14738218ac048d"
-};
+      authDomain: "rapor-digital-1c1df.firebaseapp.com",
+      projectId: "rapor-digital-1c1df",
+      storageBucket: "rapor-digital-1c1df.firebasestorage.app",
+      messagingSenderId: "690372048248",
+      appId: "1:690372048248:web:7cc710dd14738218ac048d"
+    };
 
     let fbApp = null;
     let fbAuth = null;
@@ -849,6 +855,178 @@
         console.warn('Firebase berjalan dalam mode lokal/offline:', err.message);
       }
     }
+
+    // =========================================================================
+    // 0B. PENGHAPUS BACKGROUND TANDA TANGAN OTOMATIS (CANVAS)
+    // =========================================================================
+    function removeSignatureBackground(dataUrl, threshold = 215) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxDim = 900;
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = imgData.data;
+
+          // Ambil sampel warna latar dari 4 sudut gambar
+          const corners = [
+            0,
+            (canvas.width - 1) * 4,
+            (canvas.height - 1) * canvas.width * 4,
+            ((canvas.height - 1) * canvas.width + (canvas.width - 1)) * 4
+          ];
+          let bgR = 0, bgG = 0, bgB = 0, cCount = 0;
+          corners.forEach((idx) => {
+            if (idx >= 0 && idx + 2 < d.length) {
+              bgR += d[idx]; bgG += d[idx + 1]; bgB += d[idx + 2]; cCount++;
+            }
+          });
+          if (cCount > 0) {
+            bgR /= cCount; bgG /= cCount; bgB /= cCount;
+          } else {
+            bgR = 255; bgG = 255; bgB = 255;
+          }
+          const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
+          const cut = Math.min(248, Math.max(130, Math.min(Number(threshold) || 215, bgLum - 8)));
+
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            const distBg = Math.hypot(r - bgR, g - bgG, b - bgB);
+            if (lum >= cut && distBg < 72) {
+              d[i + 3] = 0;
+            } else {
+              // Pertajam goresan tinta dan haluskan transparansi tepi
+              const darkness = Math.max(0, Math.min(1, (cut - lum) / 85));
+              d[i] = Math.max(0, Math.min(255, Math.round(r * 0.72)));
+              d[i + 1] = Math.max(0, Math.min(255, Math.round(g * 0.72)));
+              d[i + 2] = Math.max(0, Math.min(255, Math.round(b * 0.80)));
+              d[i + 3] = Math.min(255, Math.round(d[i + 3] * (0.6 + darkness * 0.65)));
+            }
+          }
+          ctx.putImageData(imgData, 0, 0);
+
+          // Crop otomatis ke area goresan tinta saja agar posisi rapi & pas
+          let minX = canvas.width, minY = canvas.height, maxX = 0, maxY = 0, found = false;
+          for (let y = 0; y < canvas.height; y++) {
+            for (let x = 0; x < canvas.width; x++) {
+              if (d[(y * canvas.width + x) * 4 + 3] > 28) {
+                found = true;
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+          if (!found) {
+            resolve(canvas.toDataURL('image/png'));
+            return;
+          }
+          const pad = 10;
+          minX = Math.max(0, minX - pad);
+          minY = Math.max(0, minY - pad);
+          maxX = Math.min(canvas.width - 1, maxX + pad);
+          maxY = Math.min(canvas.height - 1, maxY + pad);
+
+          const out = document.createElement('canvas');
+          out.width = Math.max(1, maxX - minX + 1);
+          out.height = Math.max(1, maxY - minY + 1);
+          out.getContext('2d').drawImage(canvas, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+          resolve(out.toDataURL('image/png'));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function buildSignatureImgHtml(src, heightMm = '17mm', maxW = '44mm', maxH = '16mm', align = 'center') {
+      if (!src) return `<div style="height:${heightMm};"></div>`;
+      const justify = align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center';
+      return `
+        <div style="height:${heightMm}; display:flex; align-items:center; justify-content:${justify}; overflow:visible; position:relative; margin:1mm 0;">
+          <img src="${src}" alt="Tanda Tangan" style="max-width:${maxW}; max-height:${maxH}; width:auto; height:auto; object-fit:contain; display:block; pointer-events:none; mix-blend-mode:multiply;" />
+        </div>
+      `;
+    }
+
+    function getActiveGuruSignature(teacher) {
+      const key = `${state.activeSchoolId}_${state.activeKelas}`;
+      return teacher?.signatureDataUrl || state.customGuruSignatures?.[key] || '';
+    }
+
+    window.handleKepsekSignatureUpload = function(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const threshold = Number(document.getElementById('kepsekSigThreshold')?.value || 215);
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const cleanSig = await removeSignatureBackground(ev.target.result, threshold);
+        const s = getActiveSchool();
+        s.signatureKepsekDataUrl = cleanSig;
+        await syncDocToFirestore('rapor_schools', s.id, s);
+        renderActivePage();
+        showToast('TTD Kepala Sekolah berhasil diunggah & background dihapus!');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    };
+
+    window.deleteKepsekSignature = async function() {
+      const s = getActiveSchool();
+      s.signatureKepsekDataUrl = '';
+      await syncDocToFirestore('rapor_schools', s.id, s);
+      renderActivePage();
+      showToast('TTD Kepala Sekolah dihapus.');
+    };
+
+    window.handleGuruSignatureUpload = function(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const threshold = Number(document.getElementById('guruSigThreshold')?.value || 215);
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const cleanSig = await removeSignatureBackground(ev.target.result, threshold);
+        const s = getActiveSchool();
+        const teacher =
+          state.staffList.find(g => g.id === state.user?.id) ||
+          state.staffList.find(g => g.schoolId === s.id && g.kelas === state.activeKelas && g.approved);
+        if (teacher) {
+          teacher.signatureDataUrl = cleanSig;
+          await syncDocToFirestore('rapor_staff', teacher.id, teacher);
+        } else {
+          if (!state.customGuruSignatures) state.customGuruSignatures = {};
+          state.customGuruSignatures[`${s.id}_${state.activeKelas}`] = cleanSig;
+          persistStateLocally();
+        }
+        renderActivePage();
+        showToast('TTD Guru berhasil diunggah & background dihapus!');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    };
+
+    window.deleteGuruSignature = async function() {
+      const s = getActiveSchool();
+      const teacher =
+        state.staffList.find(g => g.id === state.user?.id) ||
+        state.staffList.find(g => g.schoolId === s.id && g.kelas === state.activeKelas && g.approved);
+      if (teacher) {
+        teacher.signatureDataUrl = '';
+        await syncDocToFirestore('rapor_staff', teacher.id, teacher);
+      }
+      if (state.customGuruSignatures) delete state.customGuruSignatures[`${s.id}_${state.activeKelas}`];
+      persistStateLocally();
+      renderActivePage();
+      showToast('TTD Guru dihapus.');
+    };
 
     // =========================================================================
     // 1. KONSTANTA KURIKULUM MERDEKA, LOGO TUT WURI & 7 KAIH
@@ -1096,7 +1274,8 @@
         tanggalRaporSem2: '20 Juni 2027',
         waktuPembagianRapor: 'Sabtu, 20 Desember 2026 • Pukul 08.00 – 11.30 WIB',
         tempatTtd: 'Losari',
-        logoDataUrl: ''
+        logoDataUrl: '',
+        signatureKepsekDataUrl: ''
       },
       {
         id: 'sdn-randusari-02',
@@ -1118,7 +1297,8 @@
         tanggalRaporSem2: '20 Juni 2027',
         waktuPembagianRapor: 'Sabtu, 20 Desember 2026 • Pukul 08.00 – 11.30 WIB',
         tempatTtd: 'Losari',
-        logoDataUrl: ''
+        logoDataUrl: '',
+        signatureKepsekDataUrl: ''
       },
       {
         id: 'sdn-karangdempel-02',
@@ -1140,7 +1320,8 @@
         tanggalRaporSem2: '20 Juni 2027',
         waktuPembagianRapor: 'Sabtu, 20 Desember 2026 • Pukul 08.00 – 11.30 WIB',
         tempatTtd: 'Losari',
-        logoDataUrl: ''
+        logoDataUrl: '',
+        signatureKepsekDataUrl: ''
       }
     ];
 
@@ -1170,7 +1351,7 @@
     // =========================================================================
     // 2. APPLICATION STATE & PERSISTENCE (LOCALSTORAGE + FIRESTORE)
     // =========================================================================
-    const LOCAL_STORAGE_KEY = 'rapor_digital_sd_merdeka_state_v8_verif_acc';
+    const LOCAL_STORAGE_KEY = 'rapor_digital_sd_merdeka_state_v9_sig';
     const PERMANENT_GURU_STORAGE_KEY = 'registered_guru_accounts_permanent_v1';
 
     const state = {
@@ -1183,6 +1364,7 @@
       activeSumatifSubject: 'pai',
       openSidebarGroups: ['utama', 'data', 'penilaian', 'cetak', 'sistem'],
       customTutWuriDataUrl: '',
+      customGuruSignatures: {},
       studentSortOrder: 'alpha_asc',
       selectedRaporStudentId: '',
       selectedIdentitasStudentId: '',
@@ -1206,100 +1388,6 @@
       notifications: []
     };
 
-    function seedDemoDataIfNeeded() {
-      if (state.staffList.length === 0) {
-        state.staffList = [
-          { id: 'guru-kecipir-vb', schoolId: 'sdn-kecipir-01', name: 'AHMAD FAUZI, S.Pd.SD.', nip: '19890714 201502 1 002', kelas: 'V B', email: 'guru@sekolah.sch.id', password: '123', role: 'guru', approved: true },
-          { id: 'guru-kecipir-ia', schoolId: 'sdn-kecipir-01', name: 'NURUL HIDAYAH, S.Pd.', nip: '19910322 201903 2 011', kelas: 'I A', email: 'nurul.ia@sekolah.sch.id', password: '123', role: 'guru', approved: true },
-          { id: 'guru-kecipir-pending', schoolId: 'sdn-kecipir-01', name: 'DEWI SARTIKA, S.Pd.', nip: '19951105 202321 2 018', kelas: 'VI A', email: 'dewi.via@sekolah.sch.id', password: '123', role: 'guru', approved: false },
-          { id: 'guru-randusari-iv', schoolId: 'sdn-randusari-02', name: 'BUDI SANTOSO, S.Pd.SD.', nip: '19870910 201402 1 003', kelas: 'IV A', email: 'budi.randusari@sekolah.sch.id', password: '123', role: 'guru', approved: true },
-          { id: 'guru-randusari-pending', schoolId: 'sdn-randusari-02', name: 'RINA KUSUMAWATI, S.Pd.', nip: '19940214 202221 2 009', kelas: 'II A', email: 'rina.randusari@sekolah.sch.id', password: '123', role: 'guru', approved: false },
-          { id: 'guru-karangdempel-v', schoolId: 'sdn-karangdempel-02', name: 'RATNA KUMALA, S.Pd.', nip: '19900418 201801 2 007', kelas: 'V A', email: 'ratna.kd02@sekolah.sch.id', password: '123', role: 'guru', approved: true }
-        ];
-      }
-
-      if (state.students.length === 0) {
-        state.students = [
-          { id: 'st-01', schoolId: 'sdn-kecipir-01', kelas: 'V B', nama: 'KHAIRA MAULIDYA LIANA', nis: '2408', nisn: '3158867555', ttl: 'Brebes, 18 Maret 2015', jk: 'Perempuan', agama: 'Islam', pendSebelumnya: 'TK Pertiwi Kecipir', alamat: 'Desa Kecipir RT 03 RW 02, Kec. Losari, Kab. Brebes', ayah: 'Syaiful Bahri', ibu: 'Liana Sari', kerjaAyah: 'Wiraswasta', kerjaIbu: 'Ibu Rumah Tangga', alamatOrtu: 'Desa Kecipir RT 03 RW 02', wilayahOrtu: 'Kec. Losari, Kab. Brebes, Jawa Tengah', wali: '-', alamatWali: '-' },
-          { id: 'st-02', schoolId: 'sdn-kecipir-01', kelas: 'V B', nama: 'MUHAMMAD ALIF PRATAMA', nis: '2409', nisn: '3154421908', ttl: 'Brebes, 04 Juni 2015', jk: 'Laki-laki', agama: 'Islam', pendSebelumnya: 'TK Aisyiyah Bustanul Athfal', alamat: 'Desa Kecipir RT 01 RW 01, Kec. Losari, Kab. Brebes', ayah: 'Hendra Pratama', ibu: 'Siti Fatimah', kerjaAyah: 'Pedagang', kerjaIbu: 'Guru', alamatOrtu: 'Desa Kecipir RT 01 RW 01', wilayahOrtu: 'Kec. Losari, Kab. Brebes, Jawa Tengah', wali: '-', alamatWali: '-' },
-          { id: 'st-03', schoolId: 'sdn-kecipir-01', kelas: 'V B', nama: 'NAYLA PUTRI RAMADHANI', nis: '2410', nisn: '3157782310', ttl: 'Cirebon, 22 Juli 2015', jk: 'Perempuan', agama: 'Islam', pendSebelumnya: 'PAUD Melati Kecipir', alamat: 'Desa Kecipir RT 04 RW 03, Kec. Losari, Kab. Brebes', ayah: 'Rudi Hartono', ibu: 'Ningsih', kerjaAyah: 'Petani', kerjaIbu: 'Ibu Rumah Tangga', alamatOrtu: 'Desa Kecipir RT 04 RW 03', wilayahOrtu: 'Kec. Losari, Kab. Brebes, Jawa Tengah', wali: '-', alamatWali: '-' },
-          { id: 'st-04', schoolId: 'sdn-kecipir-01', kelas: 'V B', nama: 'RAFAEL DIMAS SAPUTRA', nis: '2411', nisn: '3159901244', ttl: 'Brebes, 11 November 2014', jk: 'Laki-laki', agama: 'Islam', pendSebelumnya: 'TK Pertiwi Kecipir', alamat: 'Desa Kecipir RT 02 RW 02, Kec. Losari, Kab. Brebes', ayah: 'Agus Saputra', ibu: 'Rina Marlina', kerjaAyah: 'Karyawan Swasta', kerjaIbu: 'Penjahit', alamatOrtu: 'Desa Kecipir RT 02 RW 02', wilayahOrtu: 'Kec. Losari, Kab. Brebes, Jawa Tengah', wali: '-', alamatWali: '-' },
-          { id: 'st-05', schoolId: 'sdn-kecipir-01', kelas: 'I A', nama: 'AISYAH ZAHRA KAMILA', nis: '2601', nisn: '3191122334', ttl: 'Brebes, 12 Februari 2019', jk: 'Perempuan', agama: 'Islam', pendSebelumnya: 'TK Pertiwi Kecipir', alamat: 'Desa Kecipir RT 01 RW 02, Kec. Losari, Kab. Brebes', ayah: 'M. Ridwan', ibu: 'Halimah', kerjaAyah: 'Wiraswasta', kerjaIbu: 'Ibu Rumah Tangga', alamatOrtu: 'Desa Kecipir RT 01 RW 02', wilayahOrtu: 'Kec. Losari, Kab. Brebes, Jawa Tengah', wali: '-', alamatWali: '-' },
-          { id: 'st-06', schoolId: 'sdn-randusari-02', kelas: 'IV A', nama: 'DIMAS ARYA WIJAYA', nis: '2501', nisn: '3161122445', ttl: 'Brebes, 09 Agustus 2016', jk: 'Laki-laki', agama: 'Islam', pendSebelumnya: 'TK Muslimat Randusari', alamat: 'Desa Randusari RT 02 RW 01, Kec. Losari, Kab. Brebes', ayah: 'Taufik Hidayat', ibu: 'Wulan Dari', kerjaAyah: 'Petani', kerjaIbu: 'Ibu Rumah Tangga', alamatOrtu: 'Desa Randusari RT 02 RW 01', wilayahOrtu: 'Kec. Losari, Kab. Brebes, Jawa Tengah', wali: '-', alamatWali: '-' },
-          { id: 'st-07', schoolId: 'sdn-karangdempel-02', kelas: 'V A', nama: 'ZAHRA PUTRI AULIA', nis: '2450', nisn: '3152233445', ttl: 'Brebes, 17 April 2015', jk: 'Perempuan', agama: 'Islam', pendSebelumnya: 'TK Pertiwi Karangdempel', alamat: 'Desa Karangdempel RT 01 RW 02, Kec. Losari, Kab. Brebes', ayah: 'Sutrisno', ibu: 'Mulyani', kerjaAyah: 'Nelayan', kerjaIbu: 'Ibu Rumah Tangga', alamatOrtu: 'Desa Karangdempel RT 01 RW 02', wilayahOrtu: 'Kec. Losari, Kab. Brebes, Jawa Tengah', wali: '-', alamatWali: '-' }
-        ];
-
-        const demoGrades = {
-          'st-01': {
-            nama: 'KHAIRA MAULIDYA LIANA',
-            scores: { pai: 92, pancasila: 90, bindo: 91, mtk: 89, ipas: 93, pjok: 88, seni: 90, bing: 87, koding: 91, mulok: 89 },
-            catatan: 'Pertahankan semangat belajarmu yang luar biasa, ketekunan dalam mengerjakan tugas, serta sikap santun kepada guru dan teman.',
-            kaihHabits: ['bangun_pagi', 'beribadah', 'gemar_belajar', 'bermasyarakat', 'tidur_cepat'],
-            ekskul: [{ nama: 'Pramuka', predikat: 'Sangat Baik', keterangan: 'Aktif, disiplin, dan mampu bekerja sama dalam kegiatan kepramukaan.' }],
-            sakit: 1, izin: 0, alpa: 0, tinggi: '142', berat: '35'
-          },
-          'st-02': {
-            nama: 'MUHAMMAD ALIF PRATAMA',
-            scores: { pai: 89, pancasila: 88, bindo: 87, mtk: 91, ipas: 88, pjok: 92, seni: 86, bing: 85, koding: 90, mulok: 87 },
-            catatan: 'Ananda sangat aktif berdiskusi di kelas dan unggul dalam berhitung, koding, serta olahraga.',
-            kaihHabits: ['bangun_pagi', 'beribadah', 'berolahraga', 'makan_sehat', 'gemar_belajar'],
-            ekskul: [{ nama: 'Pramuka', predikat: 'Sangat Baik', keterangan: 'Menunjukkan jiwa kepemimpinan regu yang baik.' }],
-            sakit: 0, izin: 1, alpa: 0, tinggi: '145', berat: '38'
-          },
-          'st-03': {
-            nama: 'NAYLA PUTRI RAMADHANI',
-            scores: { pai: 90, pancasila: 87, bindo: 89, mtk: 84, ipas: 87, pjok: 86, seni: 91, bing: 86, koding: 87, mulok: 88 },
-            catatan: 'Ananda memiliki kreativitas seni dan kemampuan berbahasa yang baik.',
-            kaihHabits: ['bangun_pagi', 'beribadah', 'makan_sehat', 'bermasyarakat', 'tidur_cepat'],
-            ekskul: [{ nama: 'Pramuka', predikat: 'Baik', keterangan: 'Mengikuti kegiatan pramuka secara tertib.' }],
-            sakit: 2, izin: 0, alpa: 0, tinggi: '140', berat: '34'
-          },
-          'st-04': {
-            nama: 'RAFAEL DIMAS SAPUTRA',
-            scores: { pai: 85, pancasila: 84, bindo: 83, mtk: 82, ipas: 85, pjok: 88, seni: 84, bing: 81, koding: 84, mulok: 84 },
-            catatan: 'Perkembangan belajar ananda cukup baik. Perlu meningkatkan kedisiplinan waktu.',
-            kaihHabits: ['berolahraga', 'makan_sehat', 'bermasyarakat'],
-            ekskul: [{ nama: 'Pramuka', predikat: 'Baik', keterangan: 'Berpartisipasi dengan baik dalam kegiatan lapangan.' }],
-            sakit: 1, izin: 1, alpa: 0, tinggi: '144', berat: '37'
-          }
-        };
-
-        Object.entries(demoGrades).forEach(([stId, val]) => {
-          const gKey = `sdn-kecipir-01_V B_1_${stId}`;
-          const formatif = {};
-          const sumatif = {};
-          SUBJECTS_LIST.forEach(s => {
-            const sc = val.scores[s.id];
-            formatif[s.id] = { f1: sc };
-            sumatif[s.id] = { sas: sc };
-          });
-          state.gradesMap[gKey] = {
-            scores: val.scores,
-            formatif,
-            sumatif,
-            topTp: {},
-            lowTp: {},
-            ekskul: val.ekskul,
-            kaihHabits: val.kaihHabits,
-            kokurikuler: buildKokurikuler7KaihNarrative(val.nama, val.kaihHabits),
-            catatan: val.catatan,
-            sakit: val.sakit,
-            izin: val.izin,
-            alpa: val.alpa,
-            tinggi: val.tinggi,
-            berat: val.berat,
-            keputusan: ''
-          };
-        });
-      }
-
-      if (state.notifications.length === 0) {
-        state.notifications = [
-          { id: 'notif-1', title: 'Sistem Siap Digunakan', message: 'Rapor Digital SD Kurikulum Merdeka (Tema Neon Ungu) aktif.', time: 'Baru saja' }
-        ];
-      }
-    }
-
     function getActiveSchool() {
       return state.schools.find(s => s.id === state.activeSchoolId) || state.schools[0] || DEFAULT_SCHOOLS[0];
     }
@@ -1317,7 +1405,7 @@
         state.staffList.find(g => g.schoolId === state.activeSchoolId && g.kelas === state.activeKelas && g.approved) ||
         state.staffList.find(g => g.schoolId === state.activeSchoolId && g.approved) ||
         state.user ||
-        { name: 'Wali Kelas', nip: '-' }
+        { name: 'Wali Kelas', nip: '-', signatureDataUrl: '' }
       );
     }
 
@@ -1371,6 +1459,7 @@
             if (parsed.gradesMap) state.gradesMap = parsed.gradesMap;
             if (parsed.penerimaanMap) state.penerimaanMap = parsed.penerimaanMap;
             if (parsed.pengembalianMap) state.pengembalianMap = parsed.pengembalianMap;
+            if (parsed.customGuruSignatures) state.customGuruSignatures = parsed.customGuruSignatures;
             if (parsed.activeSchoolId) state.activeSchoolId = parsed.activeSchoolId;
             if (parsed.activeKelas) state.activeKelas = parsed.activeKelas;
             if (parsed.activeSemester) state.activeSemester = parsed.activeSemester;
@@ -1400,8 +1489,6 @@
       DEFAULT_SCHOOLS.forEach(def => {
         if (!state.schools.some(s => s.id === def.id)) state.schools.push({ ...def });
       });
-
-      if (IS_PREVIEW) seedDemoDataIfNeeded();
     }
 
     function persistPermanentGuruAccounts() {
@@ -1418,6 +1505,7 @@
           activeKelas: state.activeKelas,
           activeSemester: state.activeSemester,
           customTutWuriDataUrl: state.customTutWuriDataUrl,
+          customGuruSignatures: state.customGuruSignatures,
           studentSortOrder: state.studentSortOrder,
           openVerifSchoolIds: state.openVerifSchoolIds,
           openSidebarGroups: state.openSidebarGroups,
@@ -1677,7 +1765,7 @@
     }
 
     // =========================================================================
-    // 4. ROLE-BASED MENU BUILDER (DIKATEGORIKAN & BISA BUKA-TUTUP)
+    // 4. ROLE-BASED MENU BUILDER
     // =========================================================================
     const ADMIN_MENU_GROUPS = [
       { id: 'utama', label: 'Utama & Sekolah', icon: '🏫', items: [
@@ -1715,7 +1803,7 @@
     const GURU_MENU_GROUPS = [
       { id: 'utama', label: 'Utama & Sekolah', icon: '🏠', items: [
         { page: 'beranda', icon: '🏠', label: 'Beranda & Waktu Rapor' },
-        { page: 'sekolah', icon: '🏫', label: 'Perubahan Data Sekolah' }
+        { page: 'sekolah', icon: '🏫', label: 'Perubahan Data & TTD' }
       ]},
       { id: 'data', label: 'Data & Tujuan Pembelajaran', icon: '🎯', items: [
         { page: 'siswa', icon: '👨‍🎓', label: 'Data Siswa' },
@@ -1895,7 +1983,7 @@
 
     const PAGE_TITLES = {
       beranda: 'Beranda',
-      sekolah: 'Perubahan Data Sekolah & Guru',
+      sekolah: 'Perubahan Data Sekolah & TTD',
       satpendik: 'Tambah Satpendik',
       siswa: 'Data Siswa',
       identitas: 'Identitas Siswa',
@@ -2002,12 +2090,12 @@
               <span>🛡️ Panel Kontrol Administrator</span><span>•</span><span>${totalSatpendik} Satuan Pendidikan</span>
             </div>
             <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Manajemen Satpendik, Guru &amp; Verifikasi</h2>
-            <p class="text-xs sm:text-sm text-white/90">Kelola daftar Satuan Pendidikan, pantau guru &amp; jumlah siswa per sekolah, verifikasi akun guru baru, dan cetak data nilai.</p>
+            <p class="text-xs sm:text-sm text-white/90">Kelola daftar Satuan Pendidikan, upload TTD Kepala Sekolah (hapus background otomatis), pantau guru, dan cetak data nilai.</p>
           </div>
           <div class="flex flex-wrap gap-2 shrink-0">
             <button type="button" onclick="navigateTo('satpendik')" class="px-4 py-2.5 rounded-xl bg-white text-purple-900 font-extrabold text-xs shadow hover:bg-purple-50 transition">➕ Tambah Satpendik</button>
             <button type="button" onclick="navigateTo('verifikasi')" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs shadow hover:bg-amber-300 transition">✅ Verifikasi Guru (${pendingGuru.length})</button>
-            <button type="button" onclick="navigateTo('admin_cetak')" class="px-4 py-2.5 rounded-xl bg-slate-950/30 border border-white/30 text-white font-extrabold text-xs hover:bg-slate-950/45 transition">🖨️ Cetak Nilai &amp; Data</button>
+            <button type="button" onclick="navigateTo('sekolah')" class="px-4 py-2.5 rounded-xl bg-slate-950/30 border border-white/30 text-white font-extrabold text-xs hover:bg-slate-950/45 transition">✍️ TTD Kepsek</button>
           </div>
         </div>
 
@@ -2041,6 +2129,7 @@
                         <div class="flex flex-wrap items-center gap-2">
                           <h4 class="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">${sch.namaSekolah}</h4>
                           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-900/60 dark:text-purple-200">NPSN: ${sch.npsn || '-'}</span>
+                          ${sch.signatureKepsekDataUrl ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">✓ TTD Kepsek Siap</span>` : ''}
                           ${isSelected ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-fuchsia-100 text-fuchsia-800">Aktif Dipilih</span>` : ''}
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${sch.alamat}</p>
@@ -2050,7 +2139,7 @@
                       <div class="px-3 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800 text-xs font-extrabold text-purple-800 dark:text-purple-200">👨‍🎓 ${schoolStudents.length} Siswa</div>
                       <div class="px-3 py-1.5 rounded-xl bg-fuchsia-50 dark:bg-fuchsia-950/50 border border-fuchsia-200 dark:border-fuchsia-800 text-xs font-extrabold text-fuchsia-800 dark:text-fuchsia-200">👩‍🏫 ${approvedTeachers.length} Guru</div>
                       <button type="button" onclick="switchActiveSchool('${sch.id}', 'admin_cetak')" class="btn btn-indigo py-1.5 px-3 text-xs">🖨️ Cetak Nilai &amp; Data</button>
-                      <button type="button" onclick="switchActiveSchool('${sch.id}', 'sekolah')" class="btn btn-outline py-1.5 px-3 text-xs">✏️ Edit Satpendik</button>
+                      <button type="button" onclick="switchActiveSchool('${sch.id}', 'sekolah')" class="btn btn-outline py-1.5 px-3 text-xs">✍️ Edit &amp; TTD Kepsek</button>
                     </div>
                   </div>
                   <div class="space-y-2">
@@ -2059,7 +2148,7 @@
                       ${pendingTeachers.length > 0 ? `<button type="button" onclick="openVerifForSchool('${sch.id}')" class="text-xs font-extrabold text-amber-600 hover:underline">⚠️ ${pendingTeachers.length} Guru Menunggu Verifikasi →</button>` : ''}
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                      ${schoolTeachers.map(g => `
+                      ${schoolTeachers.length === 0 ? `<div class="text-xs text-slate-400 col-span-full">Belum ada guru terdaftar di sekolah ini.</div>` : schoolTeachers.map(g => `
                         <div class="p-3 rounded-xl border ${g.approved ? 'border-purple-200 dark:border-purple-900/60 bg-purple-50/40 dark:bg-purple-950/30' : 'border-amber-300 bg-amber-50/80 dark:bg-amber-950/30'} flex items-center justify-between gap-2">
                           <div class="flex items-center gap-2.5 min-w-0">
                             ${g.facePhotoDataUrl
@@ -2127,7 +2216,7 @@
               </table>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:10.5pt; margin-top:8mm;">
-              <div>Mengetahui,<br/>Kepala Sekolah,<br/><br/><br/><strong>${school.kepalaSekolah}</strong><br/>NIP. ${school.nipKepsek || '-'}</div>
+              <div>Mengetahui,<br/>Kepala Sekolah,${buildSignatureImgHtml(school.signatureKepsekDataUrl, '17mm', '44mm', '16mm', 'left')}<strong>${school.kepalaSekolah}</strong><br/>NIP. ${school.nipKepsek || '-'}</div>
               <div>${school.tempatTtd || 'Losari'}, ${state.activeSemester === '1' ? school.tanggalRaporSem1 : school.tanggalRaporSem2}<br/>Administrator / Operator Sekolah</div>
             </div>
           </div>
@@ -2200,6 +2289,8 @@
       const ranked = getRankedStudents();
       const topStudent = ranked[0];
       const info = getActiveRaporTitimangsaInfo();
+      const teacher = getActiveTeacherForClass();
+      const hasGuruSig = Boolean(getActiveGuruSignature(teacher));
 
       const countdownBadgeHtml = info.isExpired
         ? `<div class="countdown-float-box px-4 py-2.5 rounded-2xl bg-rose-600/90 border border-rose-300/60 text-white text-center shadow-[0_0_18px_rgba(244,63,94,0.45)] shrink-0">
@@ -2221,12 +2312,17 @@
 
       return `
         <div class="rounded-3xl p-5 sm:p-7 bg-gradient-to-r from-[#1a0938] via-purple-950 to-fuchsia-950 border border-purple-400/40 text-white shadow-[0_0_32px_rgba(168,85,247,0.32)] space-y-4">
-          <div class="space-y-1.5">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-purple-300/35 text-xs font-bold text-purple-200">
-              <span>👩‍🏫 Wali Kelas ${state.activeKelas}</span><span>•</span><span>${info.semLabel}</span>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-purple-300/35 text-xs font-bold text-purple-200">
+                <span>👩‍🏫 Wali Kelas ${state.activeKelas}</span><span>•</span><span>${info.semLabel}</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">${school.namaSekolah}</h2>
+              <p class="text-xs sm:text-sm text-purple-200/80">${school.alamat} • Tahun Ajaran ${school.tahunAjaran}</p>
             </div>
-            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">${school.namaSekolah}</h2>
-            <p class="text-xs sm:text-sm text-purple-200/80">${school.alamat} • Tahun Ajaran ${school.tahunAjaran}</p>
+            <button type="button" onclick="navigateTo('sekolah')" class="btn ${hasGuruSig ? 'btn-outline bg-white/10 text-white border-emerald-400' : 'btn-primary'} text-xs shrink-0 self-start sm:self-auto">
+              ${hasGuruSig ? '✓ TTD Guru Aktif (Ubah)' : '✍️ Upload TTD Guru'}
+            </button>
           </div>
           <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-950/45 border border-fuchsia-300/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
             <div class="flex items-center gap-3.5">
@@ -2332,7 +2428,7 @@
             </div>
             <div style="display:flex; justify-content:flex-end; align-items:flex-end; gap:10mm; margin-top:6mm; padding-top:4mm; font-size:12pt;">
               <div style="width:30mm; height:40mm; border:1.2px solid #000; display:flex; align-items:center; justify-content:center; text-align:center; font-size:10pt; flex-shrink:0;">Pas Foto<br/>3 x 4</div>
-              <div style="width:60%; text-align:left;"><div>${school.tempatTtd || 'Losari'}, ${school.tanggalRaporSem1 || '20 Desember 2026'}</div><div>Kepala Sekolah,</div><div style="height:22mm;"></div><div style="font-weight:bold; text-decoration:underline;">${school.kepalaSekolah}</div><div>NIP. ${school.nipKepsek || '-'}</div></div>
+              <div style="width:60%; text-align:left;"><div>${school.tempatTtd || 'Losari'}, ${school.tanggalRaporSem1 || '20 Desember 2026'}</div><div>Kepala Sekolah,</div>${buildSignatureImgHtml(school.signatureKepsekDataUrl, '20mm', '46mm', '18mm', 'left')}<div style="font-weight:bold; text-decoration:underline;">${school.kepalaSekolah}</div><div>NIP. ${school.nipKepsek || '-'}</div></div>
             </div>
           </div>
         </div>
@@ -2389,7 +2485,7 @@
     }
 
     // =========================================================================
-    // 5B-2. MENU NILAI FORMATIF & NILAI SUMATIF TERPISAH (SEMUA MAPEL)
+    // 5B-2. MENU NILAI FORMATIF & NILAI SUMATIF TERPISAH
     // =========================================================================
     window.updateFormatifScore = function(studentId, subjectId, slotKey, val) {
       const rec = getStudentGradeRecord(studentId);
@@ -2499,7 +2595,6 @@
       `;
     }
 
-    // NILAI AKHIR OTOMATIS DARI FORMATIF & SUMATIF — TIDAK BISA DIEDIT (READONLY)
     function renderNilaiPage() {
       const students = getStudentsForActiveClass();
       const showLulus = state.activeSemester === '2' && isKelas6(state.activeKelas);
@@ -2603,6 +2698,7 @@
       const st = students.find(s => s.id === state.selectedRaporStudentId) || students[0];
       const school = getActiveSchool();
       const teacher = getActiveTeacherForClass();
+      const guruSig = getActiveGuruSignature(teacher);
       const rec = getStudentGradeRecord(st.id);
       const tglRapor = state.activeSemester === '1' ? school.tanggalRaporSem1 : school.tanggalRaporSem2;
       const kokurikulerDesc = rec.kokurikuler || buildKokurikuler7KaihNarrative(st.nama, rec.kaihHabits);
@@ -2646,7 +2742,17 @@
           <div id="rapor3PagesOnlyArea" class="flex flex-col items-center gap-6 w-full">
             <div class="a4-page"><div><div class="text-center font-bold uppercase mb-3" style="font-size:14pt;">LAPORAN HASIL BELAJAR (RAPOR)</div><table style="width:100%; font-size:11.5pt; margin-bottom:3mm; border-collapse:collapse;"><tr><td style="width:22%;">Nama Peserta Didik</td><td style="width:2%;">:</td><td style="width:36%; font-weight:bold;">${st.nama}</td><td style="width:18%;">Kelas</td><td style="width:2%;">:</td><td style="width:20%; font-weight:bold;">${state.activeKelas}</td></tr><tr><td>NISN / NIS</td><td>:</td><td>${st.nisn || '-'} / ${st.nis || '-'}</td><td>Fase</td><td>:</td><td>${getFaseByKelas(state.activeKelas)}</td></tr><tr><td>Nama Sekolah</td><td>:</td><td>${school.namaSekolah}</td><td>Semester</td><td>:</td><td>${state.activeSemester} (${state.activeSemester === '1' ? 'Ganjil' : 'Genap'})</td></tr><tr><td>Alamat Sekolah</td><td>:</td><td>${school.alamat}</td><td>Tahun Ajaran</td><td>:</td><td>${school.tahunAjaran}</td></tr></table><table class="rapor-table"><thead><tr><th style="width:7%;">No</th><th style="width:28%;">Mata Pelajaran</th><th style="width:10%;">Nilai Akhir</th><th style="width:55%;">Capaian Kompetensi</th></tr></thead><tbody>${renderSubjectRows(page1Subjects)}</tbody></table></div><div style="text-align:right; font-size:10pt;">Halaman 1 dari 3</div></div>
             <div class="a4-page"><div><table class="rapor-table" style="margin-bottom:4mm;"><thead><tr><th style="width:7%;">No</th><th style="width:28%;">Mata Pelajaran</th><th style="width:10%;">Nilai Akhir</th><th style="width:55%;">Capaian Kompetensi</th></tr></thead><tbody>${renderSubjectRows(page2Subjects)}</tbody></table></div><div style="text-align:right; font-size:10pt;">Halaman 2 dari 3</div></div>
-            <div class="a4-page"><div><div class="section-heading-14" style="margin-bottom:1.5mm;">Kokurikuler (7 Kebiasaan Anak Indonesia Hebat)</div><table class="rapor-table" style="margin-bottom:4mm;"><tbody><tr><td class="capaian-justify" style="padding:6px 8px; font-size:11.5pt;">${kokurikulerDesc}</td></tr></tbody></table><div class="section-heading-14" style="margin-bottom:1.5mm;">Ekstrakurikuler</div><table class="rapor-table" style="margin-bottom:4mm;"><thead><tr><th style="width:7%;">No</th><th style="width:33%;">Kegiatan Ekstrakurikuler</th><th style="width:18%;">Predikat</th><th style="width:42%;">Keterangan</th></tr></thead><tbody>${ekskuls.map((ex, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${ex.nama || '-'}</td><td style="text-align:center;">${ex.predikat || '-'}</td><td class="capaian-justify">${ex.keterangan || '-'}</td></tr>`).join('')}</tbody></table><div style="display:flex; gap:5mm; margin-bottom:4mm;"><div style="width:48%;"><div class="section-heading-14" style="margin-bottom:1.5mm;">Ketidakhadiran</div><table class="rapor-table"><tr><td style="width:65%;">Sakit</td><td style="width:35%; text-align:center;">${rec.sakit ?? 0} hari</td></tr><tr><td>Izin</td><td style="text-align:center;">${rec.izin ?? 0} hari</td></tr><tr><td>Tanpa Keterangan</td><td style="text-align:center;">${rec.alpa ?? 0} hari</td></tr></table></div>${isSem2 ? `<div style="width:52%;"><div class="section-heading-14" style="margin-bottom:1.5mm;">Keputusan</div><div style="border:1px solid #000; padding:6px 8px; font-size:11.5pt; line-height:1.4;">Berdasarkan pencapaian seluruh kompetensi pada semester 1 dan semester 2, peserta didik dinyatakan:<br/><div style="font-weight:bold; font-size:13pt; margin-top:3px; text-transform:uppercase;">${keputusanText}</div></div></div>` : ''}</div><div class="section-heading-14" style="margin-bottom:1.5mm;">Catatan Wali Kelas</div><table class="rapor-table" style="margin-bottom:4mm;"><tr><td class="capaian-justify" style="padding:7px 9px; min-height:18mm;">${rec.catatan || '-'}</td></tr></table><div class="section-heading-14" style="margin-bottom:1.5mm;">Tanggapan Orang Tua / Wali</div><table class="rapor-table" style="margin-bottom:6mm;"><tr><td style="height:18mm;"></td></tr></table><table style="width:100%; font-size:11.5pt; border-collapse:collapse; margin-top:4mm;"><tr><td style="width:50%; vertical-align:top;">Mengetahui,<br/>Orang Tua / Wali,<br/><br/><br/><br/>( ........................................ )</td><td style="width:50%; vertical-align:top;">${school.tempatTtd || 'Losari'}, ${tglRapor}<br/>Wali Kelas ${state.activeKelas},<br/><br/><br/><br/><span style="font-weight:bold; text-decoration:underline;">${teacher?.name || 'Wali Kelas'}</span><br/>NIP. ${teacher?.nip || '-'}</td></tr><tr><td colspan="2" style="text-align:center; padding-top:8mm;">Mengetahui,<br/>Kepala Sekolah,<br/><br/><br/><br/><span style="font-weight:bold; text-decoration:underline;">${school.kepalaSekolah}</span><br/>NIP. ${school.nipKepsek || '-'}</td></tr></table></div><div style="text-align:right; font-size:10pt;">Halaman 3 dari 3</div></div>
+            <div class="a4-page"><div><div class="section-heading-14" style="margin-bottom:1.5mm;">Kokurikuler (7 Kebiasaan Anak Indonesia Hebat)</div><table class="rapor-table" style="margin-bottom:4mm;"><tbody><tr><td class="capaian-justify" style="padding:6px 8px; font-size:11.5pt;">${kokurikulerDesc}</td></tr></tbody></table><div class="section-heading-14" style="margin-bottom:1.5mm;">Ekstrakurikuler</div><table class="rapor-table" style="margin-bottom:4mm;"><thead><tr><th style="width:7%;">No</th><th style="width:33%;">Kegiatan Ekstrakurikuler</th><th style="width:18%;">Predikat</th><th style="width:42%;">Keterangan</th></tr></thead><tbody>${ekskuls.map((ex, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${ex.nama || '-'}</td><td style="text-align:center;">${ex.predikat || '-'}</td><td class="capaian-justify">${ex.keterangan || '-'}</td></tr>`).join('')}</tbody></table><div style="display:flex; gap:5mm; margin-bottom:4mm;"><div style="width:48%;"><div class="section-heading-14" style="margin-bottom:1.5mm;">Ketidakhadiran</div><table class="rapor-table"><tr><td style="width:65%;">Sakit</td><td style="width:35%; text-align:center;">${rec.sakit ?? 0} hari</td></tr><tr><td>Izin</td><td style="text-align:center;">${rec.izin ?? 0} hari</td></tr><tr><td>Tanpa Keterangan</td><td style="text-align:center;">${rec.alpa ?? 0} hari</td></tr></table></div>${isSem2 ? `<div style="width:52%;"><div class="section-heading-14" style="margin-bottom:1.5mm;">Keputusan</div><div style="border:1px solid #000; padding:6px 8px; font-size:11.5pt; line-height:1.4;">Berdasarkan pencapaian seluruh kompetensi pada semester 1 dan semester 2, peserta didik dinyatakan:<br/><div style="font-weight:bold; font-size:13pt; margin-top:3px; text-transform:uppercase;">${keputusanText}</div></div></div>` : ''}</div><div class="section-heading-14" style="margin-bottom:1.5mm;">Catatan Wali Kelas</div><table class="rapor-table" style="margin-bottom:4mm;"><tr><td class="capaian-justify" style="padding:7px 9px; min-height:18mm;">${rec.catatan || '-'}</td></tr></table><div class="section-heading-14" style="margin-bottom:1.5mm;">Tanggapan Orang Tua / Wali</div><table class="rapor-table" style="margin-bottom:6mm;"><tr><td style="height:18mm;"></td></tr></table>
+            <table style="width:100%; font-size:11.5pt; border-collapse:collapse; margin-top:4mm;">
+              <tr>
+                <td style="width:50%; vertical-align:top;">Mengetahui,<br/>Orang Tua / Wali,<div style="height:19mm;"></div>( ........................................ )</td>
+                <td style="width:50%; vertical-align:top;">${school.tempatTtd || 'Losari'}, ${tglRapor}<br/>Wali Kelas ${state.activeKelas},${buildSignatureImgHtml(guruSig, '19mm', '46mm', '17mm', 'left')}<span style="font-weight:bold; text-decoration:underline;">${teacher?.name || 'Wali Kelas'}</span><br/>NIP. ${teacher?.nip || '-'}</td>
+              </tr>
+              <tr>
+                <td colspan="2" style="text-align:center; padding-top:7mm;">Mengetahui,<br/>Kepala Sekolah,${buildSignatureImgHtml(school.signatureKepsekDataUrl, '19mm', '46mm', '17mm', 'center')}<span style="font-weight:bold; text-decoration:underline;">${school.kepalaSekolah}</span><br/>NIP. ${school.nipKepsek || '-'}</td>
+              </tr>
+            </table>
+            </div><div style="text-align:right; font-size:10pt;">Halaman 3 dari 3</div></div>
           </div>
         </div>
       `;
@@ -2656,6 +2762,7 @@
       const ranked = getRankedStudents();
       const school = getActiveSchool();
       const teacher = getActiveTeacherForClass();
+      const guruSig = getActiveGuruSignature(teacher);
       return `
         <div class="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
           <div><h3 class="font-extrabold text-base">Rekapitulasi Nilai Akhir &amp; Peringkat Kelas ${state.activeKelas}</h3><p class="text-xs text-slate-500">Nilai Akhir otomatis diambil dari <strong>Formatif (40%) + Sumatif (60%)</strong>.</p></div>
@@ -2674,8 +2781,8 @@
               </table>
             </div>
             <div style="display:flex; justify-content:space-between; font-size:10.5pt; margin-top:8mm;">
-              <div>Mengetahui,<br/>Kepala Sekolah,<br/><br/><br/><strong>${school.kepalaSekolah}</strong><br/>NIP. ${school.nipKepsek || '-'}</div>
-              <div>${school.tempatTtd || 'Losari'}, ${state.activeSemester === '1' ? school.tanggalRaporSem1 : school.tanggalRaporSem2}<br/>Wali Kelas ${state.activeKelas},<br/><br/><br/><strong>${teacher?.name || '-'}</strong><br/>NIP. ${teacher?.nip || '-'}</div>
+              <div>Mengetahui,<br/>Kepala Sekolah,${buildSignatureImgHtml(school.signatureKepsekDataUrl, '17mm', '44mm', '16mm', 'left')}<strong>${school.kepalaSekolah}</strong><br/>NIP. ${school.nipKepsek || '-'}</div>
+              <div>${school.tempatTtd || 'Losari'}, ${state.activeSemester === '1' ? school.tanggalRaporSem1 : school.tanggalRaporSem2}<br/>Wali Kelas ${state.activeKelas},${buildSignatureImgHtml(guruSig, '17mm', '44mm', '16mm', 'left')}<strong>${teacher?.name || '-'}</strong><br/>NIP. ${teacher?.nip || '-'}</div>
             </div>
           </div>
         </div>
@@ -2722,6 +2829,7 @@
       const ranked = getRankedStudents();
       const school = getActiveSchool();
       const teacher = getActiveTeacherForClass();
+      const guruSig = getActiveGuruSignature(teacher);
       const rankIdx = Math.max(0, Math.min(2, (state.selectedPiagamRank || 1) - 1));
       const winner = ranked[rankIdx] || { student: { nama: 'NAMA PESERTA DIDIK', nisn: '-' }, avg: 0, rank: rankIdx + 1 };
       const selectedDesignNum = Number(state.selectedPiagamDesign) || 1;
@@ -2736,11 +2844,11 @@
           return `<div class="piagam-sheet" style="padding:0; background:transparent !important;">${filledHtml}</div>`;
         }
         const rankOrdinal = winner.rank === 1 ? 'PERTAMA' : winner.rank === 2 ? 'KEDUA' : 'KETIGA';
-        return `<div class="piagam-sheet" style="padding:0; background:transparent !important; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;"><img src="${customDesign.dataUrl}" alt="Desain Piagam Asli" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0;" /><div style="position:relative; z-index:1; width:82%; height:82%; background:transparent !important; padding:6mm 10mm; display:flex; flex-direction:column; justify-content:space-between; text-align:center;"><div style="display:flex; align-items:center; justify-content:space-between;"><div style="width:20mm;">${buildTutWuriImgHtml('width:16mm;height:16mm;object-fit:contain;margin:0 auto;')}</div><div style="flex:1;"><div style="font-size:13pt; font-weight:800; color:#0f172a; text-transform:uppercase;">${school.namaSekolah}</div><div style="font-size:8.5pt; color:#334155;">${school.alamat}</div></div><div style="width:20mm;">${school.logoDataUrl ? `<img src="${school.logoDataUrl}" style="width:16mm;height:16mm;object-fit:contain;margin:0 auto;" />` : buildGarudaImgHtml('width:15mm;height:15mm;object-fit:contain;margin:0 auto;')}</div></div><div><div style="font-family:'Playfair Display',Georgia,serif; font-size:25pt; font-weight:800;">Piagam Penghargaan</div><div style="font-size:10pt; margin-top:2mm;">Diberikan Kepada</div><div style="font-family:'Playfair Display',Georgia,serif; font-size:21pt; font-weight:700; font-style:italic; margin:1.5mm 0;">${winner.student.nama}</div><div style="font-size:9.5pt; font-weight:700;">SEBAGAI</div><div style="font-size:14pt; font-weight:800;">PERINGKAT ${rankOrdinal}</div><div style="font-size:9.5pt; margin-top:2mm;">Dengan nilai rata-rata <strong>${winner.avg > 0 ? winner.avg.toFixed(2).replace('.', ',') : '-'}</strong> di Kelas <strong>${state.activeKelas}</strong> Tahun Ajaran <strong>${school.tahunAjaran}</strong>.</div></div><div style="display:flex; justify-content:space-between; font-size:9.5pt;"><div style="text-align:center; width:44%;">Kepala Sekolah<div style="height:14mm;"></div><strong>${school.kepalaSekolah}</strong><br/>NIP. ${school.nipKepsek || '-'}</div><div style="text-align:center; width:44%;">${school.tempatTtd || 'Losari'}, ${tglRapor}<br/>Wali Kelas ${state.activeKelas}<div style="height:14mm;"></div><strong>${teacher?.name || '-'}</strong><br/>NIP. ${teacher?.nip || '-'}</div></div></div></div>`;
+        return `<div class="piagam-sheet" style="padding:0; background:transparent !important; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center;"><img src="${customDesign.dataUrl}" alt="Desain Piagam Asli" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0;" /><div style="position:relative; z-index:1; width:82%; height:82%; background:transparent !important; padding:6mm 10mm; display:flex; flex-direction:column; justify-content:space-between; text-align:center;"><div style="display:flex; align-items:center; justify-content:space-between;"><div style="width:20mm;">${buildTutWuriImgHtml('width:16mm;height:16mm;object-fit:contain;margin:0 auto;')}</div><div style="flex:1;"><div style="font-size:13pt; font-weight:800; color:#0f172a; text-transform:uppercase;">${school.namaSekolah}</div><div style="font-size:8.5pt; color:#334155;">${school.alamat}</div></div><div style="width:20mm;">${school.logoDataUrl ? `<img src="${school.logoDataUrl}" style="width:16mm;height:16mm;object-fit:contain;margin:0 auto;" />` : buildGarudaImgHtml('width:15mm;height:15mm;object-fit:contain;margin:0 auto;')}</div></div><div><div style="font-family:'Playfair Display',Georgia,serif; font-size:25pt; font-weight:800;">Piagam Penghargaan</div><div style="font-size:10pt; margin-top:2mm;">Diberikan Kepada</div><div style="font-family:'Playfair Display',Georgia,serif; font-size:21pt; font-weight:700; font-style:italic; margin:1.5mm 0;">${winner.student.nama}</div><div style="font-size:9.5pt; font-weight:700;">SEBAGAI</div><div style="font-size:14pt; font-weight:800;">PERINGKAT ${rankOrdinal}</div><div style="font-size:9.5pt; margin-top:2mm;">Dengan nilai rata-rata <strong>${winner.avg > 0 ? winner.avg.toFixed(2).replace('.', ',') : '-'}</strong> di Kelas <strong>${state.activeKelas}</strong> Tahun Ajaran <strong>${school.tahunAjaran}</strong>.</div></div><div style="display:flex; justify-content:space-between; font-size:9.5pt;"><div style="text-align:center; width:44%;">Kepala Sekolah${buildSignatureImgHtml(school.signatureKepsekDataUrl, '15mm', '40mm', '14mm', 'center')}<strong>${school.kepalaSekolah}</strong><br/>NIP. ${school.nipKepsek || '-'}</div><div style="text-align:center; width:44%;">${school.tempatTtd || 'Losari'}, ${tglRapor}<br/>Wali Kelas ${state.activeKelas}${buildSignatureImgHtml(guruSig, '15mm', '40mm', '14mm', 'center')}<strong>${teacher?.name || '-'}</strong><br/>NIP. ${teacher?.nip || '-'}</div></div></div></div>`;
       })();
 
-      const design1Html = `<div class="piagam-sheet" style="padding:10mm 14mm; border:4px double #b45309; background:linear-gradient(135deg,#fffdf5 0%,#fef9e7 50%,#fffdf5 100%) !important;"><div style="display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid #b45309; padding-bottom:4mm;"><div style="width:26mm;">${buildTutWuriImgHtml('width:21mm;height:21mm;object-fit:contain;margin:0 auto;')}</div><div style="text-align:center; flex:1;"><div style="font-size:11pt; font-weight:bold; color:#78350f;">PEMERINTAH KABUPATEN ${String(school.kabupaten || 'BREBES').toUpperCase()}</div><div style="font-size:15pt; font-weight:800; color:#451a03;">${school.namaSekolah}</div><div style="font-size:9.5pt; color:#78350f;">${school.alamat}</div></div><div style="width:26mm;">${school.logoDataUrl ? `<img src="${school.logoDataUrl}" style="width:21mm;height:21mm;object-fit:contain;margin:0 auto;" />` : buildGarudaImgHtml('width:20mm;height:20mm;object-fit:contain;margin:0 auto;')}</div></div><div style="text-align:center; margin:3mm 0;"><div style="font-family:'Playfair Display',Georgia,serif; font-size:28pt; font-weight:800; color:#92400e;">PIAGAM PENGHARGAAN</div><div style="font-size:10.5pt; color:#78350f; font-weight:700;">Nomor: 421.2 / 0${winner.rank} / ${new Date().getFullYear()}</div><div style="margin-top:4mm; font-size:12pt;">Diberikan dengan bangga kepada:</div><div style="font-family:'Playfair Display',Georgia,serif; font-size:23pt; font-weight:800; color:#451a03; text-decoration:underline; margin:2.5mm 0;">${winner.student.nama}</div><div style="font-size:12pt;">Atas prestasi gemilang meraih <strong>PERINGKAT ${winner.rank}</strong> di Kelas <strong>${state.activeKelas}</strong> Semester <strong>${state.activeSemester}</strong> dengan rata-rata <strong>${winner.avg > 0 ? winner.avg.toFixed(2) : '-'}</strong>.</div></div><div style="display:flex; justify-content:space-between; font-size:11.5pt; padding:0 8mm;"><div style="text-align:center;">Mengetahui,<br/>Kepala Sekolah,<br/><br/><br/><strong style="text-decoration:underline;">${school.kepalaSekolah}</strong><br/>NIP. ${school.nipKepsek || '-'}</div><div style="text-align:center;">${school.tempatTtd || 'Losari'}, ${tglRapor}<br/>Wali Kelas ${state.activeKelas},<br/><br/><br/><strong style="text-decoration:underline;">${teacher?.name || '-'}</strong><br/>NIP. ${teacher?.nip || '-'}</div></div></div>`;
-      const design2Html = `<div class="piagam-sheet" style="padding:10mm 14mm; border:4px solid #7c3aed; background:linear-gradient(135deg,#faf5ff 0%,#f3e8ff 50%,#fdf4ff 100%) !important;"><div style="display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid #9333ea; padding-bottom:4mm;"><div style="width:26mm;">${buildTutWuriImgHtml('width:21mm;height:21mm;object-fit:contain;margin:0 auto;')}</div><div style="text-align:center; flex:1;"><div style="font-size:10.5pt; font-weight:bold; color:#6b21a8;">KURIKULUM MERDEKA • ${String(school.kabupaten || 'BREBES').toUpperCase()}</div><div style="font-size:15pt; font-weight:800; color:#4c1d95;">${school.namaSekolah}</div><div style="font-size:9.5pt; color:#7e22ce;">${school.alamat}</div></div><div style="width:26mm;">${school.logoDataUrl ? `<img src="${school.logoDataUrl}" style="width:21mm;height:21mm;object-fit:contain;margin:0 auto;" />` : buildGarudaImgHtml('width:20mm;height:20mm;object-fit:contain;margin:0 auto;')}</div></div><div style="text-align:center; margin:3mm 0;"><div style="display:inline-block; padding:4px 16px; border-radius:999px; background:#7c3aed; color:#fff; font-size:10pt; font-weight:700; margin-bottom:2mm;">APRESIASI PRESTASI PESERTA DIDIK</div><div style="font-family:'Playfair Display',Georgia,serif; font-size:28pt; font-weight:800; color:#4c1d95;">PIAGAM PENGHARGAAN</div><div style="margin-top:4mm; font-size:12pt;">Dengan penuh kebanggaan diberikan kepada:</div><div style="font-family:'Playfair Display',Georgia,serif; font-size:23pt; font-weight:800; color:#6b21a8; text-decoration:underline; margin:2.5mm 0;">${winner.student.nama}</div><div style="font-size:12pt;">Telah meraih <strong>PERINGKAT ${winner.rank}</strong> di Kelas <strong>${state.activeKelas}</strong> Semester <strong>${state.activeSemester}</strong> dengan rata-rata <strong>${winner.avg > 0 ? winner.avg.toFixed(2) : '-'}</strong>.</div></div><div style="display:flex; justify-content:space-between; font-size:11.5pt; padding:0 8mm;"><div style="text-align:center;">Mengetahui,<br/>Kepala Sekolah,<br/><br/><br/><strong style="text-decoration:underline;">${school.kepalaSekolah}</strong><br/>NIP. ${school.nipKepsek || '-'}</div><div style="text-align:center;">${school.tempatTtd || 'Losari'}, ${tglRapor}<br/>Wali Kelas ${state.activeKelas},<br/><br/><br/><strong style="text-decoration:underline;">${teacher?.name || '-'}</strong><br/>NIP. ${teacher?.nip || '-'}</div></div></div>`;
+      const design1Html = `<div class="piagam-sheet" style="padding:10mm 14mm; border:4px double #b45309; background:linear-gradient(135deg,#fffdf5 0%,#fef9e7 50%,#fffdf5 100%) !important;"><div style="display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid #b45309; padding-bottom:4mm;"><div style="width:26mm;">${buildTutWuriImgHtml('width:21mm;height:21mm;object-fit:contain;margin:0 auto;')}</div><div style="text-align:center; flex:1;"><div style="font-size:11pt; font-weight:bold; color:#78350f;">PEMERINTAH KABUPATEN ${String(school.kabupaten || 'BREBES').toUpperCase()}</div><div style="font-size:15pt; font-weight:800; color:#451a03;">${school.namaSekolah}</div><div style="font-size:9.5pt; color:#78350f;">${school.alamat}</div></div><div style="width:26mm;">${school.logoDataUrl ? `<img src="${school.logoDataUrl}" style="width:21mm;height:21mm;object-fit:contain;margin:0 auto;" />` : buildGarudaImgHtml('width:20mm;height:20mm;object-fit:contain;margin:0 auto;')}</div></div><div style="text-align:center; margin:3mm 0;"><div style="font-family:'Playfair Display',Georgia,serif; font-size:28pt; font-weight:800; color:#92400e;">PIAGAM PENGHARGAAN</div><div style="font-size:10.5pt; color:#78350f; font-weight:700;">Nomor: 421.2 / 0${winner.rank} / ${new Date().getFullYear()}</div><div style="margin-top:4mm; font-size:12pt;">Diberikan dengan bangga kepada:</div><div style="font-family:'Playfair Display',Georgia,serif; font-size:23pt; font-weight:800; color:#451a03; text-decoration:underline; margin:2.5mm 0;">${winner.student.nama}</div><div style="font-size:12pt;">Atas prestasi gemilang meraih <strong>PERINGKAT ${winner.rank}</strong> di Kelas <strong>${state.activeKelas}</strong> Semester <strong>${state.activeSemester}</strong> dengan rata-rata <strong>${winner.avg > 0 ? winner.avg.toFixed(2) : '-'}</strong>.</div></div><div style="display:flex; justify-content:space-between; font-size:11.5pt; padding:0 8mm;"><div style="text-align:center;">Mengetahui,<br/>Kepala Sekolah,${buildSignatureImgHtml(school.signatureKepsekDataUrl, '17mm', '44mm', '16mm', 'center')}<strong style="text-decoration:underline;">${school.kepalaSekolah}</strong><br/>NIP. ${school.nipKepsek || '-'}</div><div style="text-align:center;">${school.tempatTtd || 'Losari'}, ${tglRapor}<br/>Wali Kelas ${state.activeKelas},${buildSignatureImgHtml(guruSig, '17mm', '44mm', '16mm', 'center')}<strong style="text-decoration:underline;">${teacher?.name || '-'}</strong><br/>NIP. ${teacher?.nip || '-'}</div></div></div>`;
+      const design2Html = `<div class="piagam-sheet" style="padding:10mm 14mm; border:4px solid #7c3aed; background:linear-gradient(135deg,#faf5ff 0%,#f3e8ff 50%,#fdf4ff 100%) !important;"><div style="display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid #9333ea; padding-bottom:4mm;"><div style="width:26mm;">${buildTutWuriImgHtml('width:21mm;height:21mm;object-fit:contain;margin:0 auto;')}</div><div style="text-align:center; flex:1;"><div style="font-size:10.5pt; font-weight:bold; color:#6b21a8;">KURIKULUM MERDEKA • ${String(school.kabupaten || 'BREBES').toUpperCase()}</div><div style="font-size:15pt; font-weight:800; color:#4c1d95;">${school.namaSekolah}</div><div style="font-size:9.5pt; color:#7e22ce;">${school.alamat}</div></div><div style="width:26mm;">${school.logoDataUrl ? `<img src="${school.logoDataUrl}" style="width:21mm;height:21mm;object-fit:contain;margin:0 auto;" />` : buildGarudaImgHtml('width:20mm;height:20mm;object-fit:contain;margin:0 auto;')}</div></div><div style="text-align:center; margin:3mm 0;"><div style="display:inline-block; padding:4px 16px; border-radius:999px; background:#7c3aed; color:#fff; font-size:10pt; font-weight:700; margin-bottom:2mm;">APRESIASI PRESTASI PESERTA DIDIK</div><div style="font-family:'Playfair Display',Georgia,serif; font-size:28pt; font-weight:800; color:#4c1d95;">PIAGAM PENGHARGAAN</div><div style="margin-top:4mm; font-size:12pt;">Dengan penuh kebanggaan diberikan kepada:</div><div style="font-family:'Playfair Display',Georgia,serif; font-size:23pt; font-weight:800; color:#6b21a8; text-decoration:underline; margin:2.5mm 0;">${winner.student.nama}</div><div style="font-size:12pt;">Telah meraih <strong>PERINGKAT ${winner.rank}</strong> di Kelas <strong>${state.activeKelas}</strong> Semester <strong>${state.activeSemester}</strong> dengan rata-rata <strong>${winner.avg > 0 ? winner.avg.toFixed(2) : '-'}</strong>.</div></div><div style="display:flex; justify-content:space-between; font-size:11.5pt; padding:0 8mm;"><div style="text-align:center;">Mengetahui,<br/>Kepala Sekolah,${buildSignatureImgHtml(school.signatureKepsekDataUrl, '17mm', '44mm', '16mm', 'center')}<strong style="text-decoration:underline;">${school.kepalaSekolah}</strong><br/>NIP. ${school.nipKepsek || '-'}</div><div style="text-align:center;">${school.tempatTtd || 'Losari'}, ${tglRapor}<br/>Wali Kelas ${state.activeKelas},${buildSignatureImgHtml(guruSig, '17mm', '44mm', '16mm', 'center')}<strong style="text-decoration:underline;">${teacher?.name || '-'}</strong><br/>NIP. ${teacher?.nip || '-'}</div></div></div>`;
 
       return `
         <div class="card p-4 space-y-3 no-print">
@@ -2766,10 +2874,11 @@
       const students = getStudentsForActiveClass();
       const school = getActiveSchool();
       const teacher = getActiveTeacherForClass();
+      const guruSig = getActiveGuruSignature(teacher);
       const title = mode === 'penerimaan' ? 'DAFTAR PENERIMAAN RAPOR OLEH ORANG TUA / WALI' : 'DAFTAR PENGEMBALIAN RAPOR KE SEKOLAH';
       return `
         <div class="card p-4 flex items-center justify-between gap-3 no-print"><div class="font-extrabold text-sm">${title} — Kelas ${state.activeKelas}</div><button type="button" onclick="printA4Area('serahTerimaPrintArea', false)" class="btn btn-primary text-xs">🖨️ Cetak Daftar (A4)</button></div>
-        <div id="serahTerimaPrintArea" class="rapor-sheet-wrapper"><div class="a4-page"><div><div class="text-center font-bold uppercase mb-4" style="font-size:13pt;">${title}<br/>${school.namaSekolah}<br/>KELAS ${state.activeKelas} • SEMESTER ${state.activeSemester}</div><table class="rapor-table"><thead><tr><th style="width:7%;">No</th><th style="width:35%;">Nama Peserta Didik</th><th style="width:23%;">Orang Tua / Wali</th><th style="width:15%;">Tanggal</th><th style="width:20%;">Tanda Tangan</th></tr></thead><tbody>${students.map((st, idx) => `<tr><td style="text-align:center;">${idx + 1}</td><td>${st.nama}</td><td>${st.ayah || st.ibu || '-'}</td><td></td><td style="height:10mm;">${idx + 1}.</td></tr>`).join('')}</tbody></table></div><div style="display:flex; justify-content:flex-end; font-size:11.5pt; margin-top:8mm;"><div style="width:45%;">${school.tempatTtd || 'Losari'}, ${state.activeSemester === '1' ? school.tanggalRaporSem1 : school.tanggalRaporSem2}<br/>Wali Kelas ${state.activeKelas},<br/><br/><br/><strong>${teacher?.name || '-'}</strong><br/>NIP. ${teacher?.nip || '-'}</div></div></div></div>
+        <div id="serahTerimaPrintArea" class="rapor-sheet-wrapper"><div class="a4-page"><div><div class="text-center font-bold uppercase mb-4" style="font-size:13pt;">${title}<br/>${school.namaSekolah}<br/>KELAS ${state.activeKelas} • SEMESTER ${state.activeSemester}</div><table class="rapor-table"><thead><tr><th style="width:7%;">No</th><th style="width:35%;">Nama Peserta Didik</th><th style="width:23%;">Orang Tua / Wali</th><th style="width:15%;">Tanggal</th><th style="width:20%;">Tanda Tangan</th></tr></thead><tbody>${students.map((st, idx) => `<tr><td style="text-align:center;">${idx + 1}</td><td>${st.nama}</td><td>${st.ayah || st.ibu || '-'}</td><td></td><td style="height:10mm;">${idx + 1}.</td></tr>`).join('')}</tbody></table></div><div style="display:flex; justify-content:flex-end; font-size:11.5pt; margin-top:8mm;"><div style="width:45%;">${school.tempatTtd || 'Losari'}, ${state.activeSemester === '1' ? school.tanggalRaporSem1 : school.tanggalRaporSem2}<br/>Wali Kelas ${state.activeKelas},${buildSignatureImgHtml(guruSig, '17mm', '44mm', '16mm', 'left')}<strong>${teacher?.name || '-'}</strong><br/>NIP. ${teacher?.nip || '-'}</div></div></div></div>
       `;
     }
 
@@ -2873,7 +2982,7 @@
       `;
     }
 
-    const APP_BUILD_VERSION = 'v4.4';
+    const APP_BUILD_VERSION = 'v4.5';
     const VERCEL_UPDATE_URL = 'https://gratisgaess.vercel.app';
     const CUSTOM_UPDATE_URL_KEY = 'rapor_custom_update_url_v1';
     let lastUpdateCheckStatus = null;
@@ -2918,11 +3027,11 @@
 
     function renderTutorialPage() {
       const steps = [
-        { no: '1', title: 'Atur Waktu Pembagian Rapor & Perubahan Data', desc: 'Tentukan waktu pembagian rapor aktif di Beranda atau ubah profil sekolah.' },
+        { no: '1', title: 'Upload TTD Kepsek (Admin) & TTD Guru (Guru)', desc: 'Buka menu Perubahan Data & TTD. Upload foto tanda tangan di kertas putih; background otomatis hilang sehingga hanya tersisa goresan tinta yang bersih.' },
         { no: '2', title: 'Input atau Import Data Peserta Didik', desc: 'Tambah siswa atau import sekaligus lewat Template Excel.' },
         { no: '3', title: 'Upload Dokumen Tujuan Pembelajaran (TP)', desc: 'Upload dokumen TP untuk otomatis di-generate ke deskripsi rapor.' },
         { no: '4', title: 'Input Nilai Formatif & Sumatif', desc: 'Isi nilai Formatif (F1–F5) dan Sumatif (LM1–SAS). Nilai Akhir otomatis dihitung (40% Formatif + 60% Sumatif) dan dikunci di menu Nilai Akhir.' },
-        { no: '5', title: 'Cetak Rapor, Piagam & Buku Induk', desc: 'Cetak seluruh laporan resmi dalam format A4 presisi.' }
+        { no: '5', title: 'Cetak Rapor, Piagam & Buku Induk', desc: 'Cetak seluruh laporan resmi dalam format A4 presisi lengkap dengan TTD transparan.' }
       ];
       return `<div class="card p-5 space-y-4"><h3 class="font-extrabold text-base">📖 Tutorial Penggunaan</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${steps.map(st => `<div class="p-4 rounded-2xl border border-purple-100 dark:border-purple-900 flex items-start gap-3"><div class="w-8 h-8 rounded-xl bg-purple-700 text-white font-extrabold flex items-center justify-center shrink-0 text-sm">${st.no}</div><div><div class="font-extrabold text-sm">${st.title}</div><p class="text-xs text-slate-500 mt-1">${st.desc}</p></div></div>`).join('')}</div></div>`;
     }
@@ -2948,351 +3057,319 @@
     });
 
     // =========================================================================
-    // 6. PERUBAHAN DATA SEKOLAH, LOGO, SISWA & TP HELPERS
+    // 6. PERUBAHAN DATA SEKOLAH, LOGO, TTD KEPSEK/GURU, SISWA & TP HELPERS
     // =========================================================================
-    window.handleSchoolLogoUpload = function(e) { const f = e.target?.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = async (ev) => { const s = getActiveSchool(); s.logoDataUrl = ev.target.result; await syncDocToFirestore('rapor_schools', s.id, s); renderActivePage(); showToast('Logo Satpendik diunggah!'); }; r.readAsDataURL(f); };
-    window.handleTutWuriLogoUpload = function(e) { const f = e.target?.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { state.customTutWuriDataUrl = ev.target.result; persistStateLocally(); renderActivePage(); showToast('Logo Tut Wuri kustom diunggah!'); }; r.readAsDataURL(f); };
-    window.resetTutWuriLogo = function() { state.customTutWuriDataUrl = ''; persistStateLocally(); renderActivePage(); showToast('Logo Tut Wuri dikembalikan.'); };
-    window.handleNewSatLogoUpload = function(e) { const f = e.target?.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { tempNewSatLogoDataUrl = ev.target.result; const p = document.getElementById('newSatLogoPreview'); if (p) { p.src = tempNewSatLogoDataUrl; p.classList.remove('hidden'); } }; r.readAsDataURL(f); };
+    window.handleSchoolLogoUpload = function(e) { const f = e.target?.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = async (ev) => { const s = getActiveSchool(); s.logoDataUrl = ev.target.result; await syncDocToFirestore('rapor_schools', s.id, s); renderActivePage(); showToast('Logo sekolah diperbarui!'); }; r.readAsDataURL(f); };
+    window.handleCustomTutWuriUpload = function(e) { const f = e.target?.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { state.customTutWuriDataUrl = ev.target.result; persistStateLocally(); renderActivePage(); showToast('Logo Tut Wuri Handayani diperbarui!'); }; r.readAsDataURL(f); };
 
     function renderSekolahPage() {
       const s = getActiveSchool();
-      const t = getActiveTeacherForClass();
+      const teacher = getActiveTeacherForClass();
+      const isAdmin = state.user?.role === 'admin';
+      const kepsekSig = s.signatureKepsekDataUrl || '';
+      const guruSig = getActiveGuruSignature(teacher);
+
       return `
-        <div class="card p-4 sm:p-6 space-y-5">
+        <div class="card p-5 sm:p-6 space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-purple-100 dark:border-purple-900 pb-4">
-            <div><h3 class="font-extrabold text-base sm:text-lg">🏫 Perubahan Data Sekolah &amp; Wali Kelas</h3><p class="text-xs text-slate-500">NPSN: ${s.npsn || '-'}</p></div>
-          </div>
-          <form id="sekolahDataForm" class="space-y-4 text-xs sm:text-sm">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div><label class="block font-bold mb-1">Nama Sekolah *</label><input type="text" id="schNama" required value="${s.namaSekolah || ''}" class="input-field font-bold" /></div>
-              <div><label class="block font-bold mb-1">NPSN *</label><input type="text" id="schNpsn" required value="${s.npsn || ''}" class="input-field" /></div>
-              <div class="sm:col-span-2"><label class="block font-bold mb-1">Alamat Sekolah</label><input type="text" id="schAlamat" value="${s.alamat || ''}" class="input-field" /></div>
-              <div><label class="block font-bold mb-1">Kecamatan / Kabupaten</label><div class="grid grid-cols-2 gap-2"><input type="text" id="schKecamatan" value="${s.kecamatan || 'Losari'}" class="input-field" /><input type="text" id="schKabupaten" value="${s.kabupaten || 'Brebes'}" class="input-field" /></div></div>
-              <div><label class="block font-bold mb-1">Tahun Ajaran</label><input type="text" id="schTahunAjaran" value="${s.tahunAjaran || '2026 / 2027'}" class="input-field" /></div>
-              <div><label class="block font-bold mb-1">Kepala Sekolah</label><input type="text" id="schKepsek" value="${s.kepalaSekolah || ''}" class="input-field font-bold" /></div>
-              <div><label class="block font-bold mb-1">NIP Kepala Sekolah</label><input type="text" id="schNipKepsek" value="${s.nipKepsek || ''}" class="input-field" /></div>
-              <div><label class="block font-bold mb-1">Tempat TTD</label><input type="text" id="schTempatTtd" value="${s.tempatTtd || 'Losari'}" class="input-field" /></div>
-              <div><label class="block font-bold mb-1">Waktu Pembagian Rapor</label><input type="text" id="schWaktuRapor" value="${s.waktuPembagianRapor || ''}" class="input-field" /></div>
-              <div><label class="block font-bold mb-1">Tanggal Rapor Sem 1</label><input type="text" id="schTglSem1" value="${s.tanggalRaporSem1 || '20 Desember 2026'}" class="input-field" /></div>
-              <div><label class="block font-bold mb-1">Tanggal Rapor Sem 2</label><input type="text" id="schTglSem2" value="${s.tanggalRaporSem2 || '20 Juni 2027'}" class="input-field" /></div>
-              <div><label class="block font-bold mb-1">Wali Kelas ${state.activeKelas}</label><input type="text" id="schGuruNama" value="${t?.name || ''}" class="input-field font-bold" /></div>
-              <div><label class="block font-bold mb-1">NIP Wali Kelas</label><input type="text" id="schGuruNip" value="${t?.nip || ''}" class="input-field" /></div>
+            <div><h3 class="font-extrabold text-base sm:text-lg">Perubahan Data Sekolah &amp; Tanda Tangan Transparan</h3><p class="text-xs text-slate-500">Upload tanda tangan di atas kertas putih — background otomatis hilang sehingga hanya tersisa goresan tinta yang bersih &amp; presisi.</p></div>
+            <div class="flex flex-wrap gap-2">
+              <label class="btn btn-outline text-xs cursor-pointer">🖼️ Upload Logo Sekolah<input type="file" accept="image/*" onchange="handleSchoolLogoUpload(event)" class="hidden" /></label>
+              <label class="btn btn-outline text-xs cursor-pointer">🏛️ Ganti Logo Tut Wuri<input type="file" accept="image/*" onchange="handleCustomTutWuriUpload(event)" class="hidden" /></label>
             </div>
-            <div class="flex justify-end pt-3 border-t border-purple-100 dark:border-purple-900"><button type="submit" class="btn btn-primary text-xs px-6 py-2.5">💾 Simpan Perubahan Data</button></div>
+          </div>
+
+          <form id="sekolahForm" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+            <div><label class="block font-bold mb-1">Nama Sekolah</label><input type="text" id="schNama" value="${s.namaSekolah}" class="input-field font-bold" required /></div>
+            <div><label class="block font-bold mb-1">NPSN</label><input type="text" id="schNpsn" value="${s.npsn || ''}" class="input-field" /></div>
+            <div class="md:col-span-2"><label class="block font-bold mb-1">Alamat Lengkap</label><input type="text" id="schAlamat" value="${s.alamat}" class="input-field" required /></div>
+            <div><label class="block font-bold mb-1">Nama Kepala Sekolah</label><input type="text" id="schKepsek" value="${s.kepalaSekolah}" class="input-field font-bold" /></div>
+            <div><label class="block font-bold mb-1">NIP Kepala Sekolah</label><input type="text" id="schNipKepsek" value="${s.nipKepsek || ''}" class="input-field" /></div>
+            <div><label class="block font-bold mb-1">Tahun Ajaran</label><input type="text" id="schTa" value="${s.tahunAjaran}" class="input-field" /></div>
+            <div><label class="block font-bold mb-1">Tempat Tanda Tangan</label><input type="text" id="schTempatTtd" value="${s.tempatTtd || 'Losari'}" class="input-field" /></div>
+            <div><label class="block font-bold mb-1">Titimangsa Sem 1</label><input type="text" id="schTgl1" value="${s.tanggalRaporSem1}" class="input-field" /></div>
+            <div><label class="block font-bold mb-1">Titimangsa Sem 2</label><input type="text" id="schTgl2" value="${s.tanggalRaporSem2}" class="input-field" /></div>
+            <div class="md:col-span-2 flex justify-end pt-2"><button type="submit" class="btn btn-primary text-xs px-6">💾 Simpan Perubahan Data Sekolah</button></div>
           </form>
+
+          <!-- BLOK UPLOAD TTD KEPALA SEKOLAH (ADMIN) & TTD GURU (GURU) -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-4 border-t border-purple-100 dark:border-purple-900">
+            ${isAdmin ? `
+              <div class="p-4 rounded-2xl border-2 border-purple-300 dark:border-purple-700 bg-purple-50/50 dark:bg-purple-950/30 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 class="font-extrabold text-sm text-purple-900 dark:text-purple-200">✍️ Tanda Tangan Kepala Sekolah (Admin)</h4>
+                    <p class="text-[11px] text-slate-500">Background putih/kertas otomatis dihapus agar hanya tersisa goresan.</p>
+                  </div>
+                  ${kepsekSig ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Aktif</span>` : ''}
+                </div>
+                <div class="sig-checker-bg rounded-xl border border-purple-200 dark:border-purple-800 h-28 flex items-center justify-center p-2 overflow-hidden">
+                  ${kepsekSig
+                    ? `<img src="${kepsekSig}" alt="TTD Kepsek" class="max-h-24 max-w-full object-contain" />`
+                    : `<span class="text-xs text-purple-500 font-semibold">Belum ada TTD Kepala Sekolah</span>`}
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300">Sensitivitas Hapus Background: <span id="kepsekSigVal">215</span></label>
+                  <input type="range" id="kepsekSigThreshold" min="150" max="245" value="215" oninput="document.getElementById('kepsekSigVal').textContent=this.value" class="w-full accent-purple-600" />
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <label class="btn btn-primary text-xs cursor-pointer flex-1">
+                    📤 Upload TTD Kepsek
+                    <input type="file" accept="image/*" onchange="handleKepsekSignatureUpload(event)" class="hidden" />
+                  </label>
+                  ${kepsekSig ? `<button type="button" onclick="deleteKepsekSignature()" class="btn btn-danger text-xs">🗑️ Hapus</button>` : ''}
+                </div>
+              </div>
+            ` : `
+              <div class="p-4 rounded-2xl border-2 border-fuchsia-300 dark:border-fuchsia-700 bg-fuchsia-50/50 dark:bg-fuchsia-950/30 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 class="font-extrabold text-sm text-fuchsia-900 dark:text-fuchsia-200">✍️ Tanda Tangan Guru / Wali Kelas (${state.activeKelas})</h4>
+                    <p class="text-[11px] text-slate-500">Background putih/kertas otomatis dihapus agar hanya tersisa goresan.</p>
+                  </div>
+                  ${guruSig ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Aktif</span>` : ''}
+                </div>
+                <div class="sig-checker-bg rounded-xl border border-fuchsia-200 dark:border-fuchsia-800 h-28 flex items-center justify-center p-2 overflow-hidden">
+                  ${guruSig
+                    ? `<img src="${guruSig}" alt="TTD Guru" class="max-h-24 max-w-full object-contain" />`
+                    : `<span class="text-xs text-fuchsia-500 font-semibold">Belum ada TTD Guru</span>`}
+                </div>
+                <div class="space-y-1">
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300">Sensitivitas Hapus Background: <span id="guruSigVal">215</span></label>
+                  <input type="range" id="guruSigThreshold" min="150" max="245" value="215" oninput="document.getElementById('guruSigVal').textContent=this.value" class="w-full accent-fuchsia-600" />
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <label class="btn btn-primary text-xs cursor-pointer flex-1">
+                    📤 Upload TTD Guru
+                    <input type="file" accept="image/*" onchange="handleGuruSignatureUpload(event)" class="hidden" />
+                  </label>
+                  ${guruSig ? `<button type="button" onclick="deleteGuruSignature()" class="btn btn-danger text-xs">🗑️ Hapus</button>` : ''}
+                </div>
+              </div>
+            `}
+
+            <div class="p-4 rounded-2xl border border-purple-200 dark:border-purple-800 bg-white/80 dark:bg-slate-900/60 space-y-2 text-xs text-slate-600 dark:text-slate-300 flex flex-col justify-center">
+              <div class="font-extrabold text-purple-900 dark:text-purple-200">💡 Tips Hasil Tanda Tangan Terbaik</div>
+              <ul class="list-disc pl-4 space-y-1">
+                <li>Foto tanda tangan di atas kertas putih polos dengan pencahayaan terang.</li>
+                <li>Gunakan pulpen tinta hitam atau biru tua agar goresan tampak tajam.</li>
+                <li>Jika masih ada bayangan kertas, geser slider sensitivitas ke kiri (mis. <strong>185–200</strong>) lalu upload ulang.</li>
+                <li>Hasil tanda tangan langsung terpasang rapi &amp; pas pada <strong>Rapor Hal. 3</strong>, <strong>Identitas</strong>, <strong>Rekap/Leger</strong>, <strong>Piagam</strong>, dan <strong>Penerimaan/Pengembalian Rapor</strong>.</li>
+              </ul>
+            </div>
+          </div>
         </div>
       `;
     }
 
     function bindSekolahFormEvent() {
-      document.getElementById('sekolahDataForm')?.addEventListener('submit', async (e) => {
+      const form = document.getElementById('sekolahForm');
+      if (!form) return;
+      form.onsubmit = async (e) => {
         e.preventDefault();
         const s = getActiveSchool();
-        s.namaSekolah = document.getElementById('schNama').value.trim().toUpperCase();
+        s.namaSekolah = document.getElementById('schNama').value.trim();
         s.npsn = document.getElementById('schNpsn').value.trim();
         s.alamat = document.getElementById('schAlamat').value.trim();
-        s.kecamatan = document.getElementById('schKecamatan').value.trim();
-        s.kabupaten = document.getElementById('schKabupaten').value.trim();
-        s.tahunAjaran = document.getElementById('schTahunAjaran').value.trim();
         s.kepalaSekolah = document.getElementById('schKepsek').value.trim();
         s.nipKepsek = document.getElementById('schNipKepsek').value.trim();
+        s.tahunAjaran = document.getElementById('schTa').value.trim();
         s.tempatTtd = document.getElementById('schTempatTtd').value.trim();
-        s.waktuPembagianRapor = document.getElementById('schWaktuRapor').value.trim();
-        s.tanggalRaporSem1 = document.getElementById('schTglSem1').value.trim();
-        s.tanggalRaporSem2 = document.getElementById('schTglSem2').value.trim();
-        const guruObj = state.staffList.find(g => g.schoolId === s.id && g.kelas === state.activeKelas && g.approved);
-        if (guruObj) { guruObj.name = document.getElementById('schGuruNama').value.trim() || guruObj.name; guruObj.nip = document.getElementById('schGuruNip').value.trim() || guruObj.nip; }
+        s.tanggalRaporSem1 = document.getElementById('schTgl1').value.trim();
+        s.tanggalRaporSem2 = document.getElementById('schTgl2').value.trim();
         await syncDocToFirestore('rapor_schools', s.id, s);
-        populateSchoolDropdowns(); updateHeaderUserContext(); showToast('Data sekolah & wali kelas berhasil disimpan!');
-      });
+        populateSchoolDropdowns(); updateHeaderUserContext(); showToast('Data sekolah berhasil diperbarui!');
+      };
     }
 
+    window.handleNewSatLogoPreview = function(e) { const f = e.target?.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { tempNewSatLogoDataUrl = ev.target.result; }; r.readAsDataURL(f); };
     function renderSatpendikPage() {
-      return `
-        <div class="card p-5 max-w-2xl mx-auto space-y-4">
-          <h3 class="font-extrabold text-base">➕ Tambah Satuan Pendidikan Baru</h3>
-          <form id="addSatpendikForm" class="space-y-3 text-xs">
-            <input type="text" id="newSatNama" required placeholder="Nama Sekolah" class="input-field" />
-            <input type="text" id="newSatNpsn" required placeholder="NPSN" class="input-field" />
-            <input type="text" id="newSatAlamat" required placeholder="Alamat Lengkap" class="input-field" />
-            <input type="text" id="newSatKepsek" required placeholder="Nama Kepala Sekolah" class="input-field" />
-            <input type="text" id="newSatNipKepsek" placeholder="NIP Kepala Sekolah" class="input-field" />
-            <div class="flex justify-end gap-2"><button type="button" onclick="navigateTo('beranda')" class="btn btn-outline text-xs">Batal</button><button type="submit" class="btn btn-indigo text-xs">➕ Simpan</button></div>
-          </form>
-        </div>
-      `;
+      return `<div class="card p-5 space-y-4"><h3 class="font-extrabold text-base">Tambah Satuan Pendidikan (Satpendik) Baru</h3><form id="newSatpendikForm" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"><input type="text" id="newSatNama" required placeholder="Nama Sekolah" class="input-field font-bold" /><input type="text" id="newSatNpsn" required placeholder="NPSN" class="input-field" /><input type="text" id="newSatAlamat" required placeholder="Alamat Sekolah" class="input-field md:col-span-2" /><input type="text" id="newSatKepsek" placeholder="Nama Kepala Sekolah" class="input-field" /><input type="text" id="newSatNipKepsek" placeholder="NIP Kepala Sekolah" class="input-field" /><div class="md:col-span-2 flex justify-end"><button type="submit" class="btn btn-primary text-xs">➕ Tambahkan Satpendik</button></div></form></div>`;
     }
-
     function bindSatpendikFormEvent() {
-      document.getElementById('addSatpendikForm')?.addEventListener('submit', async (e) => {
+      const form = document.getElementById('newSatpendikForm'); if (!form) return;
+      form.onsubmit = async (e) => {
         e.preventDefault();
-        const newId = 'sat-' + Date.now();
-        const newSchool = { id: newId, namaSekolah: document.getElementById('newSatNama').value.trim().toUpperCase(), npsn: document.getElementById('newSatNpsn').value.trim(), alamat: document.getElementById('newSatAlamat').value.trim(), kepalaSekolah: document.getElementById('newSatKepsek').value.trim(), nipKepsek: document.getElementById('newSatNipKepsek').value.trim() || '-', tahunAjaran: '2026 / 2027', tanggalRaporSem1: '20 Desember 2026', tanggalRaporSem2: '20 Juni 2027', tempatTtd: 'Losari', logoDataUrl: tempNewSatLogoDataUrl || '' };
-        state.schools.push(newSchool); state.activeSchoolId = newId;
-        await syncDocToFirestore('rapor_schools', newId, newSchool);
-        populateSchoolDropdowns(); updateHeaderUserContext(); navigateTo('beranda'); showToast('Satpendik berhasil ditambahkan!');
-      });
+        const nama = document.getElementById('newSatNama').value.trim();
+        const id = 'sat-' + Date.now();
+        const newSch = { id, namaSekolah: nama.toUpperCase(), npsn: document.getElementById('newSatNpsn').value.trim(), alamat: document.getElementById('newSatAlamat').value.trim(), kepalaSekolah: document.getElementById('newSatKepsek').value.trim() || '-', nipKepsek: document.getElementById('newSatNipKepsek').value.trim() || '-', tahunAjaran: '2026 / 2027', tanggalRaporSem1: '20 Desember 2026', tanggalRaporSem2: '20 Juni 2027', tempatTtd: 'Losari', logoDataUrl: tempNewSatLogoDataUrl || '', signatureKepsekDataUrl: '' };
+        state.schools.push(newSch); await syncDocToFirestore('rapor_schools', id, newSch); populateSchoolDropdowns(); showToast(`Satpendik ${newSch.namaSekolah} ditambahkan!`); navigateTo('beranda');
+      };
     }
 
     window.openStudentModal = function(studentId = '') {
-      const modal = document.getElementById('studentModal');
-      const form = document.getElementById('studentForm');
-      if (!modal || !form) return;
-      form.reset();
+      const modal = document.getElementById('studentModal'); if (!modal) return;
       document.getElementById('editStudentId').value = studentId;
       document.getElementById('stKelas').value = state.activeKelas;
       if (studentId) {
         const st = state.students.find(s => s.id === studentId);
-        if (st) {
-          document.getElementById('stNama').value = st.nama || '';
-          document.getElementById('stKelas').value = st.kelas || state.activeKelas;
-          document.getElementById('stNis').value = st.nis || '';
-          document.getElementById('stNisn').value = st.nisn || '';
-          document.getElementById('stTtl').value = st.ttl || '';
-          document.getElementById('stJk').value = st.jk || 'Laki-laki';
-          document.getElementById('stAgama').value = st.agama || 'Islam';
-          document.getElementById('stPendSebelumnya').value = st.pendSebelumnya || '';
-          document.getElementById('stAlamat').value = st.alamat || '';
-          document.getElementById('stAyah').value = st.ayah || '';
-          document.getElementById('stIbu').value = st.ibu || '';
-          document.getElementById('stKerjaAyah').value = st.kerjaAyah || '';
-          document.getElementById('stKerjaIbu').value = st.kerjaIbu || '';
-          document.getElementById('stAlamatOrtu').value = st.alamatOrtu || '';
-          document.getElementById('stWilayahOrtu').value = st.wilayahOrtu || '';
-          document.getElementById('stWali').value = st.wali || '';
-          document.getElementById('stAlamatWali').value = st.alamatWali || '';
-        }
-      }
+        if (st) { document.getElementById('stNama').value = st.nama || ''; document.getElementById('stNis').value = st.nis || ''; document.getElementById('stNisn').value = st.nisn || ''; document.getElementById('stTtl').value = st.ttl || ''; document.getElementById('stAyah').value = st.ayah || ''; document.getElementById('stIbu').value = st.ibu || ''; }
+      } else { document.getElementById('studentForm').reset(); document.getElementById('stKelas').value = state.activeKelas; }
       modal.classList.remove('hidden');
     };
-
-    window.deleteStudentById = function(id) { state.students = state.students.filter(s => s.id !== id); persistStateLocally(); renderActivePage(); showToast('Data siswa dihapus.'); };
+    window.deleteStudentById = function(id) { state.students = state.students.filter(s => s.id !== id); persistStateLocally(); renderActivePage(); showToast('Siswa dihapus.'); };
     window.downloadStudentExcelTemplate = function() {
-      if (typeof XLSX === 'undefined') return;
-      const ws = XLSX.utils.json_to_sheet([{ Nama_Lengkap: 'CONTOH NAMA SISWA', NIS: '2601', NISN: '3150001111', Tempat_Tanggal_Lahir: 'Brebes, 10 Mei 2015', Jenis_Kelamin: 'Laki-laki', Agama: 'Islam' }]);
-      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Template_Siswa'); XLSX.writeFile(wb, `Template_Siswa_Kelas_${state.activeKelas.replace(/\s+/g, '_')}.xlsx`);
+      const ws = XLSX.utils.aoa_to_sheet([['Nama Lengkap', 'NIS', 'NISN', 'Tempat, Tanggal Lahir', 'Jenis Kelamin', 'Agama', 'Alamat', 'Nama Ayah', 'Nama Ibu']]);
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'DataSiswa'); XLSX.writeFile(wb, `Template_Siswa_Kelas_${state.activeKelas}.xlsx`);
     };
     window.handleStudentExcelImport = function(e) {
-      const f = e.target?.files?.[0]; if (!f || typeof XLSX === 'undefined') return;
+      const f = e.target?.files?.[0]; if (!f) return;
       const r = new FileReader();
       r.onload = (ev) => {
         const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-        const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-        let count = 0;
-        json.forEach(row => {
-          const nama = String(row.Nama_Lengkap || row.Nama || '').trim().toUpperCase();
-          if (!nama || nama === 'CONTOH NAMA SISWA') return;
-          state.students.push({ id: 'st-' + Date.now() + '-' + count, schoolId: state.activeSchoolId, kelas: state.activeKelas, nama, nis: String(row.NIS || ''), nisn: String(row.NISN || ''), ttl: String(row.Tempat_Tanggal_Lahir || ''), jk: String(row.Jenis_Kelamin || 'Laki-laki'), agama: String(row.Agama || 'Islam') });
-          count++;
-        });
-        persistStateLocally(); renderActivePage(); showToast(`Berhasil mengimpor ${count} siswa!`);
-      };
-      r.readAsArrayBuffer(f);
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        rows.forEach((row, idx) => { const nama = row['Nama Lengkap'] || row['Nama']; if (nama) state.students.push({ id: 'st-' + Date.now() + '-' + idx, schoolId: state.activeSchoolId, kelas: state.activeKelas, nama: String(nama).trim(), nis: String(row['NIS'] || ''), nisn: String(row['NISN'] || ''), ttl: String(row['Tempat, Tanggal Lahir'] || ''), jk: String(row['Jenis Kelamin'] || 'Laki-laki'), agama: String(row['Agama'] || 'Islam'), alamat: String(row['Alamat'] || ''), ayah: String(row['Nama Ayah'] || ''), ibu: String(row['Nama Ibu'] || '') }); });
+        persistStateLocally(); renderActivePage(); showToast(`${rows.length} siswa diimpor!`);
+      }; r.readAsArrayBuffer(f);
     };
 
-    window.addTpItem = function(sId) { getTpList(sId).push('menguasai kompetensi lanjutan pada mata pelajaran ini'); persistStateLocally(); renderActivePage(); };
-    window.removeTpItem = function(sId, idx) { const l = getTpList(sId); if (l.length > 5) { l.splice(idx, 1); persistStateLocally(); renderActivePage(); } };
-    window.resetAllTpTo5Defaults = function() { SUBJECTS_LIST.forEach(s => { state.tpMap[`${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}_${s.id}`] = [...getDefaultTpList(s.id)]; }); persistStateLocally(); renderActivePage(); showToast('TP dikembalikan ke 5 TP baku!'); };
-    window.updateTpItem = function(sId, idx, val) { getTpList(sId)[idx] = sanitizeTpText(val); persistStateLocally(); };
-    window.updateManualDesc = function(sId, f, val) { const k = getManualDescKey(sId); if (!state.manualDescMap[k]) state.manualDescMap[k] = { top: '', low: '' }; state.manualDescMap[k][f] = val; persistStateLocally(); };
-    window.clearManualDesc = function(sId) { state.manualDescMap[getManualDescKey(sId)] = { top: '', low: '' }; persistStateLocally(); renderActivePage(); showToast('Deskripsi manual dikosongkan.'); };
-    window.saveAllTpNow = function() { persistStateLocally(); showToast('Semua TP & Deskripsi Manual disimpan!'); };
-
-    window.handleTpDocumentUpload = function(event) {
-      const file = event.target?.files?.[0]; if (!file) return;
-      const targetSubject = document.getElementById('tpUploadTargetSubject')?.value || SUBJECTS_LIST[0].id;
-      const ext = String(file.name || '').split('.').pop().toLowerCase();
-      const applyGeneratedLines = (lines) => {
-        const cleaned = lines.map(l => sanitizeTpText(String(l || '').replace(/^(\d+[\.\)\-\s]+|tp\s*\d+[:\.\-\s]*)/i, ''))).filter(l => l.length >= 6);
-        if (cleaned.length === 0) return;
-        const tpKey = `${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}_${targetSubject}`;
-        state.tpMap[tpKey] = cleaned.slice(0, 12);
-        const mKey = getManualDescKey(targetSubject);
-        const topTpClean = cleaned[0].replace(/\.$/, '');
-        const lowTpClean = (cleaned[cleaned.length - 1] || cleaned[0]).replace(/\.$/, '');
-        state.manualDescMap[mKey] = { top: `Ananda {nama} menunjukkan penguasaan yang baik dalam ${topTpClean.charAt(0).toLowerCase() + topTpClean.slice(1)}.`, low: `Ananda {nama} perlu bimbingan dan latihan lebih lanjut dalam ${lowTpClean.charAt(0).toLowerCase() + lowTpClean.slice(1)}.` };
-        const docKey = `${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}`;
-        if (!Array.isArray(state.tpDocsMap[docKey])) state.tpDocsMap[docKey] = [];
-        state.tpDocsMap[docKey].unshift({ id: 'tpdoc-' + Date.now(), fileName: file.name, subjectId: targetSubject, count: Math.min(cleaned.length, 12), uploadedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
-        persistStateLocally(); renderActivePage(); showToast(`Berhasil generate TP dari "${file.name}" ke Deskripsi Rapor!`);
-      };
+    window.updateTpItem = function(sid, idx, val) { const tps = getTpList(sid); tps[idx] = sanitizeTpText(val); persistStateLocally(); };
+    window.addTpItem = function(sid) { getTpList(sid).push('memahami dan menerapkan kompetensi utama sesuai materi pembelajaran'); persistStateLocally(); renderActivePage(); };
+    window.removeTpItem = function(sid, idx) { const tps = getTpList(sid); if (tps.length <= 5) return; tps.splice(idx, 1); persistStateLocally(); renderActivePage(); };
+    window.updateManualDesc = function(sid, field, val) { const k = getManualDescKey(sid); if (!state.manualDescMap) state.manualDescMap = {}; if (!state.manualDescMap[k]) state.manualDescMap[k] = { top: '', low: '' }; state.manualDescMap[k][field] = val; persistStateLocally(); };
+    window.clearManualDesc = function(sid) { if (state.manualDescMap) delete state.manualDescMap[getManualDescKey(sid)]; persistStateLocally(); renderActivePage(); showToast('Deskripsi manual dikosongkan.'); };
+    window.resetAllTpTo5Defaults = function() { SUBJECTS_LIST.forEach(s => { state.tpMap[`${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}_${s.id}`] = getDefaultTpList(s.id); }); persistStateLocally(); renderActivePage(); showToast('Seluruh 10 Mapel direset ke 5 TP baku.'); };
+    window.saveAllTpNow = function() { persistStateLocally(); showToast('Semua TP & deskripsi manual tersimpan!'); };
+    window.handleTpDocumentUpload = function(e) {
+      const f = e.target?.files?.[0]; if (!f) return;
+      const subjId = document.getElementById('tpUploadTargetSubject')?.value || 'pai';
       const r = new FileReader();
-      if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX !== 'undefined') {
-        r.onload = (e) => { const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' }); const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }); applyGeneratedLines(rows.flat().map(String)); };
-        r.readAsArrayBuffer(file);
-      } else {
-        r.onload = (e) => applyGeneratedLines(String(e.target.result || '').split(/\r?\n|;/));
-        r.readAsText(file);
-      }
-      event.target.value = '';
+      r.onload = (ev) => {
+        const lines = String(ev.target.result || '').split(/\r?\n/).map(l => sanitizeTpText(l)).filter(Boolean);
+        if (lines.length > 0) {
+          state.tpMap[`${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}_${subjId}`] = lines.slice(0, 12);
+          const dk = `${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}`;
+          if (!state.tpDocsMap[dk]) state.tpDocsMap[dk] = [];
+          state.tpDocsMap[dk].unshift({ id: 'tpdoc-' + Date.now(), subjectId: subjId, fileName: f.name, count: lines.length, uploadedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
+          persistStateLocally(); renderActivePage(); showToast(`Berhasil generate ${lines.length} TP dari ${f.name}!`);
+        }
+      }; r.readAsText(f); e.target.value = '';
     };
+    window.deleteTpDocument = function(docId) { const dk = `${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}`; state.tpDocsMap[dk] = (state.tpDocsMap[dk] || []).filter(d => d.id !== docId); persistStateLocally(); renderActivePage(); showToast('Dokumen TP dihapus.'); };
 
-    window.deleteTpDocument = function(docId) {
-      const docKey = `${state.activeSchoolId}_${state.activeKelas}_${state.activeSemester}`;
-      if (!state.tpDocsMap?.[docKey]) return;
-      state.tpDocsMap[docKey] = state.tpDocsMap[docKey].filter(d => d.id !== docId);
-      persistStateLocally(); renderActivePage(); showToast('Dokumen TP dihapus.');
-    };
-
-    window.updateStudentMeta = function(studentId, field, val) {
-      const rec = getStudentGradeRecord(studentId);
-      rec[field] = (field === 'sakit' || field === 'izin' || field === 'alpa') ? Math.max(0, Number(val) || 0) : val;
-      persistStateLocally();
-    };
-    window.toggleStudent7Kaih = function(studentId, habitId, isChecked) {
-      const rec = getStudentGradeRecord(studentId);
-      const st = state.students.find(s => s.id === studentId);
-      if (!Array.isArray(rec.kaihHabits)) rec.kaihHabits = SEVEN_KAIH_HABITS.map(h => h.id);
-      rec.kaihHabits = isChecked ? [...new Set([...rec.kaihHabits, habitId])] : rec.kaihHabits.filter(id => id !== habitId);
-      rec.kokurikuler = buildKokurikuler7KaihNarrative(st ? st.nama : 'Peserta Didik', rec.kaihHabits);
-      persistStateLocally(); renderActivePage();
-    };
-    window.selectAll7Kaih = function(studentId) {
-      const rec = getStudentGradeRecord(studentId);
-      const st = state.students.find(s => s.id === studentId);
-      rec.kaihHabits = SEVEN_KAIH_HABITS.map(h => h.id);
-      rec.kokurikuler = buildKokurikuler7KaihNarrative(st ? st.nama : 'Peserta Didik', rec.kaihHabits);
-      persistStateLocally(); renderActivePage();
-    };
-    window.updateStudentEkskul = function(studentId, field, val) {
-      const rec = getStudentGradeRecord(studentId);
-      if (!Array.isArray(rec.ekskul) || rec.ekskul.length === 0) rec.ekskul = [{ nama: 'Pramuka', predikat: 'Baik', keterangan: '' }];
-      rec.ekskul[0][field] = val; persistStateLocally();
-    };
-    window.saveAllGradesNow = function() { persistStateLocally(); showToast('Seluruh nilai Formatif, Sumatif, Nilai Akhir & 7 KAIH berhasil disimpan!'); };
+    window.updateStudentMeta = function(stId, field, val) { const rec = getStudentGradeRecord(stId); rec[field] = ['sakit', 'izin', 'alpa'].includes(field) ? Math.max(0, parseInt(val, 10) || 0) : val; persistStateLocally(); };
+    window.updateStudentEkskul = function(stId, field, val) { const rec = getStudentGradeRecord(stId); if (!Array.isArray(rec.ekskul) || !rec.ekskul[0]) rec.ekskul = [{ nama: 'Pramuka', predikat: 'Baik', keterangan: '' }]; rec.ekskul[0][field] = val; persistStateLocally(); };
+    window.toggleStudent7Kaih = function(stId, hid, checked) { const rec = getStudentGradeRecord(stId); const st = state.students.find(s => s.id === stId); if (!Array.isArray(rec.kaihHabits)) rec.kaihHabits = []; if (checked && !rec.kaihHabits.includes(hid)) rec.kaihHabits.push(hid); if (!checked) rec.kaihHabits = rec.kaihHabits.filter(x => x !== hid); rec.kokurikuler = buildKokurikuler7KaihNarrative(st ? st.nama : 'Peserta Didik', rec.kaihHabits); persistStateLocally(); renderActivePage(); };
+    window.selectAll7Kaih = function(stId) { const rec = getStudentGradeRecord(stId); const st = state.students.find(s => s.id === stId); rec.kaihHabits = SEVEN_KAIH_HABITS.map(h => h.id); rec.kokurikuler = buildKokurikuler7KaihNarrative(st ? st.nama : 'Peserta Didik', rec.kaihHabits); persistStateLocally(); renderActivePage(); };
+    window.saveAllGradesNow = function() { persistStateLocally(); showToast('Semua nilai & data 7 KAIH berhasil disimpan!'); };
 
     // =========================================================================
-    // 7. LOGIN, REGISTER GURU & GLOBAL EVENT INITIALIZATION
+    // 7. KAMERA VERIFIKASI WAJAH & EVENT LISTENERS
     // =========================================================================
-    function initEventListeners() {
-      let loginRoleTab = 'guru';
-      const tabGuru = document.getElementById('tabLoginGuru');
-      const tabAdmin = document.getElementById('tabLoginAdmin');
-      const schoolGroup = document.getElementById('schoolSelectGroup');
-      const regPrompt = document.getElementById('guruRegisterPrompt');
-      const alertBox = document.getElementById('loginAlertBox');
+    let activeLoginMode = 'guru', faceVerifyStream = null, capturedFacePhotoDataUrl = '';
+    function setFaceBadgeStatus(ok, text) { const b = document.getElementById('faceVerifyBadge'); if (b) { b.textContent = text; b.className = ok ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-200 text-emerald-900' : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-200 text-amber-900'; } }
+    function stopFaceCameraStream() { if (faceVerifyStream) { faceVerifyStream.getTracks().forEach(t => t.stop()); faceVerifyStream = null; } }
 
-      function showLoginError(msg) { if (alertBox) { alertBox.textContent = msg; alertBox.classList.remove('hidden'); } }
-      function hideLoginError() { alertBox?.classList.add('hidden'); }
+    document.addEventListener('DOMContentLoaded', () => {
+      loadStateFromLocalStorage();
+      populateSchoolDropdowns();
+      populateClassDropdowns();
+      updateDeviceBadge();
+      window.addEventListener('resize', updateDeviceBadge);
+      initFirebaseSafely();
 
-      tabGuru?.addEventListener('click', () => {
-        loginRoleTab = 'guru'; hideLoginError();
-        tabGuru.className = 'py-2 text-xs sm:text-sm font-bold rounded-lg bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 shadow-sm transition';
-        if (tabAdmin) tabAdmin.className = 'py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 dark:text-slate-300 transition';
-        schoolGroup?.classList.remove('hidden'); regPrompt?.classList.remove('hidden');
-      });
+      const tabGuru = document.getElementById('tabLoginGuru'), tabAdmin = document.getElementById('tabLoginAdmin');
+      const setLoginTab = (mode) => {
+        activeLoginMode = mode;
+        const activeCls = 'py-2 text-xs sm:text-sm font-bold rounded-lg bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 shadow-sm transition';
+        const idleCls = 'py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 dark:text-slate-300 transition';
+        if (mode === 'admin') { tabAdmin.className = activeCls; tabGuru.className = idleCls; document.getElementById('schoolSelectGroup')?.classList.add('hidden'); document.getElementById('guruRegisterPrompt')?.classList.add('hidden'); }
+        else { tabGuru.className = activeCls; tabAdmin.className = idleCls; document.getElementById('schoolSelectGroup')?.classList.remove('hidden'); document.getElementById('guruRegisterPrompt')?.classList.remove('hidden'); }
+      };
+      tabGuru?.addEventListener('click', () => setLoginTab('guru'));
+      tabAdmin?.addEventListener('click', () => setLoginTab('admin'));
 
-      tabAdmin?.addEventListener('click', () => {
-        loginRoleTab = 'admin'; hideLoginError();
-        tabAdmin.className = 'py-2 text-xs sm:text-sm font-bold rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-sm transition';
-        if (tabGuru) tabGuru.className = 'py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 dark:text-slate-300 transition';
-        schoolGroup?.classList.add('hidden'); regPrompt?.classList.add('hidden');
-      });
-
-      document.getElementById('togglePwdBtn')?.addEventListener('click', () => {
-        const pwd = document.getElementById('loginPassword');
-        if (pwd) pwd.type = pwd.type === 'password' ? 'text' : 'password';
-      });
+      document.getElementById('togglePwdBtn')?.addEventListener('click', () => { const p = document.getElementById('loginPassword'); if (p) p.type = p.type === 'password' ? 'text' : 'password'; });
 
       document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
-        e.preventDefault(); hideLoginError();
-        const schoolId = document.getElementById('loginSchoolSelect')?.value || state.activeSchoolId;
-        const email = (document.getElementById('loginEmail')?.value || '').trim().toLowerCase();
-        const password = document.getElementById('loginPassword')?.value || '';
-        if (loginRoleTab === 'admin') {
-          if (email && password) enterAppWithUser({ id: 'admin-local-' + Date.now(), name: 'Administrator Satpendik', email, role: 'admin', schoolId });
-          else showLoginError('Masukkan email dan kata sandi Administrator.');
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+        const password = document.getElementById('loginPassword').value.trim();
+        const schoolId = document.getElementById('loginSchoolSelect').value || state.activeSchoolId;
+        const alertBox = document.getElementById('loginAlertBox');
+        alertBox?.classList.add('hidden');
+        if (activeLoginMode === 'admin') {
+          try { await signInWithEmailAndPassword(fbAuth, email, password); enterAppWithUser({ id: 'admin-fb', name: 'Administrator', role: 'admin', email, schoolId, approved: true }); }
+          catch (err) { alertBox.textContent = 'Login Admin gagal: ' + (err.message || 'Email atau password salah.'); alertBox.classList.remove('hidden'); }
           return;
         }
-        const matched = state.staffList.find(g => g.schoolId === schoolId && String(g.email || '').toLowerCase() === email && g.password === password);
-        if (matched) {
-          if (!matched.approved) { showLoginError('Akun Anda masih menunggu persetujuan Administrator.'); return; }
-          enterAppWithUser(matched);
-        } else {
-          showLoginError('Email, kata sandi, atau sekolah tidak cocok.');
-        }
+        const matchGuru = state.staffList.find(g => g.email && g.email.toLowerCase() === email && g.schoolId === schoolId);
+        if (!matchGuru) { alertBox.textContent = 'Akun guru tidak ditemukan. Silakan daftar akun guru baru terlebih dahulu.'; alertBox.classList.remove('hidden'); return; }
+        if (matchGuru.password && matchGuru.password !== password) { alertBox.textContent = 'Kata sandi salah.'; alertBox.classList.remove('hidden'); return; }
+        if (!matchGuru.approved) { alertBox.textContent = 'Akun Anda masih menunggu verifikasi Administrator.'; alertBox.classList.remove('hidden'); return; }
+        enterAppWithUser(matchGuru);
       });
 
-      document.getElementById('quickDemoGuruBtn')?.addEventListener('click', () => {
-        enterAppWithUser(state.staffList.find(g => g.approved && g.role === 'guru') || { id: 'guru-demo', schoolId: state.activeSchoolId, name: 'AHMAD FAUZI, S.Pd.SD.', nip: '19890714 201502 1 002', kelas: 'V B', email: 'guru@sekolah.sch.id', role: 'guru', approved: true });
-      });
-
-      document.getElementById('quickDemoAdminBtn')?.addEventListener('click', () => {
-        enterAppWithUser({ id: 'admin-demo', schoolId: state.activeSchoolId, name: 'ADMIN KORWIL / SEKOLAH', email: 'admin@sekolah.sch.id', role: 'admin', approved: true });
-      });
-
-      const regModal = document.getElementById('registerGuruModal');
-      let faceStream = null, capturedFaceDataUrl = '';
-      const stopCam = () => { if (faceStream) { faceStream.getTracks().forEach(t => t.stop()); faceStream = null; } };
-      const closeReg = () => { stopCam(); regModal?.classList.add('hidden'); };
-      document.getElementById('openRegisterGuruModalBtn')?.addEventListener('click', () => { regModal?.classList.remove('hidden'); });
-      document.getElementById('closeRegisterGuruModalBtn')?.addEventListener('click', closeReg);
-      document.getElementById('cancelRegisterGuruBtn')?.addEventListener('click', closeReg);
-      document.getElementById('startFaceCamBtn')?.addEventListener('click', async () => {
-        try {
-          faceStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-          const v = document.getElementById('faceVerifyVideo'); v.srcObject = faceStream; v.classList.remove('hidden');
-          document.getElementById('faceVerifyPlaceholder')?.classList.add('hidden');
-          document.getElementById('faceGuideOverlay')?.classList.remove('hidden');
-          document.getElementById('startFaceCamBtn')?.classList.add('hidden');
-          document.getElementById('captureFaceBtn')?.classList.remove('hidden');
-        } catch { showToast('Kamera tidak tersedia, gunakan Unggah Selfie.', 'warning'); }
-      });
-      document.getElementById('captureFaceBtn')?.addEventListener('click', () => {
-        const v = document.getElementById('faceVerifyVideo'), c = document.getElementById('faceVerifyCanvas');
-        c.width = 320; c.height = 320; c.getContext('2d').drawImage(v, 0, 0, 320, 320);
-        capturedFaceDataUrl = c.toDataURL('image/jpeg', 0.8); stopCam();
-        v.classList.add('hidden'); document.getElementById('faceGuideOverlay')?.classList.add('hidden');
-        const p = document.getElementById('faceVerifyPreviewImg'); p.src = capturedFaceDataUrl; p.classList.remove('hidden');
-        document.getElementById('captureFaceBtn')?.classList.add('hidden'); document.getElementById('retakeFaceBtn')?.classList.remove('hidden');
-      });
-      document.getElementById('uploadFaceFallbackInput')?.addEventListener('change', (e) => {
-        const f = e.target?.files?.[0]; if (!f) return;
-        const r = new FileReader(); r.onload = (ev) => { capturedFaceDataUrl = ev.target.result; const p = document.getElementById('faceVerifyPreviewImg'); p.src = capturedFaceDataUrl; p.classList.remove('hidden'); document.getElementById('faceVerifyPlaceholder')?.classList.add('hidden'); }; r.readAsDataURL(f);
-      });
-      document.getElementById('registerGuruForm')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (!capturedFaceDataUrl) { showToast('Lakukan verifikasi wajah terlebih dahulu!', 'warning'); return; }
-        const newGuru = { id: 'guru-' + Date.now(), schoolId: document.getElementById('regSchoolSelect').value, name: document.getElementById('regGuruName').value.trim(), nip: document.getElementById('regGuruNip').value.trim() || '-', kelas: document.getElementById('regGuruKelas').value, email: document.getElementById('regGuruEmail').value.trim().toLowerCase(), password: document.getElementById('regGuruPassword').value, facePhotoDataUrl: capturedFaceDataUrl, role: 'guru', approved: false };
-        state.staffList.push(newGuru); persistStateLocally(); closeReg(); showToast('Pendaftaran dikirim! Menunggu persetujuan Admin.');
-      });
-
-      const stModal = document.getElementById('studentModal');
-      document.getElementById('closeStudentModalBtn')?.addEventListener('click', () => stModal?.classList.add('hidden'));
-      document.getElementById('cancelStudentModalBtn')?.addEventListener('click', () => stModal?.classList.add('hidden'));
-      document.getElementById('studentForm')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const editId = document.getElementById('editStudentId').value;
-        const payload = { id: editId || 'st-' + Date.now(), schoolId: state.activeSchoolId, kelas: document.getElementById('stKelas').value, nama: document.getElementById('stNama').value.trim().toUpperCase(), nis: document.getElementById('stNis').value.trim(), nisn: document.getElementById('stNisn').value.trim(), ttl: document.getElementById('stTtl').value.trim(), jk: document.getElementById('stJk').value, agama: document.getElementById('stAgama').value, pendSebelumnya: document.getElementById('stPendSebelumnya').value.trim(), alamat: document.getElementById('stAlamat').value.trim(), ayah: document.getElementById('stAyah').value.trim(), ibu: document.getElementById('stIbu').value.trim(), kerjaAyah: document.getElementById('stKerjaAyah').value.trim(), kerjaIbu: document.getElementById('stKerjaIbu').value.trim(), alamatOrtu: document.getElementById('stAlamatOrtu').value.trim(), wilayahOrtu: document.getElementById('stWilayahOrtu').value.trim(), wali: document.getElementById('stWali').value.trim() || '-', alamatWali: document.getElementById('stAlamatWali').value.trim() || '-' };
-        if (editId) { const idx = state.students.findIndex(s => s.id === editId); if (idx >= 0) state.students[idx] = payload; } else state.students.push(payload);
-        persistStateLocally(); stModal?.classList.add('hidden'); renderActivePage(); showToast('Data siswa disimpan!');
-      });
-
-      document.getElementById('headerClassSelect')?.addEventListener('change', (e) => { state.activeKelas = e.target.value; persistStateLocally(); updateHeaderUserContext(); renderActivePage(); });
-      document.getElementById('headerSemesterSelect')?.addEventListener('change', (e) => { state.activeSemester = e.target.value; persistStateLocally(); renderActivePage(); });
-      document.getElementById('adminSchoolSwitcher')?.addEventListener('change', (e) => switchActiveSchool(e.target.value));
       document.getElementById('toggleSidebarBtn')?.addEventListener('click', () => {
-        if (window.innerWidth < 1024) { const d = document.getElementById('mobileDrawer'); d?.classList.contains('-translate-x-full') ? openMobileDrawer() : closeMobileDrawer(); }
+        if (window.innerWidth < 1024) openMobileDrawer();
         else { document.getElementById('nav')?.classList.toggle('desktop-collapsed'); document.getElementById('mainContentShell')?.classList.toggle('desktop-expanded'); }
       });
       document.getElementById('closeMobileDrawerBtn')?.addEventListener('click', closeMobileDrawer);
       document.getElementById('mobileDrawerBackdrop')?.addEventListener('click', closeMobileDrawer);
-      document.getElementById('raporFullPageRoot')?.addEventListener('click', (e) => { const nl = e.target.closest('a.nav-link[data-page]'); if (nl) { e.preventDefault(); navigateTo(nl.getAttribute('data-page')); } });
+
+      document.body.addEventListener('click', (e) => {
+        const link = e.target.closest('a[data-page]');
+        if (!link) return;
+        e.preventDefault();
+        navigateTo(link.getAttribute('data-page'));
+      });
+
+      document.getElementById('headerClassSelect')?.addEventListener('change', (e) => { state.activeKelas = e.target.value; persistStateLocally(); updateHeaderUserContext(); renderActivePage(); });
+      document.getElementById('headerSemesterSelect')?.addEventListener('change', (e) => { state.activeSemester = e.target.value; persistStateLocally(); updateHeaderUserContext(); renderActivePage(); });
+      document.getElementById('adminSchoolSwitcher')?.addEventListener('change', (e) => switchActiveSchool(e.target.value));
+      document.getElementById('darkModeBtn')?.addEventListener('click', () => document.documentElement.classList.toggle('dark'));
       document.getElementById('notifBellBtn')?.addEventListener('click', () => document.getElementById('notifPanel')?.classList.toggle('hidden'));
       document.getElementById('closeNotifPanelBtn')?.addEventListener('click', () => document.getElementById('notifPanel')?.classList.add('hidden'));
-      document.getElementById('darkModeBtn')?.addEventListener('click', () => document.documentElement.classList.toggle('dark'));
-      document.getElementById('logoutBtn')?.addEventListener('click', () => { state.user = null; document.getElementById('appShell')?.classList.add('hidden'); document.getElementById('loginView')?.classList.remove('hidden'); showToast('Anda telah keluar.'); });
-      window.addEventListener('resize', updateDeviceBadge);
-    }
+      document.getElementById('logoutBtn')?.addEventListener('click', async () => { try { await signOut(fbAuth); } catch {} state.user = null; document.getElementById('appShell')?.classList.add('hidden'); document.getElementById('loginView')?.classList.remove('hidden'); });
 
-    loadStateFromLocalStorage();
-    populateSchoolDropdowns();
-    populateClassDropdowns();
-    updateNotificationUI();
-    updateDeviceBadge();
-    initEventListeners();
-    initFirebaseSafely();
+      document.getElementById('openRegisterGuruModalBtn')?.addEventListener('click', () => document.getElementById('registerGuruModal')?.classList.remove('hidden'));
+      const closeReg = () => { stopFaceCameraStream(); document.getElementById('registerGuruModal')?.classList.add('hidden'); };
+      document.getElementById('closeRegisterGuruModalBtn')?.addEventListener('click', closeReg);
+      document.getElementById('cancelRegisterGuruBtn')?.addEventListener('click', closeReg);
+
+      document.getElementById('startFaceCamBtn')?.addEventListener('click', async () => {
+        try {
+          faceVerifyStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+          const v = document.getElementById('faceVerifyVideo'); v.srcObject = faceVerifyStream; v.classList.remove('hidden');
+          document.getElementById('faceVerifyPlaceholder')?.classList.add('hidden');
+          document.getElementById('faceGuideOverlay')?.classList.remove('hidden');
+          document.getElementById('captureFaceBtn')?.classList.remove('hidden');
+          document.getElementById('startFaceCamBtn')?.classList.add('hidden');
+        } catch { showToast('Kamera tidak tersedia, gunakan tombol Unggah Selfie.', 'warning'); }
+      });
+      document.getElementById('captureFaceBtn')?.addEventListener('click', () => {
+        const v = document.getElementById('faceVerifyVideo'), c = document.getElementById('faceVerifyCanvas');
+        c.width = v.videoWidth || 320; c.height = v.videoHeight || 240;
+        const ctx = c.getContext('2d'); ctx.translate(c.width, 0); ctx.scale(-1, 1); ctx.drawImage(v, 0, 0, c.width, c.height);
+        capturedFacePhotoDataUrl = c.toDataURL('image/jpeg', 0.8);
+        stopFaceCameraStream(); v.classList.add('hidden'); document.getElementById('faceGuideOverlay')?.classList.add('hidden'); document.getElementById('captureFaceBtn')?.classList.add('hidden');
+        const img = document.getElementById('faceVerifyPreviewImg'); img.src = capturedFacePhotoDataUrl; img.classList.remove('hidden');
+        document.getElementById('retakeFaceBtn')?.classList.remove('hidden');
+        setFaceBadgeStatus(true, 'Wajah Terverifikasi');
+      });
+      document.getElementById('uploadFaceFallbackInput')?.addEventListener('change', (e) => {
+        const f = e.target?.files?.[0]; if (!f) return;
+        const r = new FileReader(); r.onload = (ev) => { capturedFacePhotoDataUrl = ev.target.result; const img = document.getElementById('faceVerifyPreviewImg'); img.src = capturedFacePhotoDataUrl; img.classList.remove('hidden'); document.getElementById('faceVerifyPlaceholder')?.classList.add('hidden'); setFaceBadgeStatus(true, 'Foto Diunggah'); }; r.readAsDataURL(f);
+      });
+      document.getElementById('registerGuruForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!capturedFacePhotoDataUrl) { showToast('Harap lakukan verifikasi wajah terlebih dahulu.', 'error'); return; }
+        const newGuru = { id: 'guru-' + Date.now(), role: 'guru', approved: false, schoolId: document.getElementById('regSchoolSelect').value, name: document.getElementById('regGuruName').value.trim(), nip: document.getElementById('regGuruNip').value.trim(), kelas: document.getElementById('regGuruKelas').value, email: document.getElementById('regGuruEmail').value.trim().toLowerCase(), password: document.getElementById('regGuruPassword').value, facePhotoDataUrl: capturedFacePhotoDataUrl, signatureDataUrl: '' };
+        state.staffList.push(newGuru); await syncDocToFirestore('rapor_staff', newGuru.id, newGuru); closeReg(); showToast('Pendaftaran terkirim! Menunggu verifikasi Admin.');
+      });
+
+      const closeStModal = () => document.getElementById('studentModal')?.classList.add('hidden');
+      document.getElementById('closeStudentModalBtn')?.addEventListener('click', closeStModal);
+      document.getElementById('cancelStudentModalBtn')?.addEventListener('click', closeStModal);
+      document.getElementById('studentForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('editStudentId').value;
+        const payload = { id: editId || ('st-' + Date.now()), schoolId: state.activeSchoolId, kelas: document.getElementById('stKelas').value, nama: document.getElementById('stNama').value.trim(), nis: document.getElementById('stNis').value.trim(), nisn: document.getElementById('stNisn').value.trim(), ttl: document.getElementById('stTtl').value.trim(), jk: document.getElementById('stJk').value, agama: document.getElementById('stAgama').value, alamat: document.getElementById('stAlamat').value.trim(), ayah: document.getElementById('stAyah').value.trim(), ibu: document.getElementById('stIbu').value.trim() };
+        if (editId) { const i = state.students.findIndex(s => s.id === editId); if (i >= 0) state.students[i] = { ...state.students[i], ...payload }; }
+        else state.students.push(payload);
+        persistStateLocally(); closeStModal(); renderActivePage(); showToast('Data peserta didik tersimpan!');
+      });
+    });
   </script>
 </body>
 </html>

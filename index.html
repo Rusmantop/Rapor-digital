@@ -172,22 +172,27 @@
       }
       body.print-landscape-mode #printMountArea .a4-landscape,
       body.print-landscape-mode #printMountArea .piagam-sheet {
-        width: 100vw !important;
-        max-width: 297mm !important;
+        width: 100% !important;
+        max-width: none !important;
         min-width: 100% !important;
-        height: 100vh !important;
-        min-height: 210mm !important;
+        height: auto !important;
+        min-height: 196mm !important;
         box-shadow: none !important;
         margin: 0 !important;
+        padding: 8mm 10mm !important;
+        zoom: 1 !important;
         transform: none !important;
       }
       body.print-portrait-mode #printMountArea .a4-page {
-        width: 100vw !important;
-        max-width: 210mm !important;
+        width: 100% !important;
+        max-width: none !important;
         min-width: 100% !important;
-        min-height: 297mm !important;
+        height: auto !important;
+        min-height: 282mm !important;
         box-shadow: none !important;
         margin: 0 !important;
+        padding: 10mm 12mm !important;
+        zoom: 1 !important;
         transform: none !important;
       }
       body > #raporFullPageRoot,
@@ -203,7 +208,7 @@
         position: static !important;
         display: block !important;
         width: 100% !important;
-        max-width: 100% !important;
+        max-width: none !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #ffffff !important;
@@ -361,8 +366,9 @@
     <div id="notifPanel" class="hidden fixed top-16 right-3 sm:right-5 z-[2147483200] w-80 max-w-[92vw] max-h-[72vh] flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-purple-300 dark:border-purple-800 overflow-hidden no-print">
       <div class="px-4 py-3 bg-gradient-to-r from-violet-700 to-fuchsia-700 text-white flex items-center justify-between gap-2">
         <span class="font-extrabold text-xs sm:text-sm">🔔 Notifikasi</span>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap justify-end">
           <button type="button" onclick="markAllNotifRead()" class="px-2 py-0.5 rounded-lg bg-white/20 hover:bg-white/30 text-[10px] font-bold">Tandai Semua Dibaca</button>
+          <button type="button" onclick="clearAllNotifications()" class="px-2 py-0.5 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-[10px] font-bold">Hapus Pemberitahuan</button>
           <button type="button" id="closeNotifPanelBtn" class="font-bold text-white/80 hover:text-white">✕</button>
         </div>
       </div>
@@ -704,6 +710,11 @@
 
     window.markAllNotifRead = function() {
       state.notifications.forEach(n => { n.read = true; });
+      updateNotifUI(); saveState();
+    };
+
+    window.clearAllNotifications = function() {
+      state.notifications = [];
       updateNotifUI(); saveState();
     };
 
@@ -1109,6 +1120,11 @@
       mount.innerHTML = src.innerHTML;
       document.body.classList.toggle('print-landscape-mode', !!landscape);
       document.body.classList.toggle('print-portrait-mode', !landscape);
+      const cleanup = () => {
+        document.body.classList.remove('print-landscape-mode', 'print-portrait-mode');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
       setTimeout(() => window.print(), 180);
     };
 
@@ -1229,4 +1245,4 @@
     init();
   </script>
 </body>
-</html>ie
+</html>

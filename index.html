@@ -24,6 +24,12 @@
     };
   </script>
   <style>
+    /* Dasar responsif untuk HP, PC, Tablet, dan Papan Interaktif (IFP/Smartboard) */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
     body { background: #f6f3ff; }
     html.dark, html.dark body {
       background: radial-gradient(circle at 12% 10%, rgba(168, 85, 247, 0.16), transparent 40%),
@@ -31,6 +37,26 @@
                   #090414;
       color: #f5f3ff;
     }
+
+    /* Penyesuaian skala layar untuk Tablet, Laptop/PC, dan Papan Interaktif */
+    @media (min-width: 768px) and (max-width: 1279px) {
+      html { font-size: 15.5px; }
+    }
+    @media (min-width: 1536px) {
+      html { font-size: 17.5px; }
+      #nav { width: 19.5rem !important; min-width: 19.5rem !important; }
+      #mainContentShell { padding-left: 19.5rem !important; }
+    }
+    @media (min-width: 1920px) {
+      html { font-size: 20px; }
+      #nav { width: 22rem !important; min-width: 22rem !important; }
+      #mainContentShell { padding-left: 22rem !important; }
+    }
+    @media (pointer: coarse) and (min-width: 1024px) {
+      .btn { min-height: 46px; padding-left: 1.15rem; padding-right: 1.15rem; }
+      .input-field { min-height: 46px; font-size: 1rem; }
+    }
+
     .card {
       background: rgba(255, 255, 255, 0.96);
       border: 1px solid rgba(168, 85, 247, 0.22);
@@ -51,7 +77,7 @@
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
       font-weight: 600; border-radius: 0.75rem; padding: 0.55rem 1rem;
-      transition: all 0.18s ease; cursor: pointer; user-select: none;
+      transition: all 0.18s ease; cursor: pointer; user-select: none; touch-action: manipulation;
     }
     .btn:active { transform: scale(0.98); }
     .btn-primary {
@@ -108,11 +134,6 @@
       #nav.desktop-collapsed { width: 0 !important; min-width: 0 !important; overflow: hidden !important; border-right-width: 0 !important; }
       #mainContentShell { padding-left: 17.5rem !important; }
       #mainContentShell.desktop-expanded { padding-left: 0 !important; }
-    }
-    @media (min-width: 1536px) {
-      html { font-size: 17.5px; }
-      #nav { width: 19.5rem !important; min-width: 19.5rem !important; }
-      #mainContentShell { padding-left: 19.5rem !important; }
     }
     @keyframes floatCountdown { 0%, 100% { transform: translateY(0px) scale(1); } 50% { transform: translateY(-3px) scale(1.03); } }
     .countdown-float-box { animation: floatCountdown 2.2s ease-in-out infinite; }
@@ -235,18 +256,18 @@
 
   <div id="raporFullPageRoot">
     <!-- LOGIN VIEW -->
-    <div id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-purple-950 via-slate-950 to-fuchsia-950 transition-colors duration-300">
-      <div id="loginCardBox" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-[0_0_40px_rgba(168,85,247,0.35)] border border-purple-300/60 dark:border-purple-700/60 overflow-hidden transition-all duration-300">
+    <div id="loginView" class="min-h-screen flex items-center justify-center p-3 sm:p-6 bg-gradient-to-br from-purple-950 via-slate-950 to-fuchsia-950 transition-colors duration-300">
+      <div id="loginCardBox" class="w-full max-w-md xl:max-w-lg bg-white dark:bg-slate-900 rounded-3xl shadow-[0_0_40px_rgba(168,85,247,0.35)] border border-purple-300/60 dark:border-purple-700/60 overflow-hidden transition-all duration-300">
         <div id="loginCardHeader" class="p-6 sm:p-8 text-center bg-gradient-to-r from-violet-700 via-purple-700 to-fuchsia-700 text-white transition-all duration-300">
           <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center text-3xl shadow-inner">📘</div>
           <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Rapor Digital SD</h1>
           <p class="text-xs sm:text-sm text-white/90 mt-1">Kurikulum Merdeka • Format Resmi Cetak A4</p>
         </div>
 
-        <div class="p-6 sm:p-7 space-y-4">
+        <div class="p-5 sm:p-7 space-y-4">
           <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80">
-            <button type="button" id="tabLoginGuru" class="py-2 text-xs sm:text-sm font-bold rounded-lg transition">👩‍🏫 Masuk Guru</button>
-            <button type="button" id="tabLoginAdmin" class="py-2 text-xs sm:text-sm font-bold rounded-lg transition">🛡️ Masuk Admin</button>
+            <button type="button" id="tabLoginGuru" class="py-2.5 text-xs sm:text-sm font-bold rounded-lg transition">👩‍🏫 Masuk Guru</button>
+            <button type="button" id="tabLoginAdmin" class="py-2.5 text-xs sm:text-sm font-bold rounded-lg transition">🛡️ Masuk Admin</button>
           </div>
 
           <div id="loginAlertBox" class="hidden p-3 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800"></div>
@@ -284,7 +305,7 @@
       <header id="appTopHeader" class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-purple-200 dark:border-purple-900/60 px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 no-print">
         <div class="flex items-center justify-between gap-2 min-w-0 flex-1">
           <div class="flex items-center gap-2.5 min-w-0">
-            <button type="button" id="toggleSidebarBtn" title="Buka/Tutup Menu Navigasi" class="p-2 rounded-xl border border-purple-200 dark:border-purple-800 hover:bg-purple-50 dark:hover:bg-purple-950/60 text-purple-800 dark:text-purple-200 shrink-0">☰</button>
+            <button type="button" id="toggleSidebarBtn" title="Buka/Tutup Menu Navigasi" class="p-2.5 rounded-xl border border-purple-200 dark:border-purple-800 hover:bg-purple-50 dark:hover:bg-purple-950/60 text-purple-800 dark:text-purple-200 shrink-0">☰</button>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 sm:gap-2">
                 <span id="pageTitle" class="font-extrabold text-sm sm:text-base truncate text-slate-900 dark:text-white">Beranda</span>
@@ -324,7 +345,7 @@
       </header>
 
       <div class="flex-1 flex relative">
-        <!-- DESKTOP SIDEBAR -->
+        <!-- DESKTOP / INTERACTIVE BOARD SIDEBAR -->
         <aside id="nav" class="hidden lg:flex flex-col fixed top-[61px] bottom-0 left-0 w-[17.5rem] bg-white dark:bg-[#110824] border-r border-purple-200 dark:border-purple-900/60 z-20 transition-all duration-200 no-print">
           <div class="p-3.5 border-b border-purple-100 dark:border-purple-900/50">
             <div class="p-3 rounded-2xl bg-gradient-to-br from-violet-700 via-purple-700 to-fuchsia-600 text-white shadow-md flex items-center gap-3">
@@ -339,7 +360,7 @@
           <div class="p-3 border-t border-purple-100 dark:border-purple-900/50 text-[11px] text-purple-400 text-center">Kurikulum Merdeka SD • v4.9</div>
         </aside>
 
-        <!-- MOBILE DRAWER -->
+        <!-- MOBILE & TABLET DRAWER -->
         <div id="mobileDrawerBackdrop" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden no-print"></div>
         <aside id="mobileDrawer" class="fixed top-0 bottom-0 left-0 w-72 max-w-[82vw] bg-white dark:bg-[#110824] border-r border-purple-200 dark:border-purple-900/60 z-50 -translate-x-full transition-transform duration-200 flex flex-col lg:hidden no-print">
           <div class="p-4 bg-gradient-to-r from-violet-700 via-purple-700 to-fuchsia-600 text-white flex items-center justify-between gap-2">
@@ -357,7 +378,7 @@
 
         <!-- MAIN WORKSPACE -->
         <div id="mainContentShell" class="flex-1 lg:pl-[17.5rem] pb-10 transition-all duration-200 w-full min-w-0">
-          <main id="main" class="max-w-7xl mx-auto p-3 sm:p-5 space-y-5"></main>
+          <main id="main" class="max-w-7xl 2xl:max-w-[1600px] mx-auto p-3 sm:p-5 space-y-5"></main>
         </div>
       </div>
     </div>
@@ -385,19 +406,19 @@
         <form id="studentForm" class="p-4 sm:p-5 overflow-y-auto space-y-3 text-xs sm:text-sm">
           <input type="hidden" id="editStudentId" />
           <div><label class="block font-bold mb-1">Nama Lengkap *</label><input type="text" id="stNama" required class="input-field font-bold uppercase" placeholder="NAMA LENGKAP SISWA" /></div>
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div><label class="block font-bold mb-1">Kelas</label><select id="stKelas" class="input-field font-bold"></select></div>
             <div><label class="block font-bold mb-1">Jenis Kelamin</label><select id="stJk" class="input-field"><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option></select></div>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div><label class="block font-bold mb-1">NIS</label><input type="text" id="stNis" class="input-field" /></div>
             <div><label class="block font-bold mb-1">NISN</label><input type="text" id="stNisn" class="input-field" /></div>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div><label class="block font-bold mb-1">Tempat, Tanggal Lahir</label><input type="text" id="stTtl" class="input-field" placeholder="Brebes, 10 Mei 2015" /></div>
             <div><label class="block font-bold mb-1">Agama</label><input type="text" id="stAgama" value="Islam" class="input-field" /></div>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div><label class="block font-bold mb-1">Nama Ayah</label><input type="text" id="stAyah" class="input-field" /></div>
             <div><label class="block font-bold mb-1">Nama Ibu</label><input type="text" id="stIbu" class="input-field" /></div>
           </div>
@@ -419,7 +440,7 @@
         <form id="registerGuruForm" class="p-4 sm:p-5 overflow-y-auto space-y-3 text-xs sm:text-sm">
           <div><label class="block font-bold mb-1">Pilih Satpendik</label><select id="regSchoolSelect" required class="input-field font-semibold"></select></div>
           <div><label class="block font-bold mb-1">Nama Lengkap &amp; Gelar</label><input type="text" id="regGuruName" required placeholder="Contoh: Siti Aminah, S.Pd.SD" class="input-field" /></div>
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div><label class="block font-bold mb-1">NIP (Opsional)</label><input type="text" id="regGuruNip" class="input-field" /></div>
             <div><label class="block font-bold mb-1">Wali Kelas (Terkunci)</label><select id="regGuruKelas" class="input-field font-bold"></select></div>
           </div>
@@ -546,6 +567,20 @@
         window.notify?.('Gagal Sync Firebase', err.message || 'Periksa aturan Firestore.');
       }
     };
+
+    window.syncStateBundleToFirebase = async function(bundle) {
+      if (IS_PREVIEW || !fbDb || !bundle) return;
+      try {
+        await setDoc(doc(fbDb, 'rapor_bundles', bundle.activeSchoolId || 'default'), {
+          updatedAt: new Date().toISOString(),
+          activeSchoolId: bundle.activeSchoolId,
+          activeKelas: bundle.activeKelas,
+          activeSemester: bundle.activeSemester,
+          studentsCount: bundle.students?.length || 0,
+          staffCount: bundle.staffList?.length || 0
+        }, { merge: true });
+      } catch {}
+    };
   </script>
   <script>
     const TUTWURI_EMBEDDED_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
@@ -598,6 +633,7 @@
     ];
 
     const STORAGE_KEY = 'rapor_digital_sd_v49';
+    const BACKUP_KEY = 'rapor_digital_sd_v49_backup';
     const state = {
       user: null, activeSchoolId: 'sdn-kecipir-01', activeKelas: 'V B', activeSemester: '1', activePage: 'beranda',
       activeFormatifSubject: 'pai', activeSumatifSubject: 'pai',
@@ -641,8 +677,43 @@
       if (state.notifications.length === 0) state.notifications.push({ id: 'n1', title: 'Sistem Siap', message: 'Rapor Digital SD v4.9 siap digunakan.', time: 'Baru saja', read: false });
     }
 
-    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
-    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) Object.assign(state, JSON.parse(raw)); } catch {} seedDemo(); }
+    function saveState() {
+      try {
+        const payload = JSON.stringify(state);
+        localStorage.setItem(STORAGE_KEY, payload);
+        try {
+          localStorage.setItem(BACKUP_KEY, JSON.stringify({
+            schools: state.schools,
+            staffList: state.staffList,
+            students: state.students,
+            gradesMap: state.gradesMap,
+            archives: state.archives,
+            tpMap: state.tpMap,
+            tpCheckedMap: state.tpCheckedMap,
+            manualDescMap: state.manualDescMap,
+            customGuruSignatures: state.customGuruSignatures
+          }));
+        } catch {}
+        if (window.syncStateBundleToFirebase) window.syncStateBundleToFirebase(state);
+      } catch {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) Object.assign(state, JSON.parse(raw));
+        const backupRaw = localStorage.getItem(BACKUP_KEY);
+        if (backupRaw) {
+          const bk = JSON.parse(backupRaw);
+          if (Array.isArray(bk.staffList) && bk.staffList.length > state.staffList.length) state.staffList = bk.staffList;
+          if (Array.isArray(bk.students) && bk.students.length > state.students.length) state.students = bk.students;
+          if (bk.gradesMap && Object.keys(bk.gradesMap).length > Object.keys(state.gradesMap || {}).length) state.gradesMap = bk.gradesMap;
+          if (Array.isArray(bk.archives) && bk.archives.length > state.archives.length) state.archives = bk.archives;
+        }
+      } catch {}
+      seedDemo();
+    }
+
     function getActiveSchool() { return state.schools.find(s => s.id === state.activeSchoolId) || state.schools[0]; }
     function getStudentsForClass() { return [...state.students.filter(s => s.schoolId === state.activeSchoolId && s.kelas === state.activeKelas)].sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id')); }
     function getActiveTeacher() { return state.staffList.find(g => g.schoolId === state.activeSchoolId && g.kelas === state.activeKelas && g.approved) || (state.user?.role === 'guru' ? state.user : { name: 'Wali Kelas', nip: '-', signatureDataUrl: '' }); }
@@ -820,7 +891,7 @@
       const pending = state.staffList.filter(g => !g.approved).length;
       const html = groups.map(grp => {
         const open = state.openSidebarGroups.includes(grp.id);
-        return `<div class="rounded-xl border border-purple-100 dark:border-purple-900/60 bg-purple-50/40 dark:bg-purple-950/30 overflow-hidden"><button type="button" onclick="toggleGroup('${grp.id}')" class="w-full px-3 py-2 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-purple-900 dark:text-purple-200"><span class="flex items-center gap-1.5">${grp.icon} ${grp.label}</span><span>${open ? '▲' : '▼'}</span></button>${open ? `<div class="p-1.5 space-y-0.5 bg-white/85 dark:bg-[#110824]/80">${grp.items.map(m => { const act = state.activePage === m.page; return `<a href="#${m.page}" data-page="${m.page}" class="nav-link flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold ${act ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white' : 'text-slate-600 dark:text-purple-100/80 hover:bg-purple-50 dark:hover:bg-purple-950/60'}"><span class="flex items-center gap-2 truncate">${m.icon} ${m.label}</span>${m.badge && pending > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-400 text-slate-950">${pending}</span>` : ''}</a>`; }).join('')}</div>` : ''}</div>`;
+        return `<div class="rounded-xl border border-purple-100 dark:border-purple-900/60 bg-purple-50/40 dark:bg-purple-950/30 overflow-hidden"><button type="button" onclick="toggleGroup('${grp.id}')" class="w-full px-3 py-2.5 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-purple-900 dark:text-purple-200"><span class="flex items-center gap-1.5">${grp.icon} ${grp.label}</span><span>${open ? '▲' : '▼'}</span></button>${open ? `<div class="p-1.5 space-y-0.5 bg-white/85 dark:bg-[#110824]/80">${grp.items.map(m => { const act = state.activePage === m.page; return `<a href="#${m.page}" data-page="${m.page}" class="nav-link flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold ${act ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white' : 'text-slate-600 dark:text-purple-100/80 hover:bg-purple-50 dark:hover:bg-purple-950/60'}"><span class="flex items-center gap-2 truncate">${m.icon} ${m.label}</span>${m.badge && pending > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-400 text-slate-950">${pending}</span>` : ''}</a>`; }).join('')}</div>` : ''}</div>`;
       }).join('');
       document.getElementById('sidebarMenuList').innerHTML = html; document.getElementById('mobileDrawerLinks').innerHTML = html;
     }
@@ -846,7 +917,7 @@
       document.getElementById('pageTitle').textContent = page === 'beranda' ? 'Beranda' : page === 'sekolah' ? 'Pengaturan' : page.toUpperCase();
       document.getElementById('mobileDrawer')?.classList.add('-translate-x-full');
       document.getElementById('mobileDrawerBackdrop')?.classList.add('hidden');
-      updateHeaderContext(); renderActivePage();
+      saveState(); updateHeaderContext(); renderActivePage();
     };
 
     function renderActivePage() {
@@ -1112,7 +1183,7 @@
     }
 
     function renderTutorial() {
-      return `<div class="card p-5 space-y-3 text-xs sm:text-sm"><h3 class="font-extrabold text-base">📖 Panduan Penggunaan Rapor Digital SD</h3><ol class="list-decimal pl-5 space-y-2 text-slate-700 dark:text-slate-200"><li><strong>Login &amp; Warna Tema:</strong> Akun Admin tampil dengan nuansa <strong>neon ungu nyala</strong> (tanpa tombol daftar guru), sedangkan akun Guru otomatis berubah ke <strong>neon merah nyala</strong>.</li><li><strong>Orientasi Cetak A4:</strong> <strong>Portrait</strong> untuk Buku Induk, Rapor, Identitas Siswa, Penerimaan &amp; Pengembalian Rapor; <strong>Landscape</strong> untuk Piagam, Rekap, Data Siswa, dan Nilai.</li><li><strong>Data Siswa &amp; Nilai:</strong> Gunakan Tambah Manual atau Template &amp; Import Excel pada Data Siswa, Nilai Formatif (40%), dan Nilai Sumatif (60%).</li><li><strong>Cetak &amp; Arsip:</strong> Gunakan tombol spin <strong>▲ ▼</strong> pada Cetak Rapor, Identitas, Piagam, dan Buku Induk. Setiap selesai mencetak rapor, dokumen otomatis masuk ke <strong>Arsip</strong> dan dapat disimpan ke HP, Google Drive, atau Firebase.</li></ol></div>`;
+      return `<div class="card p-5 space-y-3 text-xs sm:text-sm"><h3 class="font-extrabold text-base">📖 Panduan Penggunaan Rapor Digital SD</h3><ol class="list-decimal pl-5 space-y-2 text-slate-700 dark:text-slate-200"><li><strong>Login &amp; Warna Tema:</strong> Akun Admin tampil dengan nuansa <strong>neon ungu nyala</strong> (tanpa tombol daftar guru), sedangkan akun Guru otomatis berubah ke <strong>neon merah nyala</strong>.</li><li><strong>Multi-Perangkat:</strong> Tata letak otomatis menyesuaikan untuk <strong>HP, Tablet, PC/Laptop, dan Papan Interaktif</strong>.</li><li><strong>Penyimpanan Otomatis:</strong> Akun terdaftar, data siswa, nilai formatif/sumatif, arsip, dan pengaturan tersimpan otomatis saat keluar dan masuk kembali.</li><li><strong>Orientasi Cetak A4:</strong> <strong>Portrait</strong> untuk Buku Induk, Rapor, Identitas Siswa, Penerimaan &amp; Pengembalian Rapor; <strong>Landscape</strong> untuk Piagam, Rekap, Data Siswa, dan Nilai.</li></ol></div>`;
     }
 
     window.printArea = function(elementId, landscape = false) {
@@ -1145,9 +1216,10 @@
 
     function enterApp(user) {
       state.user = user; if (user.schoolId) state.activeSchoolId = user.schoolId; if (user.kelas) state.activeKelas = user.kelas;
+      saveState();
       document.documentElement.classList.remove('role-admin', 'role-guru'); document.documentElement.classList.add(user.role === 'admin' ? 'role-admin' : 'role-guru');
       document.getElementById('loginView').classList.add('hidden'); document.getElementById('appShell').classList.remove('hidden');
-      notify('Login Berhasil', `Selamat datang, ${user.name}`); navigateTo('beranda');
+      notify('Login Berhasil', `Selamat datang, ${user.name}`); navigateTo(state.activePage || 'beranda');
     }
 
     function init() {
@@ -1159,11 +1231,11 @@
         document.getElementById('schoolSelectGroup').classList.toggle('hidden', isAdminTab);
         document.getElementById('guruRegisterPrompt').classList.toggle('hidden', isAdminTab);
         const loginView = document.getElementById('loginView');
-        if (loginView) loginView.className = isAdminTab ? 'min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-purple-950 via-slate-950 to-fuchsia-950 transition-colors duration-300' : 'min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-red-950 via-slate-950 to-rose-950 transition-colors duration-300';
+        if (loginView) loginView.className = isAdminTab ? 'min-h-screen flex items-center justify-center p-3 sm:p-6 bg-gradient-to-br from-purple-950 via-slate-950 to-fuchsia-950 transition-colors duration-300' : 'min-h-screen flex items-center justify-center p-3 sm:p-6 bg-gradient-to-br from-red-950 via-slate-950 to-rose-950 transition-colors duration-300';
         const tabGuru = document.getElementById('tabLoginGuru'), tabAdmin = document.getElementById('tabLoginAdmin');
         if (tabGuru && tabAdmin) {
-          tabGuru.className = isAdminTab ? 'py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 dark:text-slate-300 transition' : 'py-2 text-xs sm:text-sm font-bold rounded-lg bg-gradient-to-r from-red-600 to-rose-500 text-white shadow-[0_0_16px_rgba(244,63,94,0.8)] transition';
-          tabAdmin.className = isAdminTab ? 'py-2 text-xs sm:text-sm font-bold rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-[0_0_16px_rgba(217,70,239,0.8)] transition' : 'py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 dark:text-slate-300 transition';
+          tabGuru.className = isAdminTab ? 'py-2.5 text-xs sm:text-sm font-bold rounded-lg text-slate-600 dark:text-slate-300 transition' : 'py-2.5 text-xs sm:text-sm font-bold rounded-lg bg-gradient-to-r from-red-600 to-rose-500 text-white shadow-[0_0_16px_rgba(244,63,94,0.8)] transition';
+          tabAdmin.className = isAdminTab ? 'py-2.5 text-xs sm:text-sm font-bold rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-[0_0_16px_rgba(217,70,239,0.8)] transition' : 'py-2.5 text-xs sm:text-sm font-bold rounded-lg text-slate-600 dark:text-slate-300 transition';
         }
       };
       applyLoginRoleTheme('guru');
@@ -1240,7 +1312,19 @@
       document.getElementById('notifBellBtn').onclick = () => document.getElementById('notifPanel').classList.toggle('hidden');
       document.getElementById('closeNotifPanelBtn').onclick = () => document.getElementById('notifPanel').classList.add('hidden');
       document.getElementById('darkModeBtn').onclick = () => document.documentElement.classList.toggle('dark');
-      document.getElementById('logoutBtn').onclick = async () => { if (window.firebaseAuthSignOut) await window.firebaseAuthSignOut(); state.user = null; applyLoginRoleTheme('guru'); document.getElementById('appShell').classList.add('hidden'); document.getElementById('loginView').classList.remove('hidden'); };
+      document.getElementById('logoutBtn').onclick = async () => {
+        saveState();
+        if (window.firebaseAuthSignOut) await window.firebaseAuthSignOut();
+        state.user = null;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        applyLoginRoleTheme('guru');
+        document.getElementById('appShell').classList.add('hidden');
+        document.getElementById('loginView').classList.remove('hidden');
+      };
+      window.addEventListener('beforeunload', () => saveState());
+      if (state.user && state.user.role) {
+        enterApp(state.user);
+      }
     }
     init();
   </script>

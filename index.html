@@ -179,7 +179,7 @@
               <select id="loginSchoolSelect" class="input-field font-semibold"></select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Email Akun</label>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Email / Username Akun</label>
               <input type="email" id="loginEmail" required placeholder="guru@sekolah.sch.id" class="input-field" />
             </div>
             <div>
@@ -189,7 +189,7 @@
                 <button type="button" id="togglePwdBtn" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-purple-600 text-xs font-bold">👁️</button>
               </div>
             </div>
-            <button type="submit" class="btn btn-primary w-full py-2.5 text-sm">Masuk ke Aplikasi Rapor</button>
+            <button type="submit" id="loginSubmitBtn" class="btn btn-primary w-full py-2.5 text-sm">Masuk ke Aplikasi Rapor</button>
           </form>
 
           <div id="guruRegisterPrompt" class="pt-2 border-t border-purple-100 dark:border-purple-900/50 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
@@ -258,7 +258,7 @@
             </div>
           </div>
           <nav id="sidebarMenuList" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs sm:text-sm"></nav>
-          <div class="p-3 border-t border-purple-100 dark:border-purple-900/50 text-[11px] text-purple-400 text-center">Kurikulum Merdeka SD • v4.8</div>
+          <div class="p-3 border-t border-purple-100 dark:border-purple-900/50 text-[11px] text-purple-400 text-center">Kurikulum Merdeka SD • v4.9</div>
         </aside>
 
         <!-- MOBILE DRAWER -->
@@ -342,7 +342,7 @@
             <div><label class="block font-bold mb-1">Wali Kelas (Terkunci)</label><select id="regGuruKelas" class="input-field font-bold"></select></div>
           </div>
           <div><label class="block font-bold mb-1">Email Aktif</label><input type="email" id="regGuruEmail" required class="input-field" /></div>
-          <div><label class="block font-bold mb-1">Kata Sandi</label><input type="password" id="regGuruPassword" required minlength="3" class="input-field" /></div>
+          <div><label class="block font-bold mb-1">Kata Sandi</label><input type="password" id="regGuruPassword" required minlength="6" class="input-field" /></div>
           <div class="p-3 rounded-2xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800 space-y-2">
             <div class="font-extrabold text-xs">🤳 Foto Verifikasi Wajah (Wajib)</div>
             <div class="relative w-full h-40 rounded-xl bg-slate-900 overflow-hidden flex items-center justify-center">
@@ -403,15 +403,15 @@
     const IS_PREVIEW = false;
     const firebaseConfig = {
       apiKey: "AIzaSyAOZDqpd5UMED44QFHKo2WrGc6Vp1rJ72M",
-  authDomain: "rapor-digital-1c1df.firebaseapp.com",
-  projectId: "rapor-digital-1c1df",
-  storageBucket: "rapor-digital-1c1df.firebasestorage.app",
-  messagingSenderId: "690372048248",
-  appId: "1:690372048248:web:7cc710dd14738218ac048d"
-};
+      authDomain: "rapor-digital-1c1df.firebaseapp.com",
+      projectId: "rapor-digital-1c1df",
+      storageBucket: "rapor-digital-1c1df.firebasestorage.app",
+      messagingSenderId: "690372048248",
+      appId: "1:690372048248:web:7cc710dd14738218ac048d"
+    };
 
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     let fbApp = null, fbAuth = null, fbDb = null;
@@ -424,6 +424,31 @@
         console.error("Gagal inisialisasi Firebase:", err);
       }
     }
+
+    window.firebaseAuthSignIn = async function(email, password) {
+      if (!fbAuth) return { ok: false, reason: 'no_auth' };
+      try {
+        const cred = await signInWithEmailAndPassword(fbAuth, email, password);
+        return { ok: true, user: cred.user };
+      } catch (err) {
+        return { ok: false, code: err?.code || '', message: err?.message || '' };
+      }
+    };
+
+    window.firebaseAuthRegister = async function(email, password) {
+      if (!fbAuth) return { ok: false, reason: 'no_auth' };
+      try {
+        const cred = await createUserWithEmailAndPassword(fbAuth, email, password);
+        return { ok: true, user: cred.user };
+      } catch (err) {
+        return { ok: false, code: err?.code || '', message: err?.message || '' };
+      }
+    };
+
+    window.firebaseAuthSignOut = async function() {
+      if (!fbAuth) return;
+      try { await signOut(fbAuth); } catch {}
+    };
 
     window.syncArchiveToFirebase = async function(archiveId) {
       const item = window.state?.archives?.find(x => x.id === archiveId);
@@ -490,7 +515,7 @@
       { id: 'sdn-randusari-02', namaSekolah: 'SD NEGERI RANDUSARI 02', npsn: '20327190', alamat: 'Jl. Raya Randusari No. 45, Kec. Losari, Kab. Brebes', kecamatan: 'Losari', kabupaten: 'Brebes', kepalaSekolah: 'SITI ROHMAH, S.Pd., M.Pd.', nipKepsek: '19720815 199603 2 004', tahunAjaran: '2026 / 2027', tanggalRaporSem1: '19 Desember 2026', tanggalRaporSem2: '20 Juni 2027', tempatTtd: 'Randusari', signatureKepsekDataUrl: '', logoTutwuriDataUrl: '', logoSatpendikDataUrl: '', logoDinasDataUrl: '' }
     ];
 
-    const STORAGE_KEY = 'rapor_digital_sd_v48';
+    const STORAGE_KEY = 'rapor_digital_sd_v49';
     const state = {
       user: null, activeSchoolId: 'sdn-kecipir-01', activeKelas: 'V B', activeSemester: '1', activePage: 'beranda',
       activeFormatifSubject: 'pai', activeSumatifSubject: 'pai',
@@ -531,7 +556,7 @@
           };
         });
       }
-      if (state.notifications.length === 0) state.notifications.push({ id: 'n1', title: 'Sistem Siap', message: 'Rapor Digital SD v4.8 siap digunakan.', time: 'Baru saja' });
+      if (state.notifications.length === 0) state.notifications.push({ id: 'n1', title: 'Sistem Siap', message: 'Rapor Digital SD v4.9 siap digunakan.', time: 'Baru saja' });
     }
 
     function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
@@ -815,7 +840,7 @@
       const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ No: 1, NIS: '', Nama_Siswa: 'NAMA SISWA', [slots[0].toUpperCase()]: 85 }]);
       ws['!cols'] = [{ wch: 5 }, { wch: 10 }, { wch: 28 }, ...slots.map(() => ({ wch: 8 }))];
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, `${mode.toUpperCase()}_${sId.toUpperCase()}`);
-      XLSX.writeFile(wb, `Template_${mode.toUpperCase()}_${sId.toUpperCase()}_Kelas_${state.activeKelas.replace(/\s+/g, '_')}.xlsx`); notify(`Template ${mode.toUpperCase()} Diunduh`, 'Silakan isi nilai lalu import kembali.');
+      XLSX.writeFile(wb, `Template_${mode.toUpperCase()}_${sId.toUpperCase()}_Kelas_${state.activeKelas.replace(/\s+/g, '_')}.xlsx`); notify(`Template ${mode.toUpperCase()} Diunduh`, 'Silakan isi lalu import kembali.');
     };
     window.handleGradeExcelImport = function(e, mode) {
       const f = e.target?.files?.[0]; if (!f || typeof XLSX === 'undefined') return;
@@ -1008,17 +1033,44 @@
       document.getElementById('tabLoginGuru').onclick = () => applyLoginRoleTheme('guru');
       document.getElementById('tabLoginAdmin').onclick = () => applyLoginRoleTheme('admin');
       document.getElementById('togglePwdBtn').onclick = () => { const inp = document.getElementById('loginPassword'); inp.type = inp.type === 'password' ? 'text' : 'password'; };
-      document.getElementById('loginForm').onsubmit = (e) => {
-        e.preventDefault(); const email = document.getElementById('loginEmail').value.trim().toLowerCase(), pwd = document.getElementById('loginPassword').value, alertBox = document.getElementById('loginAlertBox');
+      document.getElementById('loginForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+        const pwd = document.getElementById('loginPassword').value;
+        const alertBox = document.getElementById('loginAlertBox');
+        const btn = document.getElementById('loginSubmitBtn');
         alertBox.classList.add('hidden');
+        if (btn) { btn.disabled = true; btn.textContent = 'Memverifikasi...'; }
+
+        const authRes = await (window.firebaseAuthSignIn ? window.firebaseAuthSignIn(email, pwd) : Promise.resolve({ ok: false }));
+        if (btn) { btn.disabled = false; btn.textContent = 'Masuk ke Aplikasi Rapor'; }
+
         if (roleTab === 'admin') {
-          if ((email === 'admin@sekolah.sch.id' && pwd === 'admin123') || (email === 'admin@rapor.id' && pwd === '123')) { enterApp({ id: 'admin-1', name: 'Administrator Wilayah', role: 'admin', email }); return; }
-          alertBox.textContent = 'Email atau kata sandi Admin salah.'; alertBox.classList.remove('hidden'); return;
+          const localAdminOk = (email === 'admin@sekolah.sch.id' && pwd === 'admin123') || (email === 'admin@rapor.id' && pwd === '123');
+          if (authRes.ok || localAdminOk) {
+            enterApp({ id: authRes.user?.uid || 'admin-1', name: 'Administrator Wilayah', role: 'admin', email });
+            return;
+          }
+          alertBox.textContent = 'Email atau kata sandi Admin salah.';
+          alertBox.classList.remove('hidden');
+          return;
         }
-        const schoolId = document.getElementById('loginSchoolSelect').value, found = state.staffList.find(g => g.email.toLowerCase() === email && g.password === pwd && (!schoolId || g.schoolId === schoolId));
-        if (!found) { alertBox.textContent = 'Akun Guru tidak ditemukan atau kata sandi salah.'; alertBox.classList.remove('hidden'); return; }
-        if (!found.approved) { alertBox.textContent = 'Akun Anda masih menunggu verifikasi Admin.'; alertBox.classList.remove('hidden'); return; }
-        enterApp(found);
+
+        const schoolId = document.getElementById('loginSchoolSelect').value;
+        const found = state.staffList.find(g => g.email.toLowerCase() === email && (!schoolId || g.schoolId === schoolId));
+        if (found && !found.approved) {
+          alertBox.textContent = 'Akun Anda masih menunggu verifikasi Admin.';
+          alertBox.classList.remove('hidden');
+          return;
+        }
+        const localGuruOk = found && found.password === pwd;
+        if (authRes.ok || localGuruOk) {
+          const userObj = found || { id: authRes.user?.uid || ('guru-' + Date.now()), schoolId, kelas: state.activeKelas, name: email.split('@')[0].toUpperCase(), nip: '-', email, role: 'guru', approved: true };
+          enterApp(userObj);
+          return;
+        }
+        alertBox.textContent = 'Akun Guru tidak ditemukan atau kata sandi salah.';
+        alertBox.classList.remove('hidden');
       };
 
       let stream = null, faceUrl = '';
@@ -1028,7 +1080,15 @@
       document.getElementById('startFaceCamBtn').onclick = async () => { try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } }); const v = document.getElementById('faceVerifyVideo'); v.srcObject = stream; v.classList.remove('hidden'); document.getElementById('faceVerifyPlaceholder').classList.add('hidden'); document.getElementById('captureFaceBtn').classList.remove('hidden'); } catch { notify('Kamera Diblokir', 'Gunakan tombol Unggah Selfie.'); } };
       document.getElementById('captureFaceBtn').onclick = () => { const v = document.getElementById('faceVerifyVideo'), c = document.getElementById('faceVerifyCanvas'); c.width = 300; c.height = 300; c.getContext('2d').drawImage(v, 0, 0, 300, 300); faceUrl = c.toDataURL('image/jpeg', 0.8); if (stream) stream.getTracks().forEach(t => t.stop()); v.classList.add('hidden'); const img = document.getElementById('faceVerifyPreviewImg'); img.src = faceUrl; img.classList.remove('hidden'); };
       document.getElementById('uploadFaceFallbackInput').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = (ev) => { faceUrl = ev.target.result; const img = document.getElementById('faceVerifyPreviewImg'); img.src = faceUrl; img.classList.remove('hidden'); document.getElementById('faceVerifyPlaceholder').classList.add('hidden'); }; r.readAsDataURL(f); };
-      document.getElementById('registerGuruForm').onsubmit = (e) => { e.preventDefault(); if (!faceUrl) { notify('Foto Wajib', 'Silakan ambil foto kamera atau unggah selfie sebelum mendaftar.'); return; } state.staffList.push({ id: 'g-' + Date.now(), schoolId: document.getElementById('regSchoolSelect').value, name: document.getElementById('regGuruName').value.trim(), nip: document.getElementById('regGuruNip').value.trim() || '-', kelas: document.getElementById('regGuruKelas').value, email: document.getElementById('regGuruEmail').value.trim().toLowerCase(), password: document.getElementById('regGuruPassword').value, facePhotoDataUrl: faceUrl, role: 'guru', approved: false }); saveState(); closeReg(); notify('Pendaftaran Dikirim', 'Menunggu verifikasi Admin.'); };
+      document.getElementById('registerGuruForm').onsubmit = async (e) => {
+        e.preventDefault();
+        if (!faceUrl) { notify('Foto Wajib', 'Silakan ambil foto kamera atau unggah selfie sebelum mendaftar.'); return; }
+        const email = document.getElementById('regGuruEmail').value.trim().toLowerCase();
+        const password = document.getElementById('regGuruPassword').value;
+        if (window.firebaseAuthRegister) { await window.firebaseAuthRegister(email, password); }
+        state.staffList.push({ id: 'g-' + Date.now(), schoolId: document.getElementById('regSchoolSelect').value, name: document.getElementById('regGuruName').value.trim(), nip: document.getElementById('regGuruNip').value.trim() || '-', kelas: document.getElementById('regGuruKelas').value, email, password, facePhotoDataUrl: faceUrl, role: 'guru', approved: false });
+        saveState(); closeReg(); notify('Pendaftaran Dikirim', 'Menunggu verifikasi Admin.');
+      };
 
       document.getElementById('closeStudentModalBtn').onclick = () => document.getElementById('studentModal').classList.add('hidden');
       document.getElementById('cancelStudentModalBtn').onclick = () => document.getElementById('studentModal').classList.add('hidden');
@@ -1043,7 +1103,7 @@
       document.getElementById('notifBellBtn').onclick = () => document.getElementById('notifPanel').classList.toggle('hidden');
       document.getElementById('closeNotifPanelBtn').onclick = () => document.getElementById('notifPanel').classList.add('hidden');
       document.getElementById('darkModeBtn').onclick = () => document.documentElement.classList.toggle('dark');
-      document.getElementById('logoutBtn').onclick = () => { state.user = null; applyLoginRoleTheme('guru'); document.getElementById('appShell').classList.add('hidden'); document.getElementById('loginView').classList.remove('hidden'); };
+      document.getElementById('logoutBtn').onclick = async () => { if (window.firebaseAuthSignOut) await window.firebaseAuthSignOut(); state.user = null; applyLoginRoleTheme('guru'); document.getElementById('appShell').classList.add('hidden'); document.getElementById('loginView').classList.remove('hidden'); };
     }
     init();
   </script>

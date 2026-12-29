@@ -163,20 +163,20 @@
         size: A4 portrait;
         margin: 0;
       }
-      body.print-landscape-mode {
-        size: A4 landscape;
-      }
       @page landscape {
         size: A4 landscape;
         margin: 0;
       }
+      body.print-landscape-mode {
+        page: landscape;
+      }
       body.print-landscape-mode #printMountArea .a4-landscape,
       body.print-landscape-mode #printMountArea .piagam-sheet {
-        width: 100% !important;
-        max-width: none !important;
-        min-width: 100% !important;
-        height: auto !important;
-        min-height: 196mm !important;
+        width: 297mm !important;
+        max-width: 297mm !important;
+        min-width: 297mm !important;
+        height: 210mm !important;
+        min-height: 210mm !important;
         box-shadow: none !important;
         margin: 0 !important;
         padding: 8mm 10mm !important;
@@ -184,11 +184,11 @@
         transform: none !important;
       }
       body.print-portrait-mode #printMountArea .a4-page {
-        width: 100% !important;
-        max-width: none !important;
-        min-width: 100% !important;
-        height: auto !important;
-        min-height: 282mm !important;
+        width: 210mm !important;
+        max-width: 210mm !important;
+        min-width: 210mm !important;
+        height: 297mm !important;
+        min-height: 297mm !important;
         box-shadow: none !important;
         margin: 0 !important;
         padding: 10mm 12mm !important;
@@ -906,7 +906,7 @@
 
     function renderVerifikasi() {
       const pending = state.staffList.filter(g => !g.approved);
-      return `<div class="card p-4 sm:p-5 space-y-4"><h3 class="font-extrabold text-base">✅ Verifikasi Akun Guru (${pending.length} Menunggu)</h3>${pending.length === 0 ? `<div class="p-6 text-center text-sm text-slate-500">Tidak ada pendaftar baru.</div>` : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${pending.map(g => `<div class="p-4 rounded-2xl border border-purple-200 dark:border-purple-800 flex items-center gap-3.5">${g.facePhotoDataUrl ? `<img src="${g.facePhotoDataUrl}" onclick="document.getElementById('faceInspectImg').src='${g.facePhotoDataUrl}';document.getElementById('faceInspectTitle').textContent='${g.name}';document.getElementById('facePhotoInspectModal').classList.remove('hidden');" class="w-16 h-16 rounded-2xl object-cover border-2 border-purple-400 cursor-pointer shrink-0" />` : `<div class="w-16 h-16 rounded-2xl bg-purple-100 dark:bg-purple-900 flex items-center justify-center text-2xl shrink-0">👤</div>`}<div class="min-w-0 flex-1 text-xs"><div class="font-extrabold text-sm truncate">${g.name}</div><div class="text-slate-500">Kelas ${g.kelas} • ${g.email}</div><div class="flex gap-2 mt-2"><button type="button" onclick="const x=state.staffList.find(z=>z.id==='${g.id}');if(x){x.approved=true;saveState();renderActivePage();notify('Guru Diverifikasi',x.name);}" class="btn btn-primary py-1 px-3 text-xs">Setujui</button><button type="button" onclick="state.staffList=state.staffList.filter(z=>z.id!=='${g.id}');saveState();renderActivePage();notify('Pendaftaran Ditolak','${g.name}');" class="btn btn-danger py-1 px-3 text-xs">Tolak</button></div></div></div>`).join('')}</div>`}</div>`;
+      return `<div class="card p-4 sm:p-5 space-y-4"><h3 class="font-extrabold text-base">✅ Verifikasi Akun Guru (${pending.length} Menunggu)</h3>${pending.length === 0 ? `<div class="p-6 text-center text-sm text-slate-500">Tidak ada pendaftar baru.</div>` : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${pending.map(g => { const sch = state.schools.find(x => x.id === g.schoolId) || getActiveSchool(); return `<div class="p-4 rounded-2xl border border-purple-200 dark:border-purple-800 flex items-center gap-3.5">${g.facePhotoDataUrl ? `<img src="${g.facePhotoDataUrl}" onclick="document.getElementById('faceInspectImg').src='${g.facePhotoDataUrl}';document.getElementById('faceInspectTitle').textContent='${g.name}';document.getElementById('facePhotoInspectModal').classList.remove('hidden');" class="w-16 h-16 rounded-2xl object-cover border-2 border-purple-400 cursor-pointer shrink-0" />` : `<div class="w-16 h-16 rounded-2xl bg-purple-100 dark:bg-purple-900 flex items-center justify-center text-2xl shrink-0">👤</div>`}<div class="min-w-0 flex-1 text-xs"><div class="font-extrabold text-sm truncate">${g.name}</div><div class="font-bold text-purple-700 dark:text-purple-300 truncate">🏫 ${sch ? sch.namaSekolah : g.schoolId}</div><div class="text-slate-500">Kelas ${g.kelas} • ${g.email}</div><div class="flex gap-2 mt-2"><button type="button" onclick="const x=state.staffList.find(z=>z.id==='${g.id}');if(x){x.approved=true;saveState();renderActivePage();notify('Guru Diverifikasi',x.name);}" class="btn btn-primary py-1 px-3 text-xs">Setujui</button><button type="button" onclick="state.staffList=state.staffList.filter(z=>z.id!=='${g.id}');saveState();renderActivePage();notify('Pendaftaran Ditolak','${g.name}');" class="btn btn-danger py-1 px-3 text-xs">Tolak</button></div></div></div>`; }).join('')}</div>`}</div>`;
     }
 
     function renderSekolah() {
